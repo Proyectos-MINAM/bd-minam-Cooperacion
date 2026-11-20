@@ -32,7 +32,7 @@ export const ProjectTableView: React.FC = () => {
       case "fund_gef":
         return {
           eyebrow: "",
-          title: "Fondo Mundial por el Medio Ambiente",
+          title: "Fondo para el Medio Ambiente Mundial",
           desc: "",
         };
       case "fund_others":
@@ -76,7 +76,7 @@ export const ProjectTableView: React.FC = () => {
       default:
         return {
           eyebrow: "Directorio Oficial MINAM",
-          title: "Fondo Mundial por el Medio Ambiente",
+          title: "Fondo para el Medio Ambiente Mundial",
           desc: "Consulta integral de proyectos de cooperación técnica y financiera internacional.",
         };
     }
@@ -141,9 +141,9 @@ export const ProjectTableView: React.FC = () => {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Nombre del Proyecto</th>
-              <th>Código</th>
-              <th>N° GEF (Ciclo)</th>
+              <th>Nombre</th>
+              <th>ID</th>
+              <th>Reposición GEF</th>
               <th>Área Focal</th>
               <th>Tratado</th>
               <th>Entidad Líder</th>

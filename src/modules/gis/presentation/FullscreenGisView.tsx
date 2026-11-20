@@ -370,7 +370,7 @@ export const FullscreenGisView: React.FC = () => {
               {previewProject.name}
             </h4>
             <div style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "#64748b", margin: "3px 0 8px" }}>
-              CÓDIGO: {previewProject.id}
+              ID: {previewProject.id}
             </div>
 
             <div className="preview-grid">

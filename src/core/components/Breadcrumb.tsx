@@ -8,19 +8,11 @@ export const Breadcrumb: React.FC = () => {
   const getCategoryInfo = () => {
     switch (activeCategory) {
       case "fund_gef":
-        return { parent: "Fondos", name: "Fondo Mundial por el Medio Ambiente" };
+        return { parent: "Fondos", name: "Fondo para el Medio Ambiente Mundial" };
       case "fund_others":
         return { parent: "Fondos", name: "Otros Fondos" };
-      case "status_design":
-        return { parent: "Encuentra Proyectos", name: "Proyectos en Diseño" };
-      case "status_execution":
-      case "implementation":
-        return { parent: "Encuentra Proyectos", name: "Proyectos en Ejecución" };
-      case "status_closure":
-      case "completed":
-        return { parent: "Encuentra Proyectos", name: "Proyectos en Cierre" };
       default:
-        return { parent: "Fondos", name: "Fondo Mundial por el Medio Ambiente" };
+        return { parent: "Fondos", name: "Fondo para el Medio Ambiente Mundial" };
     }
   };
 

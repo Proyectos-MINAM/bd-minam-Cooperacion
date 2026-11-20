@@ -2,9 +2,6 @@ import React from "react";
 import {
   Trees,
   Layers,
-  Sparkles,
-  PlayCircle,
-  FolderArchive,
   PlusCircle,
   FileSpreadsheet,
   ShieldCheck,
@@ -40,11 +37,11 @@ export const Sidebar: React.FC = () => {
         type="button"
         className={`sidebar-nav-btn ${activeCategory === "fund_gef" ? "active" : ""}`}
         onClick={() => handleNav("fund_gef")}
-        title="Fondo Mundial para el Medio Ambiente (GEF)"
+        title="Fondo para el Medio Ambiente Mundial (GEF)"
       >
         <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <Trees size={15} />
-          Fondo Mundial por el Medio Ambiente
+          Fondo para el Medio Ambiente Mundial
         </span>
       </button>
 
@@ -57,49 +54,6 @@ export const Sidebar: React.FC = () => {
         <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <Layers size={15} />
           Otros Fondos
-        </span>
-      </button>
-
-      {/* =========================================================================
-          CATEGORÍA 2: ENCUENTRA PROYECTOS
-          ========================================================================= */}
-      <div className="sidebar-title" style={{ marginTop: "18px" }}>
-        Encuentra Proyectos
-      </div>
-
-      <button
-        type="button"
-        className={`sidebar-nav-btn ${activeCategory === "status_design" ? "active" : ""}`}
-        onClick={() => handleNav("status_design")}
-        title="Iniciativas en fase de diseño técnico y formulación"
-      >
-        <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <Sparkles size={15} />
-          Proyectos en Diseño
-        </span>
-      </button>
-
-      <button
-        type="button"
-        className={`sidebar-nav-btn ${activeCategory === "status_execution" ? "active" : ""}`}
-        onClick={() => handleNav("status_execution")}
-        title="Iniciativas en ejecución activa"
-      >
-        <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <PlayCircle size={15} />
-          Proyectos en Ejecución
-        </span>
-      </button>
-
-      <button
-        type="button"
-        className={`sidebar-nav-btn ${activeCategory === "status_closure" ? "active" : ""}`}
-        onClick={() => handleNav("status_closure")}
-        title="Iniciativas completadas y en proceso de cierre"
-      >
-        <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <FolderArchive size={15} />
-          Proyectos en Cierre
         </span>
       </button>
 

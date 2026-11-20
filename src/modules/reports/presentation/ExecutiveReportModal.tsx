@@ -222,8 +222,8 @@ export const ExecutiveReportModal: React.FC = () => {
             <table className="data-table" style={{ fontSize: "12px" }}>
               <thead>
                 <tr>
-                  <th>Código</th>
-                  <th>Nombre del Proyecto</th>
+                  <th>ID</th>
+                  <th>Nombre</th>
                   <th>Agencia</th>
                   <th>Región</th>
                   <th>Período</th>

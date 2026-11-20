@@ -104,7 +104,7 @@ export const GefBasicFilterForm: React.FC = () => {
       }}
     >
       <form onSubmit={handleSubmit}>
-        {/* 8-Field Grid (2 rows of 4 columns on desktop) */}
+        {/* 9-Field Grid: ID - Reposición - Acrónimo - Nombre, luego los demás */}
         <div
           style={{
             display: "grid",
@@ -113,11 +113,11 @@ export const GefBasicFilterForm: React.FC = () => {
             marginBottom: "18px",
           }}
         >
-          {/* 1. Código */}
+          {/* 1. ID */}
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
               <Tag size={13} color="#005a36" />
-              <span>Código:</span>
+              <span>ID:</span>
             </label>
             <input
               type="text"
@@ -135,25 +135,31 @@ export const GefBasicFilterForm: React.FC = () => {
             />
           </div>
 
-          {/* 2. Nombre oficial */}
+          {/* 2. Reposición GEF */}
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
-              <FileText size={13} color="#005a36" />
-              <span>Nombre oficial:</span>
+              <Calendar size={13} color="#005a36" />
+              <span>Reposición GEF:</span>
             </label>
-            <input
-              type="text"
-              placeholder="Ej: Conservación, Ecosistemas..."
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+            <select
+              value={gefPhase}
+              onChange={(e) => setGefPhase(e.target.value)}
               style={{
                 width: "100%",
                 padding: "8px 10px",
                 border: "1px solid #cbd5e1",
                 borderRadius: "5px",
                 fontSize: "13px",
+                background: "#ffffff",
               }}
-            />
+            >
+              <option value="">Todos los ciclos</option>
+              {GEF_CYCLES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.id}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* 3. Acrónimo */}
@@ -177,31 +183,25 @@ export const GefBasicFilterForm: React.FC = () => {
             />
           </div>
 
-          {/* 4. N° GEF */}
+          {/* 4. Nombre */}
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
-              <Calendar size={13} color="#005a36" />
-              <span>N° GEF:</span>
+              <FileText size={13} color="#005a36" />
+              <span>Nombre:</span>
             </label>
-            <select
-              value={gefPhase}
-              onChange={(e) => setGefPhase(e.target.value)}
+            <input
+              type="text"
+              placeholder="Ej: Conservación, Ecosistemas..."
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               style={{
                 width: "100%",
                 padding: "8px 10px",
                 border: "1px solid #cbd5e1",
                 borderRadius: "5px",
                 fontSize: "13px",
-                background: "#ffffff",
               }}
-            >
-              <option value="">Todos los ciclos</option>
-              {GEF_CYCLES.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.id}
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           {/* 5. Área focal */}
@@ -231,7 +231,7 @@ export const GefBasicFilterForm: React.FC = () => {
             </select>
           </div>
 
-          {/* Tratado */}
+          {/* 6. Tratado */}
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
               <Scale size={13} color="#005a36" />
@@ -258,7 +258,7 @@ export const GefBasicFilterForm: React.FC = () => {
             </select>
           </div>
 
-          {/* 6. Entidad Líder */}
+          {/* 7. Entidad Líder */}
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
               <Building2 size={13} color="#005a36" />
@@ -285,7 +285,7 @@ export const GefBasicFilterForm: React.FC = () => {
             </select>
           </div>
 
-          {/* 7. Alcance */}
+          {/* 8. Alcance */}
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
               <Globe2 size={13} color="#005a36" />
@@ -312,7 +312,7 @@ export const GefBasicFilterForm: React.FC = () => {
             </select>
           </div>
 
-          {/* 8. Estado */}
+          {/* 9. Estado */}
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
               <Activity size={13} color="#005a36" />

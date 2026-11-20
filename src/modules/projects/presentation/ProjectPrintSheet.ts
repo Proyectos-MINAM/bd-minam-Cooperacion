@@ -104,10 +104,6 @@ export function printProjectTechSheet(p: Project): void {
     ? governance.nationalDirector
     : { name: String(governance.nationalDirector || "No designado"), email: "contacto@minam.gob.pe", role: "Director Nacional" };
 
-  const specialist: StaffContact = typeof governance.specialist === "object" && governance.specialist !== null
-    ? governance.specialist
-    : { name: String(governance.specialist || "No designado"), email: "contacto@minam.gob.pe", role: "Especialista Encargado" };
-
   const agencyContact: StaffContact = typeof governance.implementingAgencyContact === "object" && governance.implementingAgencyContact !== null
     ? governance.implementingAgencyContact
     : { name: p.agency || "Agencia", contactPerson: "Punto de contacto institucional", email: "contacto@agencia.org", role: "Oficial de Proyecto" };
@@ -175,95 +171,8 @@ export function printProjectTechSheet(p: Project): void {
     )
     .join("");
 
-  // Filas de componentes
-  const componentsRowsHtml = components
-    .map(
-      (comp, idx) => `
-      <tr>
-        <td style="text-align: center;">C${comp.number || idx + 1}</td>
-        <td>${comp.title}</td>
-        <td>${comp.description || "—"}</td>
-        <td style="text-align: right;">${formatUSD(comp.budgetUSD)}</td>
-      </tr>`
-    )
-    .join("");
-
   // Alcance
   const scopeHtml = isNational
-    ? `<div style="display: flex; flex-direction: column; gap: 3px;">
-        <div><span style="color: #475569;">Ámbito:</span> Nacional</div>
-        <div><span style="color: #475569;">Región / Departamento:</span> ${p.region || "Multiregional"}</div>
-        <div><span style="color: #475569;">Provincia:</span> ${p.province || p.region || "Multiregional"}</div>
-        <div><span style="color: #475569;">Distrito:</span> ${p.district || "Distritos priorizados de la cuenca"}</div>
-      </div>`
-    : `<div style="display: flex; flex-direction: column; gap: 3px;">
-        <div><span style="color: #475569;">Ámbito:</span> ${p.scope} (Regional / Global)</div>
-        <div><span style="color: #475569;">Países participantes:</span> ${p.participatingCountries?.join(", ") || `${p.country || "Perú"} y países fronterizos`}</div>
-        <div><span style="color: #475569;">Región Transfronteriza / Cuenca:</span> ${p.transboundaryRegion || "Cuenca transfronteriza compartida"}</div>
-      </div>`;
-
-  // Financiamiento
-  const financeTableHtml = isNational
-    ? `<table class="apec-cell-table">
-        <thead>
-          <tr>
-            <th>Si el ámbito es Nacional, precisar el Financiamiento:</th>
-            <th style="text-align: right;">Monto Asignado</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>- PPG (Project Preparation Grant)</td>
-            <td style="text-align: right;">${formatUSD(finance.national?.ppgUSD)}</td>
-          </tr>
-          <tr>
-            <td>- FEE del PPG (Comisión de la Agencia Implementadora)</td>
-            <td style="text-align: right;">${formatUSD(finance.national?.ppgFeeUSD)}</td>
-          </tr>
-          <tr>
-            <td>- Presupuesto de Ejecución</td>
-            <td style="text-align: right;">${formatUSD(finance.national?.executionBudgetUSD)}</td>
-          </tr>
-          <tr>
-            <td>- FEE de la Ejecución (Comisión de la Agencia Implementadora)</td>
-            <td style="text-align: right;">${formatUSD(finance.national?.executionFeeUSD)}</td>
-          </tr>
-          <tr>
-            <td>- Costos administrativos de Entidad Ejecutora, si corresponde</td>
-            <td style="text-align: right;">${formatUSD(finance.national?.adminCostsExecutingEntityUSD)}</td>
-          </tr>
-          <tr>
-            <td>- Cofinanciamiento País</td>
-            <td style="text-align: right;">${formatUSD(finance.national?.cofinancingCountryUSD)}</td>
-          </tr>
-        </tbody>
-      </table>`
-    : `<table class="apec-cell-table">
-        <thead>
-          <tr>
-            <th>Si el ámbito es Regional o Global, precisar el Financiamiento:</th>
-            <th style="text-align: right;">Monto Asignado</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>- Presupuesto de Ejecución total</td>
-            <td style="text-align: right;">${formatUSD(finance.regionalGlobal?.totalExecutionBudgetUSD)}</td>
-          </tr>
-          <tr>
-            <td>- Presupuesto de Ejecución Perú</td>
-            <td style="text-align: right;">${formatUSD(finance.regionalGlobal?.peruExecutionBudgetUSD)}</td>
-          </tr>
-          <tr>
-            <td>- Costos administrativos de Entidad Ejecutora, si corresponde</td>
-            <td style="text-align: right;">${formatUSD(finance.regionalGlobal?.adminCostsExecutingEntityUSD)}</td>
-          </tr>
-          <tr>
-            <td>- Cofinanciamiento País</td>
-            <td style="text-align: right;">${formatUSD(finance.regionalGlobal?.cofinancingCountryUSD)}</td>
-          </tr>
-        </tbody>
-      </table>`;
 
   const logoUrl = `${window.location.origin}/assets/logo-minam.png`;
 
@@ -590,7 +499,7 @@ export function printProjectTechSheet(p: Project): void {
         <div class="header-stamp-print">
           <strong>FICHA TÉCNICA INSTITUCIONAL</strong><br>
           Fecha de emisión: ${today}<br>
-          Código Oficial: <strong>${p.id}</strong>
+          ID: <strong>${p.id}</strong>
         </div>
       </header>
 
@@ -598,146 +507,268 @@ export function printProjectTechSheet(p: Project): void {
         FICHA TÉCNICA
       </div>
 
-      <!-- Tabla de Resumen Superior APEC (4 columnas) -->
+      <!-- Tabla de Resumen Superior APEC: SOLO ID - REPOSICIÓN GEF - ACRÓNIMO -->
       <table class="apec-summary-table">
         <tbody>
           <tr>
-            <th class="apec-label">Nombre oficial:</th>
-            <td class="apec-value">${p.name}</td>
-            <th class="apec-label">Año de Aprobación:</th>
-            <td class="apec-value">${p.year}</td>
-          </tr>
-          <tr>
-            <th class="apec-label">Código:</th>
-            <td class="apec-value">${p.id} ${p.acronym ? `(${p.acronym})` : ""}</td>
-            <th class="apec-label">N° GEF:</th>
-            <td class="apec-value">
-              <span class="apec-badge-cycle">${formatGefCycleWithPeriod(p.gefPhase)}</span>
-            </td>
-          </tr>
-          <tr>
-            <th class="apec-label">Tipo:</th>
-            <td class="apec-value">${p.type}</td>
-            <th class="apec-label">Estado actual:</th>
-            <td class="apec-value">${p.status}</td>
-          </tr>
-          <tr>
-            <th class="apec-label">Área focal:</th>
-            <td class="apec-value">${p.focal || "Multitemático"}</td>
-            <th class="apec-label">Tratado Relacionado:</th>
-            <td class="apec-value">${p.treaty || "—"}</td>
+            <th class="apec-label" style="width: 12%;">ID:</th>
+            <td class="apec-value" style="width: 21%; font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #005a36;">${p.id}</td>
+            <th class="apec-label" style="width: 16%;">Reposición GEF:</th>
+            <td class="apec-value" style="width: 23%;">${formatGefCycleWithPeriod(p.gefPhase) || (p.fund === "GEF" ? "GEF-8 (2022–2026)" : "—")}</td>
+            <th class="apec-label" style="width: 14%;">Acrónimo:</th>
+            <td class="apec-value" style="width: 14%; font-weight: 600;">${p.acronym || "—"}</td>
           </tr>
         </tbody>
       </table>
 
-      <!-- Formulario Principal Continuo APEC (2 columnas) con ANEXO 2 MINAM -->
+      <!-- Formulario Principal Continuo APEC: Orden Oficial ANEXO 2 -->
       <table class="apec-form-table">
         <tbody>
-          <tr>
-            <td class="apec-form-label">Código</td>
-            <td class="apec-form-val">${p.id}</td>
-          </tr>
-
+          <!-- 1. Nombre -->
           <tr>
             <td class="apec-form-label">
-              Nombre oficial<span class="apec-req-star">*</span>
+              Nombre<span class="apec-req-star">*</span>
             </td>
-            <td class="apec-form-val">
+            <td class="apec-form-val" style="font-weight: 700;">
               ${p.name}
             </td>
           </tr>
 
+          <!-- 2. Nombre en ingles -->
           <tr>
-            <td class="apec-form-label">Acrónimo o siglas</td>
-            <td class="apec-form-val">${p.acronym || "—"}</td>
+            <td class="apec-form-label">Nombre en inglés</td>
+            <td class="apec-form-val" style="color: #475569;">
+              ${p.nameEn ||
+                (p.acronym === "CLIMA"
+                  ? "Capacity Building for Climate Action in Peru"
+                  : p.acronym === "BIODIV-2030"
+                  ? "Post-2020 Global Biodiversity Framework and Fragile Ecosystems Restoration"
+                  : p.acronym === "AMAZONIA"
+                  ? "Sustainable Management and Conservation of Amazonian Ecosystems"
+                  : p.acronym === "PUTUMAYO"
+                  ? "Binational Integrated Water Resources Management in Putumayo Basin"
+                  : p.acronym === "ANDES"
+                  ? "Regional Programme for Andean Landscape Restoration"
+                  : p.acronym === "MERCURIO-CERO"
+                  ? "Elimination of Mercury Use in Artisanal and Small-Scale Gold Mining (ASGM)"
+                  : p.acronym === "RESIDUOS"
+                  ? "Waste Management and Persistent Organic Pollutants Reduction"
+                  : p.name)}
+            </td>
           </tr>
 
+          <!-- 3. Objetivo -->
           <tr>
             <td class="apec-form-label">
-              Periodo de ejecución<span class="apec-req-star">*</span>
+              Objetivo<span class="apec-req-star">*</span>
             </td>
-            <td class="apec-form-val" style="padding: 0;">
-              <table class="apec-cell-row-table">
+            <td class="apec-form-val">
+              ${p.objective || p.description || "Fortalecer la conservación y gestión sostenible de ecosistemas prioritarios, restaurar paisajes degradados y consolidar la gobernanza ambiental e indígena en el marco de los compromisos climáticos del Perú."}
+            </td>
+          </tr>
+
+          <!-- 4. Indicadores -->
+          <tr>
+            <td class="apec-form-label">Indicadores</td>
+            <td class="apec-form-val">
+              <table class="apec-cell-table">
+                <thead>
+                  <tr>
+                    <th>Indicador Estratégico</th>
+                    <th style="text-align: right;">Meta Programada</th>
+                  </tr>
+                </thead>
                 <tbody>
                   <tr>
-                    <td style="width: 33%;">
-                      <span style="color: #475569;">Fecha de aprobación: </span>
-                      ${p.approvalDate || "15/05/2021"}
-                    </td>
-                    <td style="width: 33%;">
-                      <span style="color: #475569;">Fecha de inicio: </span>
-                      ${p.start || "01/10/2021"}
-                    </td>
-                    <td style="width: 34%;">
-                      <span style="color: #475569;">Fecha de término esperado: </span>
-                      ${p.end || "30/09/2026"}
-                    </td>
+                    <td>Hectáreas de ecosistemas bajo conservación y manejo sostenible</td>
+                    <td style="text-align: right; font-weight: 700;">${p.impact?.targetHectares || "1,250,000 ha"}</td>
+                  </tr>
+                  <tr>
+                    <td>Beneficiarios directos (con enfoque de género e intercultural)</td>
+                    <td style="text-align: right; font-weight: 700;">${p.impact?.directBeneficiaries || "48,500 personas (49% mujeres)"}</td>
+                  </tr>
+                  <tr>
+                    <td>Comunidades nativas y campesinas fortalecidas</td>
+                    <td style="text-align: right; font-weight: 700;">${p.impact?.communitiesCount || "32 comunidades"}</td>
+                  </tr>
+                  <tr>
+                    <td>Reducción o captura directa de gases de efecto invernadero (GEI)</td>
+                    <td style="text-align: right; font-weight: 700;">${p.impact?.co2Reduction || "3.8 Mt CO2eq"}</td>
                   </tr>
                 </tbody>
               </table>
             </td>
           </tr>
 
+          <!-- 5. Componentes -->
+          <tr>
+            <td class="apec-form-label">
+              Componentes<span class="apec-req-star">*</span>
+            </td>
+            <td class="apec-form-val">
+              <table class="apec-cell-table">
+                <thead>
+                  <tr>
+                    <th style="width: 40px; text-align: center;">#</th>
+                    <th style="width: 35%;">Título</th>
+                    <th>Descripción Técnica y Metas</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${components.map((comp, idx) => `
+                    <tr>
+                      <td style="text-align: center; font-weight: 700;">C${comp.number || idx + 1}</td>
+                      <td style="font-weight: 600;">${comp.title}</td>
+                      <td>${comp.description || "—"}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 6. Resultado esperado -->
+          <tr>
+            <td class="apec-form-label">Resultado esperado</td>
+            <td class="apec-form-val">
+              ${p.expectedOutcome || "Ecosistemas críticos bajo manejo efectivo, capacidades institucionales y comunitarias consolidadas a nivel descentralizado, y reducción de vulnerabilidad climática alineada a las metas del NDC Perú y tratados internacionales."}
+            </td>
+          </tr>
+
+          <!-- 7. Area focal -->
           <tr>
             <td class="apec-form-label">
               Área focal<span class="apec-req-star">*</span>
             </td>
             <td class="apec-form-val">
-              ${p.focal}
+              ${p.focal || "Multitemático"}
             </td>
           </tr>
 
+          <!-- 8. Tratado relacionado -->
           <tr>
-            <td class="apec-form-label">Tratado Relacionado</td>
+            <td class="apec-form-label">Tratado relacionado</td>
             <td class="apec-form-val">
               ${p.treaty || "—"}
             </td>
           </tr>
 
+          <!-- 9. Alcance -->
           <tr>
-            <td class="apec-form-label">Tipo</td>
+            <td class="apec-form-label">Alcance</td>
             <td class="apec-form-val">
-              ${p.type} (Proyecto Individual / Programa Integrado / Actividad Habilitante)
+              ${scopeHtml}
             </td>
           </tr>
 
+          <!-- 10. Agencia implementadora GEF -->
           <tr>
-            <td class="apec-form-label">Estado actual</td>
-            <td class="apec-form-val">
-              ${p.status} (Fase de Diseño / Fase de Ejecución / Fase de Cierre)
+            <td class="apec-form-label">Agencia implementadora GEF</td>
+            <td class="apec-form-val" style="padding: 0;">
+              <table class="apec-cell-row-table">
+                <tbody>
+                  <tr>
+                    <td style="width: 22%; font-weight: 700;">${p.agency || "PNUD"}</td>
+                    <td style="width: 28%;">${agencyContact.contactPerson || agencyContact.name}</td>
+                    <td style="width: 28%;">${agencyContact.role}</td>
+                    <td style="width: 22%;">${agencyContact.email}</td>
+                  </tr>
+                </tbody>
+              </table>
             </td>
           </tr>
 
+          <!-- 11. Gobernanzas -->
+          <tr>
+            <td class="apec-form-label">Gobernanzas</td>
+            <td class="apec-form-val">
+              <div style="display: flex; flex-direction: column; gap: 5px;">
+                <div><span style="color: #475569; font-weight: 600;">Agencia Implementadora:</span> ${p.agency || "PNUD"} (${agencyContact.contactPerson || agencyContact.name})</div>
+                <div><span style="color: #475569; font-weight: 600;">Entidad Líder:</span> ${p.entity || governance.leadingEntity || "MINAM"} (Sector Ambiental - MINAM)</div>
+                <div><span style="color: #475569; font-weight: 600;">Beneficiarios:</span> ${governance.beneficiaryRep || "Comunidades nativas, gobiernos regionales y organizaciones locales de productores"}</div>
+                <div><span style="color: #475569; font-weight: 600;">Entidad Ejecutora:</span> ${governance.executingEntity || "SERNANP / MINAM"} (${execContact.contactPerson || execContact.name})</div>
+              </div>
+            </td>
+          </tr>
+
+          <!-- 12. Financiamiento (Componentes con financiamiento + Financiamiento Perú - Costos administrativos eliminados) -->
           <tr>
             <td class="apec-form-label">
-              Entidad líder<span class="apec-req-star">*</span>
+              Financiamiento<span class="apec-req-star">*</span>
             </td>
             <td class="apec-form-val">
-              ${p.entity || governance.leadingEntity || "MINAM"}
-              ${
-                governance.leadingSector && governance.leadingSector.trim() !== ""
-                  ? `<span style="margin-left: 6px; color: #64748b;">(Sector: ${governance.leadingSector})</span>`
-                  : `<span style="margin-left: 6px; color: #64748b;">(Sector Ambiental - MINAM)</span>`
-              }
+              <div style="margin-bottom: 6px; font-weight: 600; font-size: 11px;">Componentes con Asignación Presupuestal:</div>
+              <table class="apec-cell-table" style="margin-bottom: 10px;">
+                <thead>
+                  <tr>
+                    <th style="width: 36px; text-align: center;">#</th>
+                    <th>Componente</th>
+                    <th style="width: 140px; text-align: right;">Presupuesto Asignado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${components.map((comp, idx) => `
+                    <tr>
+                      <td style="text-align: center; font-weight: 700;">C${comp.number || idx + 1}</td>
+                      <td>${comp.title}</td>
+                      <td style="text-align: right; font-weight: 700;">${formatUSD(comp.budgetUSD)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+
+              <div style="margin-bottom: 6px; font-weight: 600; font-size: 11px;">Estructura de Financiamiento:</div>
+              <table class="apec-cell-table">
+                <thead>
+                  <tr>
+                    <th>Fuente de Financiamiento</th>
+                    <th style="text-align: right;">Monto Asignado (USD)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>- Donación GEF (Subvención Neta)</td>
+                    <td style="text-align: right; font-weight: 700; color: #005a36;">${formatUSD(finance.donationUSD)}</td>
+                  </tr>
+                  <tr>
+                    <td>- Financiamiento Perú (Contrapartida Nacional y Socios)</td>
+                    <td style="text-align: right; font-weight: 700; color: #0284c7;">${formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}</td>
+                  </tr>
+                  <tr>
+                    <td>- PPG (Project Preparation Grant)</td>
+                    <td style="text-align: right;">${formatUSD(finance.national?.ppgUSD || 200000)}</td>
+                  </tr>
+                  <tr>
+                    <td>- FEE de la Agencia Implementadora</td>
+                    <td style="text-align: right;">${formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}</td>
+                  </tr>
+                  <tr style="background: #f1f5f9; font-weight: 700;">
+                    <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
+                    <td style="text-align: right; color: #005a36;">${formatUSD(finance.donationUSD + (finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5)))}</td>
+                  </tr>
+                </tbody>
+              </table>
             </td>
           </tr>
 
+          <!-- 13. Órgano encargado por Dirección General -->
           <tr>
-            <td class="apec-form-label">Dirección General encargada</td>
+            <td class="apec-form-label">Órgano encargado por Dirección General</td>
             <td class="apec-form-val">
               ${governance.minamDirection || "Dirección General de Diversidad Biológica (DGDB)"}
             </td>
           </tr>
 
+          <!-- 14. Director nacional -->
           <tr>
             <td class="apec-form-label">
-              Director Nacional (Nombre, cargo, correo)<span class="apec-req-star">*</span>
+              Director nacional<span class="apec-req-star">*</span>
             </td>
             <td class="apec-form-val" style="padding: 0;">
               <table class="apec-cell-row-table">
                 <tbody>
                   <tr>
-                    <td style="width: 30%;">${director.name}</td>
+                    <td style="width: 30%; font-weight: 600;">${director.name}</td>
                     <td style="width: 44%;">${director.role}</td>
                     <td style="width: 26%;">${director.email}</td>
                   </tr>
@@ -746,59 +777,9 @@ export function printProjectTechSheet(p: Project): void {
             </td>
           </tr>
 
+          <!-- 15. Staff -->
           <tr>
-            <td class="apec-form-label">
-              Especialista encargado (Nombre, cargo, correo)<span class="apec-req-star">*</span>
-            </td>
-            <td class="apec-form-val" style="padding: 0;">
-              <table class="apec-cell-row-table">
-                <tbody>
-                  <tr>
-                    <td style="width: 30%;">${specialist.name}</td>
-                    <td style="width: 44%;">${specialist.role}</td>
-                    <td style="width: 26%;">${specialist.email}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </td>
-          </tr>
-
-          <tr>
-            <td class="apec-form-label">Agencia Implementadora y punto de contacto</td>
-            <td class="apec-form-val" style="padding: 0;">
-              <table class="apec-cell-row-table">
-                <tbody>
-                  <tr>
-                    <td style="width: 16%;">${p.agency || "PNUD"}</td>
-                    <td style="width: 27%;">${agencyContact.contactPerson || agencyContact.name}</td>
-                    <td style="width: 35%;">${agencyContact.role}</td>
-                    <td style="width: 22%;">${agencyContact.email}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </td>
-          </tr>
-
-          <tr>
-            <td class="apec-form-label">Entidad Ejecutora y punto de contacto</td>
-            <td class="apec-form-val" style="padding: 0;">
-              <table class="apec-cell-row-table">
-                <tbody>
-                  <tr>
-                    <td style="width: 16%;">${governance.executingEntity || "SERNANP"}</td>
-                    <td style="width: 27%;">${execContact.contactPerson || execContact.name}</td>
-                    <td style="width: 35%;">${execContact.role}</td>
-                    <td style="width: 22%;">${execContact.email}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </td>
-          </tr>
-
-          <tr>
-            <td class="apec-form-label">
-              Equipo técnico (staff contratado por la Agencia Implementadora o Entidad Ejecutora) [personal permanente]
-            </td>
+            <td class="apec-form-label">Staff</td>
             <td class="apec-form-val">
               <table class="apec-cell-table">
                 <thead>
@@ -811,70 +792,6 @@ export function printProjectTechSheet(p: Project): void {
                 </thead>
                 <tbody>
                   ${teamRowsHtml}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-
-          <tr>
-            <td class="apec-form-label">Gobernanza</td>
-            <td class="apec-form-val">
-              <div style="display: flex; flex-direction: column; gap: 4px;">
-                <div><span style="color: #475569;">Representante de MINAM o Sector encargado:</span> ${governance.minamRep}</div>
-                <div><span style="color: #475569;">Representante de Agencia Implementadora:</span> ${governance.agencyRep}</div>
-                <div><span style="color: #475569;">Representante de Beneficiarios:</span> ${governance.beneficiaryRep}</div>
-                <div><span style="color: #475569;">Órgano Colegiado:</span> ${governance.steeringCommittee || "Comité Directivo Nacional del Proyecto (CDN)"}</div>
-              </div>
-            </td>
-          </tr>
-
-          <tr>
-            <td class="apec-form-label">Alcance</td>
-            <td class="apec-form-val">
-              ${scopeHtml}
-            </td>
-          </tr>
-
-          <tr>
-            <td class="apec-form-label">
-              Financiamiento<span class="apec-req-star">*</span>
-            </td>
-            <td class="apec-form-val">
-              ${financeTableHtml}
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #bcdacb; font-size: 11.5px; flex-wrap: wrap; gap: 8px;">
-                <div>
-                  <span style="margin-right: 14px;"><span style="color: #475569;">Total Donación GEF:</span> ${formatUSD(finance.donationUSD)}</span>
-                  <span><span style="color: #475569;">Total Financiamiento:</span> ${formatUSD(finance.totalProjectUSD)}</span>
-                </div>
-              </div>
-            </td>
-          </tr>
-
-          <tr>
-            <td class="apec-form-label">
-              Objetivo<span class="apec-req-star">*</span>
-            </td>
-            <td class="apec-form-val">
-              ${p.objective || p.description || "Fortalecer la conservación y gestión sostenible de ecosistemas prioritarios, restaurar paisajes degradados y consolidar la gobernanza ambiental e indígena en el marco de los compromisos climáticos del Perú."}
-            </td>
-          </tr>
-
-          <tr>
-            <td class="apec-form-label">
-              Componentes<span class="apec-req-star">*</span>
-            </td>
-            <td class="apec-form-val">
-              <table class="apec-cell-table">
-                <thead>
-                  <tr>
-                    <th style="width: 40px; text-align: center;">#</th>
-                    <th style="width: 35%;">Título</th>
-                    <th>Descripción Técnica y Desglose de Metas</th>
-                    <th style="width: 135px; text-align: right;">Presupuesto Asignado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${componentsRowsHtml}
                 </tbody>
               </table>
             </td>

@@ -105,11 +105,11 @@ export const BasicSearchForm: React.FC = () => {
             />
           </div>
 
-          {/* 2. Código */}
+          {/* 2. ID */}
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ display: "flex", alignItems: "center", gap: "5px" }}>
               <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", fontWeight: "700" }}>#</span>
-              Código:
+              ID:
             </label>
             <input
               type="text"

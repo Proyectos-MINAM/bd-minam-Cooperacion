@@ -126,8 +126,8 @@ export const BulkImportModal: React.FC = () => {
   // Descarga de plantilla CSV estandarizada
   const handleDownloadTemplate = () => {
     const headers = [
-      "Código",
-      "Nombre del Proyecto",
+      "ID",
+      "Nombre",
       "Acrónimo",
       "Año",
       "Tipo",
@@ -138,7 +138,7 @@ export const BulkImportModal: React.FC = () => {
       "Presupuesto Texto",
       "Entidad Líder",
       "Agencia Cooperante",
-      "Ciclo GEF",
+      "Reposición GEF",
       "Área Focal",
       "Tratado",
       "Fecha Inicio",
@@ -452,9 +452,9 @@ export const BulkImportModal: React.FC = () => {
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Nombre del Proyecto</th>
-                      <th>Código</th>
-                      <th>N° GEF (Ciclo)</th>
+                      <th>Nombre</th>
+                      <th>ID</th>
+                      <th>Reposición GEF</th>
                       <th>Área Focal</th>
                       <th>Tratado</th>
                       <th>Entidad Líder</th>

@@ -2,8 +2,8 @@ import type { Project } from "../domain/Project";
 
 export function exportProjectsToCSV(dataset: Project[], filenamePrefix = "MINAM_Proyectos_Cooperacion"): void {
   const headers = [
-    "Código",
-    "Nombre del Proyecto",
+    "ID",
+    "Nombre",
     "Acrónimo",
     "Año",
     "Tipo de Proyecto",
@@ -14,7 +14,7 @@ export function exportProjectsToCSV(dataset: Project[], filenamePrefix = "MINAM_
     "Presupuesto / Monto",
     "Entidad Líder",
     "Agencia Cooperante",
-    "N° GEF",
+    "Reposición GEF",
     "Área Focal GEF",
     "Tratado Internacional",
     "Fecha de Inicio",

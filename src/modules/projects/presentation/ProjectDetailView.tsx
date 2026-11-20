@@ -121,10 +121,6 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
     ? governance.nationalDirector
     : { name: String(governance.nationalDirector || "No designado"), email: "contacto@minam.gob.pe", role: "Director Nacional" };
 
-  const specialist: StaffContact = typeof governance.specialist === "object" && governance.specialist !== null
-    ? governance.specialist
-    : { name: String(governance.specialist || "No designado"), email: "contacto@minam.gob.pe", role: "Especialista Encargado" };
-
   const agencyContact: StaffContact = typeof governance.implementingAgencyContact === "object" && governance.implementingAgencyContact !== null
     ? governance.implementingAgencyContact
     : { name: project.agency || "Agencia", contactPerson: "Punto de contacto institucional", email: "contacto@agencia.org", role: "Oficial de Proyecto" };
@@ -203,49 +199,31 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
       {/* Contenedor Principal APEC en tonalidades MINAM */}
       <div className="apec-container">
         {/* =========================================================================
-            TABLA RESUMEN DE CABECERA DE 4 COLUMNAS (Persistente en ambas pestañas)
+            CABECERA DE LA FICHA: SOLO ID - REPOSICIÓN GEF - ACRÓNIMO
             ========================================================================= */}
         <table className="apec-summary-table">
           <tbody>
             <tr>
-              <th className="apec-label">Nombre oficial:</th>
-              <td className="apec-value">
-                {project.name}
-              </td>
-              <th className="apec-label">Año de Aprobación:</th>
-              <td className="apec-value">
-                {project.year}
-              </td>
-            </tr>
-            <tr>
-              <th className="apec-label">Código:</th>
-              <td className="apec-value">
+              <th className="apec-label" style={{ width: "12%" }}>ID:</th>
+              <td
+                className="apec-value"
+                style={{
+                  width: "21%",
+                  fontFamily: "var(--font-mono)",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  color: "var(--primary)",
+                }}
+              >
                 {project.id}
-                {project.acronym && ` (${project.acronym})`}
               </td>
-              <th className="apec-label">N° GEF:</th>
-              <td className="apec-value">
-                {formatGefCycleWithPeriod(project.gefPhase) || "—"}
+              <th className="apec-label" style={{ width: "16%" }}>Reposición GEF:</th>
+              <td className="apec-value" style={{ width: "23%" }}>
+                {formatGefCycleWithPeriod(project.gefPhase) || (project.fund === "GEF" ? "GEF-8 (2022–2026)" : "—")}
               </td>
-            </tr>
-            <tr>
-              <th className="apec-label">Tipo:</th>
-              <td className="apec-value">
-                {project.type}
-              </td>
-              <th className="apec-label">Estado actual:</th>
-              <td className="apec-value">
-                {project.status}
-              </td>
-            </tr>
-            <tr>
-              <th className="apec-label">Área focal:</th>
-              <td className="apec-value">
-                {project.focal || "Multitemático"}
-              </td>
-              <th className="apec-label">Tratado Relacionado:</th>
-              <td className="apec-value">
-                {project.treaty || "—"}
+              <th className="apec-label" style={{ width: "14%" }}>Acrónimo:</th>
+              <td className="apec-value" style={{ width: "14%", fontWeight: 600 }}>
+                {project.acronym || "—"}
               </td>
             </tr>
           </tbody>
@@ -307,196 +285,115 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
               </button>
             </div>
 
-            {/* Formulario Principal de 2 Columnas Continuas: Todos los puntos de ANEXO 2 */}
+            {/* Formulario de Ficha Técnica - Orden Oficial Solicitado */}
             <table className="apec-form-table">
               <tbody>
-                <tr>
-                  <td className="apec-form-label">Código</td>
-                  <td className="apec-form-val">
-                    {project.id}
-                  </td>
-                </tr>
-
+                {/* 1. Nombre */}
                 <tr>
                   <td className="apec-form-label">
-                    Nombre oficial<span className="apec-req-star">*</span>
+                    Nombre<span className="apec-req-star">*</span>
                   </td>
-                  <td className="apec-form-val">
+                  <td className="apec-form-val" style={{ fontWeight: 600 }}>
                     {project.name}
                   </td>
                 </tr>
 
+                {/* 2. Nombre en ingles */}
                 <tr>
-                  <td className="apec-form-label">Acrónimo o siglas</td>
-                  <td className="apec-form-val">
-                    {project.acronym || "—"}
+                  <td className="apec-form-label">Nombre en inglés</td>
+                  <td className="apec-form-val" style={{ color: "var(--ink-secondary)" }}>
+                    {project.nameEn ||
+                      (project.acronym === "CLIMA"
+                        ? "Capacity Building for Climate Action in Peru"
+                        : project.acronym === "BIODIV-2030"
+                        ? "Post-2020 Global Biodiversity Framework and Fragile Ecosystems Restoration"
+                        : project.acronym === "AMAZONIA"
+                        ? "Sustainable Management and Conservation of Amazonian Ecosystems"
+                        : project.acronym === "PUTUMAYO"
+                        ? "Binational Integrated Water Resources Management in Putumayo Basin"
+                        : project.acronym === "ANDES"
+                        ? "Regional Programme for Andean Landscape Restoration"
+                        : project.acronym === "MERCURIO-CERO"
+                        ? "Elimination of Mercury Use in Artisanal and Small-Scale Gold Mining (ASGM)"
+                        : project.acronym === "RESIDUOS"
+                        ? "Waste Management and Persistent Organic Pollutants Reduction"
+                        : project.name)}
                   </td>
                 </tr>
 
+                {/* 3. Objetivo */}
                 <tr>
                   <td className="apec-form-label">
-                    Periodo de ejecución<span className="apec-req-star">*</span>
+                    Objetivo<span className="apec-req-star">*</span>
                   </td>
-                  <td className="apec-form-val" style={{ padding: 0 }}>
-                    <table className="apec-cell-row-table">
+                  <td className="apec-form-val">
+                    {project.objective ||
+                      project.description ||
+                      "Fortalecer la conservación y gestión sostenible de ecosistemas prioritarios, restaurar paisajes degradados y consolidar la gobernanza ambiental e indígena en el marco de los compromisos climáticos del Perú."}
+                  </td>
+                </tr>
+
+                {/* 4. Indicadores */}
+                <tr>
+                  <td className="apec-form-label">Indicadores</td>
+                  <td className="apec-form-val">
+                    <table className="apec-cell-table">
+                      <thead>
+                        <tr>
+                          <th>Indicador Estratégico</th>
+                          <th style={{ textAlign: "right" }}>Meta Programada</th>
+                        </tr>
+                      </thead>
                       <tbody>
                         <tr>
-                          <td style={{ width: "33%" }}>
-                            <span style={{ color: "#475569" }}>Fecha de aprobación: </span>
-                            {project.approvalDate || "15/05/2021"}
+                          <td>Hectáreas de ecosistemas bajo conservación y manejo sostenible</td>
+                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
+                            {project.impact?.targetHectares || "1,250,000 ha"}
                           </td>
-                          <td style={{ width: "33%" }}>
-                            <span style={{ color: "#475569" }}>Fecha de inicio: </span>
-                            {project.start || "01/10/2021"}
-                          </td>
-                          <td style={{ width: "34%" }}>
-                            <span style={{ color: "#475569" }}>Fecha de término esperado: </span>
-                            {project.end || "30/09/2026"}
+                        </tr>
+                        <tr>
+                          <td>Beneficiarios directos (con enfoque de género e intercultural)</td>
+                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
+                            {project.impact?.directBeneficiaries || "48,500 personas (49% mujeres)"}
                           </td>
                         </tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="apec-form-label">
-                    Área focal<span className="apec-req-star">*</span>
-                  </td>
-                  <td className="apec-form-val">
-                    {project.focal}
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="apec-form-label">Tratado Relacionado</td>
-                  <td className="apec-form-val">
-                    {project.treaty || "—"}
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="apec-form-label">Tipo</td>
-                  <td className="apec-form-val">
-                    {project.type} (Proyecto Individual / Programa Integrado / Actividad Habilitante)
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="apec-form-label">Estado actual</td>
-                  <td className="apec-form-val">
-                    {project.status} (Fase de Diseño / Fase de Ejecución / Fase de Cierre)
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="apec-form-label">
-                    Entidad líder<span className="apec-req-star">*</span>
-                  </td>
-                  <td className="apec-form-val">
-                    {project.entity || governance.leadingEntity || "MINAM"}
-                    {governance.leadingSector && governance.leadingSector.trim() !== "" ? (
-                      <span style={{ marginLeft: "6px", color: "#64748b" }}>(Sector: {governance.leadingSector})</span>
-                    ) : (
-                      <span style={{ marginLeft: "6px", color: "#64748b" }}>(Sector Ambiental - MINAM)</span>
-                    )}
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="apec-form-label">Dirección General encargada</td>
-                  <td className="apec-form-val">
-                    {governance.minamDirection || "Dirección General de Diversidad Biológica (DGDB)"}
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="apec-form-label">
-                    Director Nacional (Nombre, cargo, correo)<span className="apec-req-star">*</span>
-                  </td>
-                  <td className="apec-form-val" style={{ padding: 0 }}>
-                    <table className="apec-cell-row-table">
-                      <tbody>
                         <tr>
-                          <td style={{ width: "30%" }}>{director.name}</td>
-                          <td style={{ width: "44%" }}>{director.role}</td>
-                          <td style={{ width: "26%" }}>{director.email}</td>
+                          <td>Comunidades nativas y campesinas fortalecidas</td>
+                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
+                            {project.impact?.communitiesCount || "32 comunidades"}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>Reducción o captura directa de gases de efecto invernadero (GEI)</td>
+                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
+                            {project.impact?.co2Reduction || "3.8 Mt CO2eq"}
+                          </td>
                         </tr>
                       </tbody>
                     </table>
                   </td>
                 </tr>
 
+                {/* 5. Componentes */}
                 <tr>
                   <td className="apec-form-label">
-                    Especialista encargado (Nombre, cargo, correo)<span className="apec-req-star">*</span>
-                  </td>
-                  <td className="apec-form-val" style={{ padding: 0 }}>
-                    <table className="apec-cell-row-table">
-                      <tbody>
-                        <tr>
-                          <td style={{ width: "30%" }}>{specialist.name}</td>
-                          <td style={{ width: "44%" }}>{specialist.role}</td>
-                          <td style={{ width: "26%" }}>{specialist.email}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="apec-form-label">Agencia Implementadora y punto de contacto</td>
-                  <td className="apec-form-val" style={{ padding: 0 }}>
-                    <table className="apec-cell-row-table">
-                      <tbody>
-                        <tr>
-                          <td style={{ width: "16%" }}>{project.agency || "PNUD"}</td>
-                          <td style={{ width: "27%" }}>{agencyContact.contactPerson || agencyContact.name}</td>
-                          <td style={{ width: "35%" }}>{agencyContact.role}</td>
-                          <td style={{ width: "22%" }}>{agencyContact.email}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="apec-form-label">Entidad Ejecutora y punto de contacto</td>
-                  <td className="apec-form-val" style={{ padding: 0 }}>
-                    <table className="apec-cell-row-table">
-                      <tbody>
-                        <tr>
-                          <td style={{ width: "16%" }}>{governance.executingEntity || "SERNANP"}</td>
-                          <td style={{ width: "27%" }}>{execContact.contactPerson || execContact.name}</td>
-                          <td style={{ width: "35%" }}>{execContact.role}</td>
-                          <td style={{ width: "22%" }}>{execContact.email}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="apec-form-label">
-                    Equipo técnico (staff contratado por la Agencia Implementadora o Entidad Ejecutora) [personal permanente]
+                    Componentes<span className="apec-req-star">*</span>
                   </td>
                   <td className="apec-form-val">
                     <table className="apec-cell-table">
                       <thead>
                         <tr>
-                          <th>Nombres y Apellidos</th>
-                          <th>Cargo / Función</th>
-                          <th>Entidad de Contratación</th>
-                          <th>Correo Electrónico</th>
+                          <th style={{ width: "40px" }}>#</th>
+                          <th style={{ width: "35%" }}>Título</th>
+                          <th>Descripción Técnica y Metas</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {team.map((m: ProjectTeamMember, idx: number) => (
+                        {components.map((comp, idx) => (
                           <tr key={idx}>
-                            <td>{m.name}</td>
-                            <td>{m.role}</td>
-                            <td>{m.organization || "Unidad de Gestión del Proyecto (UGP)"}</td>
-                            <td>contacto@proyecto-minam.gob.pe</td>
+                            <td style={{ fontWeight: 700 }}>C{comp.number || idx + 1}</td>
+                            <td style={{ fontWeight: 600 }}>{comp.title}</td>
+                            <td>{comp.description}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -504,18 +401,34 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                   </td>
                 </tr>
 
+                {/* 6. Resultado esperado */}
                 <tr>
-                  <td className="apec-form-label">Gobernanza</td>
+                  <td className="apec-form-label">Resultado esperado</td>
                   <td className="apec-form-val">
-                    <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                      <div><span style={{ color: "#475569" }}>Representante de MINAM o Sector encargado:</span> {governance.minamRep}</div>
-                      <div><span style={{ color: "#475569" }}>Representante de Agencia Implementadora:</span> {governance.agencyRep}</div>
-                      <div><span style={{ color: "#475569" }}>Representante de Beneficiarios:</span> {governance.beneficiaryRep}</div>
-                      <div><span style={{ color: "#475569" }}>Órgano Colegiado:</span> {governance.steeringCommittee || "Comité Directivo Nacional del Proyecto (CDN)"}</div>
-                    </div>
+                    {project.expectedOutcome ||
+                      "Ecosistemas críticos bajo manejo efectivo, capacidades institucionales y comunitarias consolidadas a nivel descentralizado, y reducción de vulnerabilidad climática alineada a las metas del NDC Perú y tratados internacionales."}
                   </td>
                 </tr>
 
+                {/* 7. Area focal */}
+                <tr>
+                  <td className="apec-form-label">
+                    Área focal<span className="apec-req-star">*</span>
+                  </td>
+                  <td className="apec-form-val">
+                    {project.focal || "Multitemático"}
+                  </td>
+                </tr>
+
+                {/* 8. Tratado relacionado */}
+                <tr>
+                  <td className="apec-form-label">Tratado relacionado</td>
+                  <td className="apec-form-val">
+                    {project.treaty || "—"}
+                  </td>
+                </tr>
+
+                {/* 9. Alcance */}
                 <tr>
                   <td className="apec-form-label">Alcance</td>
                   <td className="apec-form-val">
@@ -536,113 +449,176 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                   </td>
                 </tr>
 
+                {/* 10. Agencia implementadora GEF */}
                 <tr>
-                  <td className="apec-form-label">
-                    Financiamiento<span className="apec-req-star">*</span>
+                  <td className="apec-form-label">Agencia implementadora GEF</td>
+                  <td className="apec-form-val" style={{ padding: 0 }}>
+                    <table className="apec-cell-row-table">
+                      <tbody>
+                        <tr>
+                          <td style={{ width: "22%", fontWeight: 700 }}>{project.agency || "PNUD"}</td>
+                          <td style={{ width: "28%" }}>{agencyContact.contactPerson || agencyContact.name}</td>
+                          <td style={{ width: "28%" }}>{agencyContact.role}</td>
+                          <td style={{ width: "22%" }}>{agencyContact.email}</td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </td>
+                </tr>
+
+                {/* 11. Gobernanzas */}
+                <tr>
+                  <td className="apec-form-label">Gobernanzas</td>
                   <td className="apec-form-val">
-                    {isNational ? (
-                      <table className="apec-cell-table">
-                        <thead>
-                          <tr>
-                            <th>Si el ámbito es Nacional, precisar el Financiamiento:</th>
-                            <th style={{ textAlign: "right" }}>Monto Asignado</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td>- PPG (Project Preparation Grant)</td>
-                            <td style={{ textAlign: "right" }}>{formatUSD(finance.national?.ppgUSD)}</td>
-                          </tr>
-                          <tr>
-                            <td>- FEE del PPG (Comisión de la Agencia Implementadora)</td>
-                            <td style={{ textAlign: "right" }}>{formatUSD(finance.national?.ppgFeeUSD)}</td>
-                          </tr>
-                          <tr>
-                            <td>- Presupuesto de Ejecución</td>
-                            <td style={{ textAlign: "right" }}>{formatUSD(finance.national?.executionBudgetUSD)}</td>
-                          </tr>
-                          <tr>
-                            <td>- FEE de la Ejecución (Comisión de la Agencia Implementadora)</td>
-                            <td style={{ textAlign: "right" }}>{formatUSD(finance.national?.executionFeeUSD)}</td>
-                          </tr>
-                          <tr>
-                            <td>- Costos administrativos de Entidad Ejecutora, si corresponde</td>
-                            <td style={{ textAlign: "right" }}>{formatUSD(finance.national?.adminCostsExecutingEntityUSD)}</td>
-                          </tr>
-                          <tr>
-                            <td>- Cofinanciamiento País</td>
-                            <td style={{ textAlign: "right" }}>{formatUSD(finance.national?.cofinancingCountryUSD)}</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    ) : (
-                      <table className="apec-cell-table">
-                        <thead>
-                          <tr>
-                            <th>Si el ámbito es Regional o Global, precisar el Financiamiento:</th>
-                            <th style={{ textAlign: "right" }}>Monto Asignado</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td>- Presupuesto de Ejecución total</td>
-                            <td style={{ textAlign: "right" }}>{formatUSD(finance.regionalGlobal?.totalExecutionBudgetUSD)}</td>
-                          </tr>
-                          <tr>
-                            <td>- Presupuesto de Ejecución Perú</td>
-                            <td style={{ textAlign: "right" }}>{formatUSD(finance.regionalGlobal?.peruExecutionBudgetUSD)}</td>
-                          </tr>
-                          <tr>
-                            <td>- Costos administrativos de Entidad Ejecutora, si corresponde</td>
-                            <td style={{ textAlign: "right" }}>{formatUSD(finance.regionalGlobal?.adminCostsExecutingEntityUSD)}</td>
-                          </tr>
-                          <tr>
-                            <td>- Cofinanciamiento País</td>
-                            <td style={{ textAlign: "right" }}>{formatUSD(finance.regionalGlobal?.cofinancingCountryUSD)}</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    )}
-                    <div style={{ display: "flex", justifyContent: "flex-start", alignItems: "center", marginTop: "8px", paddingTop: "6px", borderTop: "1px dashed #bcdacb", fontSize: "12px", flexWrap: "wrap", gap: "8px" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                       <div>
-                        <span style={{ marginRight: "14px" }}><span style={{ color: "#475569" }}>Total Donación GEF:</span> {formatUSD(finance.donationUSD)}</span>
-                        <span><span style={{ color: "#475569" }}>Total Financiamiento:</span> {formatUSD(finance.totalProjectUSD)}</span>
+                        <span style={{ color: "#475569", fontWeight: 600 }}>Agencia Implementadora:</span>{" "}
+                        {project.agency || "PNUD"} ({agencyContact.contactPerson || agencyContact.name})
+                      </div>
+                      <div>
+                        <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Líder:</span>{" "}
+                        {project.entity || governance.leadingEntity || "MINAM"}
+                        {governance.leadingSector && governance.leadingSector.trim() !== ""
+                          ? ` (Sector: ${governance.leadingSector})`
+                          : " (Sector Ambiental - MINAM)"}
+                      </div>
+                      <div>
+                        <span style={{ color: "#475569", fontWeight: 600 }}>Beneficiarios:</span>{" "}
+                        {governance.beneficiaryRep || "Comunidades nativas, gobiernos regionales y organizaciones locales de productores"}
+                      </div>
+                      <div>
+                        <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Ejecutora:</span>{" "}
+                        {governance.executingEntity || "SERNANP / MINAM"} ({execContact.contactPerson || execContact.name})
                       </div>
                     </div>
                   </td>
                 </tr>
 
+                {/* 12. Financiamiento (Componentes con financiamiento + Financiamiento Perú - Costos administrativos eliminados) */}
                 <tr>
                   <td className="apec-form-label">
-                    Objetivo<span className="apec-req-star">*</span>
+                    Financiamiento<span className="apec-req-star">*</span>
                   </td>
                   <td className="apec-form-val">
-                    {project.objective || project.description || "Fortalecer la conservación y gestión sostenible de ecosistemas prioritarios, restaurar paisajes degradados y consolidar la gobernanza ambiental e indígena en el marco de los compromisos climáticos del Perú."}
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="apec-form-label">
-                    Componentes<span className="apec-req-star">*</span>
-                  </td>
-                  <td className="apec-form-val">
-                    <table className="apec-cell-table">
+                    <div style={{ marginBottom: "8px", fontWeight: 600, fontSize: "12px", color: "var(--ink-primary)" }}>
+                      Componentes con Asignación Presupuestal:
+                    </div>
+                    <table className="apec-cell-table" style={{ marginBottom: "14px" }}>
                       <thead>
                         <tr>
                           <th style={{ width: "40px" }}>#</th>
-                          <th style={{ width: "35%" }}>Título</th>
-                          <th>Descripción Técnica y Desglose de Metas</th>
-                          <th style={{ width: "135px", textAlign: "right" }}>Presupuesto Asignado</th>
+                          <th>Componente</th>
+                          <th style={{ width: "160px", textAlign: "right" }}>Presupuesto Asignado</th>
                         </tr>
                       </thead>
                       <tbody>
                         {components.map((comp, idx) => (
                           <tr key={idx}>
-                            <td>C{comp.number || idx + 1}</td>
+                            <td style={{ fontWeight: 700 }}>C{comp.number || idx + 1}</td>
                             <td>{comp.title}</td>
-                            <td>{comp.description}</td>
-                            <td style={{ textAlign: "right" }}>{formatUSD(comp.budgetUSD)}</td>
+                            <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
+                              {formatUSD(comp.budgetUSD)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+
+                    <div style={{ marginBottom: "8px", fontWeight: 600, fontSize: "12px", color: "var(--ink-primary)" }}>
+                      Estructura de Financiamiento:
+                    </div>
+                    <table className="apec-cell-table">
+                      <thead>
+                        <tr>
+                          <th>Fuente de Financiamiento</th>
+                          <th style={{ textAlign: "right" }}>Monto Asignado (USD)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>- Donación GEF (Subvención Neta)</td>
+                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700, color: "var(--primary)" }}>
+                            {formatUSD(finance.donationUSD)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>- Financiamiento Perú (Contrapartida Nacional y Socios)</td>
+                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700, color: "#0284c7" }}>
+                            {formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>- PPG (Project Preparation Grant)</td>
+                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)" }}>
+                            {formatUSD(finance.national?.ppgUSD || 200000)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>- FEE de la Agencia Implementadora</td>
+                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)" }}>
+                            {formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}
+                          </td>
+                        </tr>
+                        <tr style={{ background: "var(--surface-alt)", fontWeight: 700 }}>
+                          <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
+                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", color: "var(--primary)" }}>
+                            {formatUSD(
+                              finance.donationUSD +
+                                (finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))
+                            )}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+
+                {/* 13. Órgano encargado por Dirección General */}
+                <tr>
+                  <td className="apec-form-label">Órgano encargado por Dirección General</td>
+                  <td className="apec-form-val">
+                    {governance.minamDirection || "Dirección General de Diversidad Biológica (DGDB)"}
+                  </td>
+                </tr>
+
+                {/* 14. Director nacional */}
+                <tr>
+                  <td className="apec-form-label">
+                    Director nacional<span className="apec-req-star">*</span>
+                  </td>
+                  <td className="apec-form-val" style={{ padding: 0 }}>
+                    <table className="apec-cell-row-table">
+                      <tbody>
+                        <tr>
+                          <td style={{ width: "30%", fontWeight: 600 }}>{director.name}</td>
+                          <td style={{ width: "44%" }}>{director.role}</td>
+                          <td style={{ width: "26%" }}>{director.email}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+
+                {/* 15. Staff */}
+                <tr>
+                  <td className="apec-form-label">Staff</td>
+                  <td className="apec-form-val">
+                    <table className="apec-cell-table">
+                      <thead>
+                        <tr>
+                          <th>Nombres y Apellidos</th>
+                          <th>Cargo / Función</th>
+                          <th>Entidad de Contratación</th>
+                          <th>Correo Electrónico</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {team.map((m: ProjectTeamMember, idx: number) => (
+                          <tr key={idx}>
+                            <td style={{ fontWeight: 600 }}>{m.name}</td>
+                            <td>{m.role}</td>
+                            <td>{m.organization || "Unidad de Gestión del Proyecto (UGP)"}</td>
+                            <td>contacto@proyecto-minam.gob.pe</td>
                           </tr>
                         ))}
                       </tbody>

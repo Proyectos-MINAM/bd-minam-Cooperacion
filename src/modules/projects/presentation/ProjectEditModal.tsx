@@ -149,7 +149,7 @@ export const ProjectEditModal: React.FC = () => {
         <form onSubmit={handleSubmit}>
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="modalProjId">Código Identificador</label>
+              <label htmlFor="modalProjId">ID</label>
               <input
                 id="modalProjId"
                 type="text"
