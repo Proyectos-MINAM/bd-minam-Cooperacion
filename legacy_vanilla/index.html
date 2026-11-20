@@ -1,0 +1,1403 @@
+<!doctype html>
+
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width,initial-scale=1" name="viewport" />
+    <title>MINAM | Base de Datos de Proyectos</title>
+    <link href="css/styles.css?v=7" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+  </head>
+  <body>
+    <div class="topline"></div>
+    <header>
+      <div class="head">
+        <div class="brand">
+          <div aria-label="Ministerio del Ambiente" class="logo">
+            <img
+              alt="República del Perú - Ministerio del Ambiente"
+              src="assets/logo-minam.png"
+            />
+          </div>
+          <div class="brandtext">
+            <strong>Base de Datos de Proyectos</strong>
+            <span>
+              Oficina General de Cooperación y Asuntos Internacionales
+            </span>
+          </div>
+        </div>
+        <div class="headlinks">
+          <a
+            class="simple-portal"
+            href="https://www.gob.pe/minam"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Portal institucional del MINAM ↗
+          </a>
+        </div>
+      </div>
+    </header>
+    <main class="container">
+      <div class="crumb" id="crumb">Inicio / Base de datos de proyectos</div>
+
+      <!-- VISTA MAPA PANTALLA COMPLETA GIS (ESTILO LISA) -->
+      <section id="fullscreenGisView" class="gis-fullscreen-wrapper hidden">
+        <div class="gis-topbar">
+          <div class="gis-topbar-left">
+            <button type="button" class="btn-gis-back" onclick="closeFullscreenMap()">
+              ← Volver a Búsqueda y Tablas
+            </button>
+            <div class="gis-topbar-title">
+              <strong>Visor Georreferenciado de Proyectos (GIS · MINAM)</strong>
+              <span>Oficina General de Cooperación y Asuntos Internacionales</span>
+            </div>
+          </div>
+          <div class="gis-topbar-search">
+            <div class="gis-search-input-wrap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input
+                type="search"
+                id="gisSearchInput"
+                placeholder="Buscar proyecto, región o palabra clave..."
+                oninput="filterGisMap()"
+              />
+            </div>
+          </div>
+          <div class="gis-topbar-actions">
+            <button type="button" class="btn-gis-action" onclick="openExecutiveReport()">
+              📊 Reporte ejecutivo
+            </button>
+            <button type="button" class="btn-gis-action" onclick="resetGisMapLocation()" title="Centrar mapa en Perú">
+              Centrar en Perú ⟲
+            </button>
+          </div>
+        </div>
+
+        <div class="gis-stage">
+          <!-- MAP CANVAS -->
+          <div id="gisFullMap" class="gis-map-canvas"></div>
+
+          <!-- FLOATING LEFT FILTER DRAWER (LISA STYLE) -->
+          <div class="gis-filter-card" id="gisFilterCard">
+            <button
+              type="button"
+              class="gis-collapse-btn"
+              id="gisCollapseBtn"
+              onclick="toggleGisDrawer()"
+              title="Ocultar / Mostrar panel de filtros"
+            >
+              ❮
+            </button>
+            <div class="gis-filter-header">
+              <div class="gis-filter-title">
+                <strong>Filtros</strong>
+                <span>Seleccione opciones</span>
+              </div>
+              <div class="gis-filter-btns">
+                <button type="button" class="btn-clean" onclick="clearGisFilters()">Limpiar</button>
+                <button type="button" class="btn-apply" onclick="filterGisMap()">Aplicar</button>
+              </div>
+            </div>
+
+            <div class="gis-filter-body">
+              <!-- Estado Pills -->
+              <div class="gis-group">
+                <label class="gis-label">Estado del proyecto</label>
+                <div class="gis-pill-row" id="gisStatusPills">
+                  <button type="button" class="gis-pill active" data-status="" onclick="setGisStatus('')">Todos</button>
+                  <button type="button" class="gis-pill" data-status="Ejecución" onclick="setGisStatus('Ejecución')">Ejecución</button>
+                  <button type="button" class="gis-pill" data-status="Diseño" onclick="setGisStatus('Diseño')">Diseño</button>
+                  <button type="button" class="gis-pill" data-status="Cierre" onclick="setGisStatus('Cierre')">Cierre</button>
+                </div>
+              </div>
+
+              <!-- Ubicación / Departamento -->
+              <div class="gis-group">
+                <label class="gis-label" for="gisRegionSelect">Ubicación / Departamento</label>
+                <select id="gisRegionSelect" onchange="filterGisMap()">
+                  <option value="">Todos los departamentos</option>
+                  <option value="Amazonas">Amazonas</option>
+                  <option value="Áncash">Áncash</option>
+                  <option value="Apurímac">Apurímac</option>
+                  <option value="Arequipa">Arequipa</option>
+                  <option value="Ayacucho">Ayacucho</option>
+                  <option value="Cajamarca">Cajamarca</option>
+                  <option value="Callao">Callao</option>
+                  <option value="Cusco">Cusco</option>
+                  <option value="Huancavelica">Huancavelica</option>
+                  <option value="Huánuco">Huánuco</option>
+                  <option value="Ica">Ica</option>
+                  <option value="Junín">Junín</option>
+                  <option value="La Libertad">La Libertad</option>
+                  <option value="Lambayeque">Lambayeque</option>
+                  <option value="Lima">Lima</option>
+                  <option value="Loreto">Loreto</option>
+                  <option value="Madre de Dios">Madre de Dios</option>
+                  <option value="Moquegua">Moquegua</option>
+                  <option value="Pasco">Pasco</option>
+                  <option value="Piura">Piura</option>
+                  <option value="Puno">Puno</option>
+                  <option value="San Martín">San Martín</option>
+                  <option value="Tacna">Tacna</option>
+                  <option value="Tumbes">Tumbes</option>
+                  <option value="Ucayali">Ucayali</option>
+                </select>
+              </div>
+
+              <!-- Área Focal GEF -->
+              <div class="gis-group">
+                <label class="gis-label" for="gisFocalSelect">Área focal GEF</label>
+                <select id="gisFocalSelect" onchange="filterGisMap()">
+                  <option value="">Todas las áreas focales</option>
+                  <option value="Biodiversidad">Biodiversidad</option>
+                  <option value="Cambio climático">Cambio climático</option>
+                  <option value="Degradación de tierras">Degradación de tierras</option>
+                  <option value="Aguas internacionales">Aguas internacionales</option>
+                  <option value="Productos químicos y desechos">Productos químicos y desechos</option>
+                </select>
+              </div>
+
+              <!-- Agencia Cooperante -->
+              <div class="gis-group">
+                <label class="gis-label" for="gisAgencySelect">Agencia cooperante</label>
+                <select id="gisAgencySelect" onchange="filterGisMap()">
+                  <option value="">Todas las agencias</option>
+                  <option value="PNUD">PNUD</option>
+                  <option value="CAF">CAF</option>
+                  <option value="BID">BID</option>
+                  <option value="Banco Mundial">Banco Mundial</option>
+                  <option value="GIZ">GIZ</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- FLOATING TOP-RIGHT BADGES (LISA STYLE) -->
+          <div class="gis-topright-stack">
+            <div class="gis-counter-pill">
+              <strong id="gisProjectsCount">0</strong>
+              <div class="counter-text">
+                <span>proyectos ubicados</span>
+                <small>Seleccione un pin para ver el detalle</small>
+              </div>
+            </div>
+
+            <div class="gis-legend-card">
+              <div class="legend-header">
+                <strong>Leyenda</strong>
+                <span>Estado del proyecto</span>
+              </div>
+              <div class="legend-items">
+                <span class="legend-item"><span class="legend-dot dot-ejecucion"></span> Ejecución</span>
+                <span class="legend-item"><span class="legend-dot dot-diseno"></span> Diseño</span>
+                <span class="legend-item"><span class="legend-dot dot-cierre"></span> Cierre</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- FLOATING BOTTOM-RIGHT PROJECT PREVIEW CARD -->
+          <div class="gis-project-preview hidden" id="gisProjectPreview">
+            <button type="button" class="close-preview" onclick="closeGisProjectPreview()" aria-label="Cerrar detalle">✕</button>
+            <div class="preview-badge" id="previewStatusBadge">En ejecución</div>
+            <h4 class="preview-title" id="previewTitle">Nombre del proyecto</h4>
+            <div class="preview-code" id="previewCode">CÓDIGO: GEF-001</div>
+            <div class="preview-grid">
+              <div><small>Departamento</small><strong id="previewRegion">Loreto</strong></div>
+              <div><small>Presupuesto</small><strong id="previewAmount">US$ 6.5 M</strong></div>
+              <div><small>Agencia</small><strong id="previewAgency">PNUD</strong></div>
+              <div><small>Área Focal</small><strong id="previewFocal">Biodiversidad</strong></div>
+            </div>
+            <div class="preview-actions">
+              <button type="button" class="btn btn-sm" id="btnPreviewOpenDetail">
+                Ver Ficha Técnica Completa →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="page-grid" id="mainPageGrid">
+        <aside aria-label="Navegación de proyectos" class="side">
+          <h3>Consultar proyectos</h3>
+          <button
+            class="quicklink sub"
+            id="quick-approved"
+            onclick="showCategory('approved')"
+            type="button"
+          >
+            Todos los proyectos aprobados
+          </button>
+          <button
+            class="quicklink sub"
+            id="quick-implementation"
+            onclick="showCategory('implementation')"
+            type="button"
+          >
+            Proyectos en implementación
+          </button>
+          <button
+            class="quicklink sub"
+            id="quick-completed"
+            onclick="showCategory('completed')"
+            type="button"
+          >
+            Proyectos completados
+          </button>
+          <button
+            class="quicklink sub"
+            id="quick-map"
+            onclick="openFullscreenMap()"
+            type="button"
+          >
+            Mapa de proyectos
+          </button>
+          <button
+            class="quicklink sub"
+            id="quick-reports"
+            onclick="openExecutiveReport()"
+            type="button"
+          >
+            Reporte ejecutivo
+          </button>
+          <h3>Buscar proyectos</h3>
+          <button
+            class="quicklink sub"
+            id="quick-basic"
+            onclick="goSearch('basic')"
+            type="button"
+          >
+            Búsqueda básica
+          </button>
+          <button
+            class="quicklink sub"
+            id="quick-advanced"
+            onclick="goSearch('advanced')"
+            type="button"
+          >
+            Búsqueda avanzada
+          </button>
+          <h3>Acceso institucional</h3>
+          <div id="authSidebarBlock">
+            <!-- Dynamic Institutional State (Managed by updateAuthUI) -->
+          </div>
+          <p class="side-hint">Los listados utilizan información de ejemplo.</p>
+        </aside>
+        <section aria-live="polite" class="hidden" id="listingView">
+          <div class="listing-heading">
+            <div class="eyebrow">DIRECTORIO DE PROYECTOS</div>
+            <h1 id="listingTitle">Todos los proyectos aprobados</h1>
+            <p id="listingDesc"></p>
+          </div>
+          <div class="listing-toolbar">
+            <div>
+              <strong id="listingCount">0 proyectos</strong>
+              <span class="listing-muted">
+                · Seleccione un proyecto para consultar su ficha
+              </span>
+            </div>
+            <div class="listing-toolbar-actions">
+              <div id="listingAdminActions" class="admin-inline-actions"></div>
+              <button
+                type="button"
+                class="btn btn-sm btn-export"
+                onclick="exportResultsToCSV()"
+                title="Exportar estos proyectos a Excel (CSV)"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Exportar Excel (CSV)</span>
+              </button>
+              <div class="listing-sort">
+                <label for="listingSort">Ordenar por</label>
+                <select id="listingSort" onchange="renderListings()">
+                  <option value="newest">Año más reciente</option>
+                  <option value="oldest">Año más antiguo</option>
+                  <option value="name">Nombre (A–Z)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="tablewrap listing-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre del proyecto</th>
+                  <th>Código</th>
+                  <th>Año</th>
+                  <th>Tipo</th>
+                  <th>Alcance</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="listingResults"></tbody>
+            </table>
+          </div>
+          <p class="listing-note">
+            Seleccione el nombre de un proyecto para abrir su ficha detallada.
+            Datos de demostración.
+          </p>
+        </section>
+        <section id="mainView">
+          <h1 class="visually-hidden">
+            Base de Datos de Proyectos de Cooperación Internacional
+          </h1>
+          <div class="layout search-content">
+            <div>
+              <section class="panel">
+                <div class="tabs">
+                  <button
+                    class="tab active"
+                    id="basicTab"
+                    onclick="goSearch('basic')"
+                    type="button"
+                  >
+                    Búsqueda básica
+                  </button>
+                  <button
+                    class="tab"
+                    id="advTab"
+                    onclick="goSearch('advanced')"
+                    type="button"
+                  >
+                    Búsqueda avanzada
+                  </button>
+                </div>
+                <div class="pane" id="basicPane">
+                  <h2> Buscar proyectos</h2>
+                  <form id="basicForm">
+                    <div class="fields">
+                      <label for="bname">Nombre del proyecto:</label>
+                      <input
+                        id="bname"
+                        placeholder="Escriba el nombre o acrónimo"
+                      />
+                      <label for="bcode">Código del proyecto:</label>
+                      <input id="bcode" placeholder="Ej. GEF-001" />
+                      <label for="btype">Tipo de proyecto:</label>
+                      <select id="btype">
+                        <option value="">Todos</option>
+                        <option>Proyecto individual</option>
+                        <option>Programa integrado</option>
+                        <option>Actividad habilitante</option>
+                      </select>
+                      <label for="byear">Año de inicio:</label>
+                      <select id="byear">
+                        <option value="">Todos</option>
+                        <option>2026</option>
+                        <option>2025</option>
+                        <option>2024</option>
+                        <option>2023</option>
+                      </select>
+                      <label for="bstatus">Estado actual:</label>
+                      <select id="bstatus">
+                        <option value="">Todos</option>
+                        <option>Diseño</option>
+                        <option>Ejecución</option>
+                        <option>Cierre</option>
+                      </select>
+                      <label for="bscope">Alcance del proyecto:</label>
+                      <select id="bscope">
+                        <option value="">Todos</option>
+                        <option>Nacional</option>
+                        <option>Regional</option>
+                        <option>Global</option>
+                      </select>
+                      <label for="bentity">Entidad líder:</label>
+                      <select id="bentity">
+                        <option value="">Todas</option>
+                        <option>MINAM</option>
+                        <option>Otro sector</option>
+                      </select>
+                    </div>
+                    <div class="actions">
+                      <button
+                        class="btn secondary"
+                        onclick="resetAll()"
+                        type="button"
+                      >
+                        Limpiar
+                      </button>
+                      <button class="btn" type="submit">
+                        Buscar proyectos
+                      </button>
+                    </div>
+                  </form>
+                </div>
+                <div class="pane hidden" id="advPane">
+                  <h2>Advanced Search / Búsqueda avanzada</h2>
+                  <form id="advForm">
+                    <div class="advanced">
+                      <h3>Búsqueda por palabras</h3>
+                      <div>
+                        <label>Todas estas palabras</label>
+                        <input
+                          id="awords"
+                          placeholder="Ej. conservación biodiversidad"
+                        />
+                      </div>
+                      <div>
+                        <label>Frase exacta</label>
+                        <input
+                          id="aphrase"
+                          placeholder="Ej. gestión sostenible"
+                        />
+                      </div>
+                      <div>
+                        <label>Cualquiera de estas palabras</label>
+                        <input id="aany" placeholder="Ej. clima bosques" />
+                      </div>
+                      <div>
+                        <label>Ninguna de estas palabras</label>
+                        <input id="anot" placeholder="Excluir palabras" />
+                      </div>
+                      <h3>Clasificación y alcance</h3>
+                      <div>
+                        <label>Área focal GEF</label>
+                        <select id="afocal">
+                          <option value="">Todas</option>
+                          <option>Biodiversidad</option>
+                          <option>Cambio climático</option>
+                          <option>Degradación de tierras</option>
+                          <option>Aguas internacionales</option>
+                          <option>Productos químicos y desechos</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label>Tipo de proyecto</label>
+                        <select id="atype">
+                          <option value="">Todos</option>
+                          <option>Proyecto individual</option>
+                          <option>Programa integrado</option>
+                          <option>Actividad habilitante</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label>Estado del proyecto</label>
+                        <select id="astatus">
+                          <option value="">Todos</option>
+                          <option>Diseño</option>
+                          <option>Ejecución</option>
+                          <option>Cierre</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label>Alcance</label>
+                        <select id="ascope">
+                          <option value="">Todos</option>
+                          <option>Nacional</option>
+                          <option>Regional</option>
+                          <option>Global</option>
+                        </select>
+                      </div>
+                      <h3>Ubicación, fechas y organizaciones</h3>
+                      <div>
+                        <label>Región / Departamento</label>
+                        <select id="aregion">
+                          <option value="">Todas las regiones</option>
+                          <option>Loreto</option>
+                          <option>Cusco</option>
+                          <option>Piura</option>
+                          <option>Lima</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label>País participante</label>
+                        <select id="acountry">
+                          <option value="">Todos</option>
+                          <option>Perú</option>
+                          <option>Colombia</option>
+                          <option>Ecuador</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label>Año de inicio desde</label>
+                        <select id="ayfrom">
+                          <option value="">Cualquiera</option>
+                          <option>2023</option>
+                          <option>2024</option>
+                          <option>2025</option>
+                          <option>2026</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label>Hasta</label>
+                        <select id="ayto">
+                          <option value="">Cualquiera</option>
+                          <option>2023</option>
+                          <option>2024</option>
+                          <option>2025</option>
+                          <option>2026</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label>Entidad líder</label>
+                        <select id="aentity">
+                          <option value="">Todas</option>
+                          <option>MINAM</option>
+                          <option>Otro sector</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label>Agencia implementadora</label>
+                        <select id="aagency">
+                          <option value="">Todas</option>
+                          <option>Agencia A (demo)</option>
+                          <option>Agencia B (demo)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="actions">
+                      <button
+                        class="btn secondary"
+                        onclick="resetAll()"
+                        type="button"
+                      >
+                        Limpiar
+                      </button>
+                      <button class="btn" type="submit">
+                        Buscar proyectos
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </section>
+              <div class="category-notice hidden" id="categoryNotice"></div>
+              <div class="subhead">
+                <div class="subhead-title">
+                  <h2 id="resultsHeading">
+                    Proyectos registrados (demostración)
+                  </h2>
+                  <span class="count" id="resultCount"></span>
+                </div>
+                <div class="subhead-actions">
+                  <div id="subheadAdminActions" class="admin-inline-actions"></div>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-export"
+                    onclick="exportResultsToCSV()"
+                    title="Exportar estos proyectos a Excel (CSV)"
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Exportar Excel (CSV)</span>
+                  </button>
+                  <div class="view-switcher" id="viewSwitcher" role="group" aria-label="Modo de visualización">
+                    <button
+                      type="button"
+                      class="view-btn active"
+                      id="btnViewTable"
+                      onclick="setResultView('table')"
+                      title="Ver listado en tabla"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <path d="M3 9h18M3 15h18M9 3v18" />
+                      </svg>
+                      <span>Tabla</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="view-btn"
+                      id="btnViewMap"
+                      onclick="setResultView('map')"
+                      title="Ver proyectos en el mapa"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+                        <line x1="8" y1="2" x2="8" y2="18" />
+                        <line x1="16" y1="6" x2="16" y2="22" />
+                      </svg>
+                      <span>Mapa</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="tablewrap" id="resultsTableWrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nombre oficial del proyecto</th>
+                      <th>Código</th>
+                      <th>Año</th>
+                      <th>Tipo</th>
+                      <th>Alcance</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody id="results"></tbody>
+                </table>
+              </div>
+              <div class="map-wrapper hidden" id="resultsMapWrap">
+                <div class="map-header-bar">
+                  <div class="map-stats">
+                    <strong id="mapProjectCount">0 proyectos georreferenciados</strong>
+                    <span class="map-hint">· Haga clic en un marcador para consultar su información</span>
+                  </div>
+                  <div class="map-actions">
+                    <button type="button" class="btn btn-sm secondary" onclick="resetMapView()">
+                      Centrar en Perú ⟲
+                    </button>
+                    <button type="button" class="btn btn-sm" onclick="openFullscreenMap()" title="Ver en pantalla completa interactiva estilo GIS">
+                      ⛶ Pantalla Completa (GIS)
+                    </button>
+                  </div>
+                </div>
+                <div id="projectMap" class="project-map-canvas"></div>
+                <div class="map-footer-legend">
+                  <span class="legend-title">Estado del proyecto:</span>
+                  <span class="legend-item"><span class="legend-dot dot-ejecucion"></span> En ejecución</span>
+                  <span class="legend-item"><span class="legend-dot dot-diseno"></span> En diseño</span>
+                  <span class="legend-item"><span class="legend-dot dot-cierre"></span> En cierre</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="detail" id="detailView">
+          <div class="detail-top-nav">
+            <button class="back" onclick="backToResults()" type="button">
+              ← Volver al listado anterior
+            </button>
+            <div class="detail-top-actions">
+              <div id="detailAdminActions" class="admin-inline-actions"></div>
+              <button
+                class="btn btn-sm btn-pdf-export"
+                onclick="generateProjectPDF()"
+                type="button"
+                title="Descargar o imprimir Ficha Técnica Oficial en PDF"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+                <span>Descargar Ficha en PDF</span>
+              </button>
+            </div>
+          </div>
+          <div class="demo">
+            Datos y documentos de ejemplo para la demostración.
+          </div>
+          <h2 id="detailTitle"></h2>
+          <div class="meta" id="detailMeta"></div>
+          <div class="detailtabs">
+            <button
+              class="active"
+              data-detail="general"
+              onclick="detailTab('general')"
+              type="button"
+            >
+              Información general
+            </button>
+            <button
+              data-detail="finance"
+              onclick="detailTab('finance')"
+              type="button"
+            >
+              Financiamiento
+            </button>
+            <button
+              data-detail="actors"
+              onclick="detailTab('actors')"
+              type="button"
+            >
+              Responsables y gobernanza
+            </button>
+            <button
+              data-detail="documents"
+              onclick="detailTab('documents')"
+              type="button"
+            >
+              Documentos
+            </button>
+          </div>
+          <div class="detailbody" id="detailBody"></div>
+        </section>
+      </div>
+    </main>
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-top">
+          <div class="footer-identity">
+            <strong>Ministerio del Ambiente</strong>
+            <p>Oficina General de Cooperación y Asuntos Internacionales</p>
+            <p>Base de Datos de Proyectos de Cooperación Internacional</p>
+          </div>
+          <div class="footer-links">
+            <h2>Enlaces institucionales</h2>
+            <a
+              href="https://www.gob.pe/minam"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Portal institucional del MINAM
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              href="https://www.gob.pe/"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Plataforma Digital Única Gob.pe
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              href="https://www.transparencia.gob.pe/"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Portal de Transparencia Estándar
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div class="footer-links">
+            <h2>Información y orientación</h2>
+            <a
+              href="https://www.gob.pe/institucion/minam/sedes"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Sedes y atención al ciudadano
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              href="https://www.gob.pe/institucion/minam/contacto-y-numeros-de-emergencias"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Canales de contacto
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>República del Perú · Ministerio del Ambiente</span>
+          <a
+            href="https://www.gob.pe/minam"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            www.gob.pe/minam
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <dialog class="institutional-dialog executive-report-dialog" id="executiveReportModal">
+      <div class="modal-bar">
+        <div class="modal-header-info">
+          <div class="modal-eyebrow">OGCAI · INFORMES CONSOLIDADOS</div>
+          <h2>Reporte Ejecutivo de Cartera</h2>
+        </div>
+        <button
+          aria-label="Cerrar modal"
+          class="close-modal"
+          onclick="closeExecutiveReport()"
+          type="button"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="modal-intro">
+        Resumen cuantitativo, financiero y territorial de los proyectos de cooperación internacional gestionados por la Oficina General de Cooperación y Asuntos Internacionales (MINAM / OGCAI).
+      </p>
+
+      <div class="report-kpi-grid" id="reportKpiGrid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total de proyectos</span>
+          <strong class="kpi-val" id="kpiTotalProjects">0</strong>
+          <span class="kpi-sub">En cartera activa</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Cooperación total</span>
+          <strong class="kpi-val" id="kpiTotalAmount">US$ 0</strong>
+          <span class="kpi-sub">Monto acumulado</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">En ejecución</span>
+          <strong class="kpi-val" id="kpiExecutionRate">0%</strong>
+          <span class="kpi-sub" id="kpiExecutionCount">0 proyectos</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Cobertura regional</span>
+          <strong class="kpi-val" id="kpiRegionsCount">0</strong>
+          <span class="kpi-sub">Departamentos</span>
+        </div>
+      </div>
+
+      <div class="report-sections-grid">
+        <div class="report-block">
+          <h3>Distribución por estado</h3>
+          <div class="report-bar-list" id="reportStatusList"></div>
+        </div>
+        <div class="report-block">
+          <h3>Distribución por área focal</h3>
+          <div class="report-bar-list" id="reportFocalList"></div>
+        </div>
+      </div>
+
+      <div class="report-block full" style="margin-top:16px;">
+        <h3>Agencias y fuentes cooperantes</h3>
+        <div class="agency-badges-wrap" id="reportAgencyList"></div>
+      </div>
+
+      <div class="modal-footer-actions">
+        <button type="button" class="btn secondary" onclick="closeExecutiveReport()">
+          Cerrar
+        </button>
+        <button type="button" class="btn secondary" onclick="exportResultsToCSV()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar Excel (CSV)
+        </button>
+        <button type="button" class="btn" onclick="printExecutiveReport()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Imprimir / Guardar en PDF
+        </button>
+      </div>
+    </dialog>
+
+    <dialog class="institutional-dialog upload-dialog" id="uploadDocModal">
+      <div class="modal-bar">
+        <div class="modal-header-info">
+          <div class="modal-eyebrow">OGCAI · GESTIÓN INSTITUCIONAL</div>
+          <h2>Carga y Registro de Documentos</h2>
+        </div>
+        <button
+          aria-label="Cerrar modal"
+          class="close-modal"
+          onclick="closeUploadModal()"
+          type="button"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="modal-intro">
+        Módulo oficial para el personal del MINAM y OGCAI para adjuntar convenios, PRODOCs, informes periódicos y evaluaciones a la base de datos de proyectos.
+      </p>
+
+      <div class="modal-alert hidden" id="uploadAlert" role="alert"></div>
+
+      <form id="uploadDocForm" onsubmit="handleDocUpload(event)">
+        <div class="upload-form-grid">
+          <div class="form-group full">
+            <label for="upProject">Proyecto asociado <span class="req">*</span></label>
+            <select id="upProject" required>
+              <option value="">-- Seleccione el proyecto --</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="upType">Tipo de documento <span class="req">*</span></label>
+            <select id="upType" required>
+              <option value="">-- Seleccione tipo --</option>
+              <option value="Convenio">Convenio de Cooperación / Donación</option>
+              <option value="PRODOC">Documento de Proyecto (PRODOC)</option>
+              <option value="Plan Operativo">Plan Operativo Anual (POA)</option>
+              <option value="Informe de avance">Informe de Avance Trimestral / Semestral</option>
+              <option value="Informe de monitoreo">Informe de Monitoreo y Seguimiento</option>
+              <option value="Informe de evaluación final">Informe de Evaluación Final</option>
+              <option value="Adenda">Adenda / Modificatoria</option>
+              <option value="Ficha técnica">Ficha Técnica Oficial</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="upDate">Fecha de emisión / vigencia <span class="req">*</span></label>
+            <input type="date" id="upDate" required />
+          </div>
+
+          <div class="form-group full">
+            <label for="upTitle">Título oficial del documento <span class="req">*</span></label>
+            <input
+              type="text"
+              id="upTitle"
+              placeholder="Ej. Convenio Marco de Donación MINAM - Agencia Cooperante"
+              required
+            />
+          </div>
+
+          <div class="form-group full">
+            <label for="upVisibility">Nivel de visibilidad <span class="req">*</span></label>
+            <select id="upVisibility" required>
+              <option value="Público">Público (Visible en la consulta ciudadana y ficha técnica)</option>
+              <option value="Institucional">Institucional / Restringido (Solo consulta interna de OGCAI)</option>
+            </select>
+          </div>
+
+          <div class="form-group full">
+            <label>Archivo digital <span class="req">*</span></label>
+            <div class="dropzone" id="fileDropzone" onclick="triggerFileInput()">
+              <input
+                type="file"
+                id="docFileInput"
+                class="hidden-file-input"
+                accept=".pdf,.doc,.docx,.xls,.xlsx"
+                onchange="handleFileSelected(this)"
+              />
+              <div class="dropzone-content" id="dropzonePrompt">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#196c4d" stroke-width="1.8">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <div class="dropzone-text">
+                  <strong>Arrastre el archivo aquí o haga clic para examinar</strong>
+                  <span>Formatos admitidos: PDF, Word (DOCX), Excel (XLSX) · Máx. 50 MB</span>
+                </div>
+              </div>
+              <div class="dropzone-file-selected hidden" id="dropzoneFileSelected">
+                <div class="file-info-badge">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16654a" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <span class="file-name" id="selectedFileName">archivo.pdf</span>
+                  <span class="file-size" id="selectedFileSize">(1.2 MB)</span>
+                </div>
+                <button type="button" class="btn-remove-file" onclick="clearSelectedFile(event)" title="Cambiar archivo">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group full">
+            <label for="upNotes">Notas u observaciones de registro (opcional)</label>
+            <textarea
+              id="upNotes"
+              rows="2"
+              placeholder="Ej. Aprobado mediante Resolución Jefatural N° 045-2025-MINAM/OGCAI."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer-actions">
+          <button type="button" class="btn secondary" onclick="closeUploadModal()">
+            Cancelar
+          </button>
+          <button type="submit" class="btn" id="btnSubmitDoc">
+            Registrar y subir a la base de datos
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- MODAL REGISTRO DE NUEVO PROYECTO (Punto 2) -->
+    <dialog class="institutional-dialog new-project-dialog" id="newProjectModal">
+      <div class="modal-bar">
+        <div class="modal-header-info">
+          <div class="modal-eyebrow">OGCAI · REGISTRO INSTITUCIONAL</div>
+          <h2>Registrar Nuevo Proyecto de Cooperación</h2>
+        </div>
+        <button
+          aria-label="Cerrar modal"
+          class="close-modal"
+          onclick="closeNewProjectModal()"
+          type="button"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="modal-intro">
+        Ingrese los datos técnicos oficiales del proyecto. Al registrarlo se incorporará a la base de datos de la plataforma y se ubicará de forma automática en el mapa georreferenciado.
+      </p>
+
+      <div class="modal-alert hidden" id="newProjectAlert" role="alert"></div>
+
+      <form id="newProjectForm" onsubmit="handleNewProjectSubmit(event)">
+        <div class="form-sections">
+          <div class="form-section-title">1. Identificación y Estado</div>
+          <div class="form-grid-dual">
+            <div class="form-group">
+              <label for="npId">Código oficial del proyecto <span class="req">*</span></label>
+              <input type="text" id="npId" placeholder="Ej. GEF-011, CAF-003, BID-004" required />
+            </div>
+            <div class="form-group">
+              <label for="npAcronym">Acrónimo o nombre corto</label>
+              <input type="text" id="npAcronym" placeholder="Ej. AMAZONIA-RESILIENTE" />
+            </div>
+            <div class="form-group full">
+              <label for="npName">Nombre oficial del proyecto <span class="req">*</span></label>
+              <input type="text" id="npName" placeholder="Ej. Restauración Integral de Paisajes Forestales y Gobernanza Ambiental en San Martín" required />
+            </div>
+            <div class="form-group">
+              <label for="npStatus">Estado de ejecución <span class="req">*</span></label>
+              <select id="npStatus" required>
+                <option value="Ejecución">Ejecución</option>
+                <option value="Diseño">Diseño</option>
+                <option value="Cierre">Cierre</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="npType">Tipo de proyecto <span class="req">*</span></label>
+              <select id="npType" required>
+                <option value="Proyecto individual">Proyecto individual</option>
+                <option value="Programa integrado">Programa integrado</option>
+                <option value="Actividad habilitante">Actividad habilitante</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-section-title">2. Territorio y Clasificación</div>
+          <div class="form-grid-dual">
+            <div class="form-group">
+              <label for="npRegion">Departamento / Región principal <span class="req">*</span></label>
+              <select id="npRegion" required>
+                <option value="">-- Seleccione departamento --</option>
+                <option value="Amazonas">Amazonas</option>
+                <option value="Áncash">Áncash</option>
+                <option value="Apurímac">Apurímac</option>
+                <option value="Arequipa">Arequipa</option>
+                <option value="Ayacucho">Ayacucho</option>
+                <option value="Cajamarca">Cajamarca</option>
+                <option value="Callao">Callao</option>
+                <option value="Cusco">Cusco</option>
+                <option value="Huancavelica">Huancavelica</option>
+                <option value="Huánuco">Huánuco</option>
+                <option value="Ica">Ica</option>
+                <option value="Junín">Junín</option>
+                <option value="La Libertad">La Libertad</option>
+                <option value="Lambayeque">Lambayeque</option>
+                <option value="Lima">Lima</option>
+                <option value="Loreto">Loreto</option>
+                <option value="Madre de Dios">Madre de Dios</option>
+                <option value="Moquegua">Moquegua</option>
+                <option value="Pasco">Pasco</option>
+                <option value="Piura">Piura</option>
+                <option value="Puno">Puno</option>
+                <option value="San Martín">San Martín</option>
+                <option value="Tacna">Tacna</option>
+                <option value="Tumbes">Tumbes</option>
+                <option value="Ucayali">Ucayali</option>
+                <option value="Multiregional">Multiregional / Nacional</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="npScope">Alcance territorial <span class="req">*</span></label>
+              <select id="npScope" required>
+                <option value="Nacional">Nacional</option>
+                <option value="Regional">Regional</option>
+                <option value="Binacional">Binacional</option>
+                <option value="Global">Global</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="npFocal">Área focal GEF / Temática <span class="req">*</span></label>
+              <select id="npFocal" required>
+                <option value="Biodiversidad">Biodiversidad</option>
+                <option value="Cambio climático">Cambio climático</option>
+                <option value="Degradación de tierras">Degradación de tierras</option>
+                <option value="Aguas internacionales">Aguas internacionales</option>
+                <option value="Productos químicos y desechos">Productos químicos y desechos</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="npAmount">Monto de cooperación (USD) <span class="req">*</span></label>
+              <input type="text" id="npAmount" placeholder="Ej. US$ 4 500 000" required />
+            </div>
+          </div>
+
+          <div class="form-section-title">3. Entidades y Fechas</div>
+          <div class="form-grid-dual">
+            <div class="form-group">
+              <label for="npAgency">Agencia cooperante <span class="req">*</span></label>
+              <select id="npAgency" required>
+                <option value="PNUD">PNUD</option>
+                <option value="CAF - Banco de Desarrollo">CAF - Banco de Desarrollo</option>
+                <option value="Banco Interamericano de Desarrollo (BID)">Banco Interamericano de Desarrollo (BID)</option>
+                <option value="Banco Mundial">Banco Mundial</option>
+                <option value="GIZ">GIZ - Cooperación Alemana</option>
+                <option value="KFW">KFW</option>
+                <option value="JICA">JICA</option>
+                <option value="Otra entidad cooperante">Otra entidad cooperante</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="npEntity">Entidad líder / ejecutora</label>
+              <input type="text" id="npEntity" value="MINAM - DGCII" placeholder="Ej. MINAM, SERNANP, OEFA" />
+            </div>
+            <div class="form-group">
+              <label for="npStart">Fecha de inicio prevista</label>
+              <input type="date" id="npStart" value="2026-03-01" />
+            </div>
+            <div class="form-group">
+              <label for="npEnd">Fecha de término prevista</label>
+              <input type="date" id="npEnd" value="2030-03-01" />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer-actions">
+          <button type="button" class="btn secondary" onclick="closeNewProjectModal()">
+            Cancelar
+          </button>
+          <button type="submit" class="btn" id="btnSubmitNewProject">
+            Guardar y Registrar Proyecto
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- MODAL EDITAR PROYECTO (Punto 3) -->
+    <dialog class="institutional-dialog new-project-dialog" id="editProjectModal">
+      <div class="modal-bar">
+        <div class="modal-header-info">
+          <div class="modal-eyebrow">OGCAI · ACTUALIZACIÓN DE PROYECTO</div>
+          <h2>Editar Proyecto: <span id="editProjCodeDisplay" style="color:#16654a;"></span></h2>
+        </div>
+        <button
+          aria-label="Cerrar modal"
+          class="close-modal"
+          onclick="closeEditProjectModal()"
+          type="button"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="modal-intro">
+        Modifique la información técnica, financiera o la visibilidad del proyecto para los usuarios de la plataforma.
+      </p>
+
+      <form id="editProjectForm" onsubmit="handleEditProjectSubmit(event)">
+        <input type="hidden" id="editProjId" />
+        <div class="form-sections">
+          <div class="form-section-title">1. Identificación y Visibilidad Pública</div>
+          <div class="form-grid-dual">
+            <div class="form-group full">
+              <label for="editProjName">Nombre oficial del proyecto <span class="req">*</span></label>
+              <input type="text" id="editProjName" required />
+            </div>
+            <div class="form-group">
+              <label for="editProjAcronym">Acrónimo o nombre corto</label>
+              <input type="text" id="editProjAcronym" />
+            </div>
+            <div class="form-group">
+              <label for="editProjVisibility">Visibilidad para el público <span class="req">*</span></label>
+              <select id="editProjVisibility" required>
+                <option value="public">Público (Visible en la consulta ciudadana)</option>
+                <option value="restricted">Restringido (Solo consulta interna OGCAI)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editProjStatus">Estado de ejecución <span class="req">*</span></label>
+              <select id="editProjStatus" required>
+                <option value="Ejecución">Ejecución</option>
+                <option value="Diseño">Diseño</option>
+                <option value="Cierre">Cierre</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editProjType">Tipo de proyecto <span class="req">*</span></label>
+              <select id="editProjType" required>
+                <option value="Proyecto individual">Proyecto individual</option>
+                <option value="Programa integrado">Programa integrado</option>
+                <option value="Actividad habilitante">Actividad habilitante</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-section-title">2. Territorio y Clasificación</div>
+          <div class="form-grid-dual">
+            <div class="form-group">
+              <label for="editProjRegion">Departamento / Región principal <span class="req">*</span></label>
+              <select id="editProjRegion" required>
+                <option value="Amazonas">Amazonas</option>
+                <option value="Áncash">Áncash</option>
+                <option value="Apurímac">Apurímac</option>
+                <option value="Arequipa">Arequipa</option>
+                <option value="Ayacucho">Ayacucho</option>
+                <option value="Cajamarca">Cajamarca</option>
+                <option value="Callao">Callao</option>
+                <option value="Cusco">Cusco</option>
+                <option value="Huancavelica">Huancavelica</option>
+                <option value="Huánuco">Huánuco</option>
+                <option value="Ica">Ica</option>
+                <option value="Junín">Junín</option>
+                <option value="La Libertad">La Libertad</option>
+                <option value="Lambayeque">Lambayeque</option>
+                <option value="Lima">Lima</option>
+                <option value="Loreto">Loreto</option>
+                <option value="Madre de Dios">Madre de Dios</option>
+                <option value="Moquegua">Moquegua</option>
+                <option value="Pasco">Pasco</option>
+                <option value="Piura">Piura</option>
+                <option value="Puno">Puno</option>
+                <option value="San Martín">San Martín</option>
+                <option value="Tacna">Tacna</option>
+                <option value="Tumbes">Tumbes</option>
+                <option value="Ucayali">Ucayali</option>
+                <option value="Multiregional">Multiregional / Nacional</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editProjScope">Alcance territorial <span class="req">*</span></label>
+              <select id="editProjScope" required>
+                <option value="Nacional">Nacional</option>
+                <option value="Regional">Regional</option>
+                <option value="Binacional">Binacional</option>
+                <option value="Global">Global</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editProjFocal">Área focal GEF / Temática <span class="req">*</span></label>
+              <select id="editProjFocal" required>
+                <option value="Biodiversidad">Biodiversidad</option>
+                <option value="Cambio climático">Cambio climático</option>
+                <option value="Degradación de tierras">Degradación de tierras</option>
+                <option value="Aguas internacionales">Aguas internacionales</option>
+                <option value="Productos químicos y desechos">Productos químicos y desechos</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editProjAmount">Monto de cooperación (USD) <span class="req">*</span></label>
+              <input type="text" id="editProjAmount" required />
+            </div>
+          </div>
+
+          <div class="form-section-title">3. Entidades y Fechas</div>
+          <div class="form-grid-dual">
+            <div class="form-group">
+              <label for="editProjAgency">Agencia cooperante <span class="req">*</span></label>
+              <select id="editProjAgency" required>
+                <option value="PNUD">PNUD</option>
+                <option value="CAF - Banco de Desarrollo">CAF - Banco de Desarrollo</option>
+                <option value="Banco Interamericano de Desarrollo (BID)">Banco Interamericano de Desarrollo (BID)</option>
+                <option value="Banco Mundial">Banco Mundial</option>
+                <option value="GIZ">GIZ - Cooperación Alemana</option>
+                <option value="KFW">KFW</option>
+                <option value="JICA">JICA</option>
+                <option value="Agencia A (demo)">Agencia A (demo)</option>
+                <option value="Agencia B (demo)">Agencia B (demo)</option>
+                <option value="Otra entidad cooperante">Otra entidad cooperante</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editProjEntity">Entidad líder / ejecutora</label>
+              <input type="text" id="editProjEntity" />
+            </div>
+            <div class="form-group">
+              <label for="editProjStart">Fecha de inicio</label>
+              <input type="date" id="editProjStart" />
+            </div>
+            <div class="form-group">
+              <label for="editProjEnd">Fecha de término</label>
+              <input type="date" id="editProjEnd" />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer-actions">
+          <button type="button" class="btn secondary" onclick="closeEditProjectModal()">
+            Cancelar
+          </button>
+          <button type="submit" class="btn" id="btnSubmitEditProject">
+            Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- MODAL INICIO DE SESIÓN INSTITUCIONAL (Punto 3) -->
+    <dialog class="institutional-dialog auth-login-dialog" id="loginModal">
+      <div class="modal-bar">
+        <div class="modal-header-info">
+          <div class="modal-eyebrow">SISTEMA OFICIAL MINAM / OGCAI</div>
+          <h2>Acceso Institucional para Funcionarios</h2>
+        </div>
+        <button
+          aria-label="Cerrar modal"
+          class="close-modal"
+          onclick="closeLoginModal()"
+          type="button"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="modal-intro">
+        Módulo reservado para personal de la Oficina General de Cooperación y Asuntos Internacionales (OGCAI) y Direcciones Generales del MINAM con facultades de registro y edición.
+      </p>
+
+      <div class="demo-login-box">
+        <div class="demo-login-badge">MODO DEMOSTRACIÓN</div>
+        <p>Para evaluar la plataforma y probar el registro de proyectos y documentos sin digitar credenciales:</p>
+        <button type="button" class="btn btn-sm btn-quick-demo" onclick="quickDemoLogin()">
+          ⚡ Ingresar como Especialista OGCAI (Acceso Rápido)
+        </button>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+        <div class="form-group full">
+          <label for="loginEmail">Correo institucional <span class="req">*</span></label>
+          <input
+            type="email"
+            id="loginEmail"
+            placeholder="usuario@minam.gob.pe"
+            value="cooperacion@minam.gob.pe"
+            required
+          />
+        </div>
+        <div class="form-group full">
+          <label for="loginPass">Contraseña de acceso <span class="req">*</span></label>
+          <input
+            type="password"
+            id="loginPass"
+            placeholder="••••••••"
+            value="ogcai2026"
+            required
+          />
+        </div>
+
+        <div class="modal-footer-actions">
+          <button type="button" class="btn secondary" onclick="closeLoginModal()">
+            Cancelar
+          </button>
+          <button type="submit" class="btn" id="btnLoginSubmit">
+            Iniciar Sesión Oficial
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- TOAST NOTIFICACIÓN -->
+    <div id="notificationToast" class="notification-toast hidden">
+      <div class="toast-icon" id="toastIcon">✔</div>
+      <div class="toast-message" id="toastMessage">Operación realizada con éxito</div>
+    </div>
+
+    <dialog class="institutional-dialog" id="institutionalModal">
+      <div class="modal-bar">
+        <h2>Acceso institucional</h2>
+        <button
+          aria-label="Cerrar"
+          class="close-modal"
+          onclick="closeInternal()"
+          type="button"
+        >
+          ✕
+        </button>
+      </div>
+      <p>
+        El acceso interno está habilitado para personal autorizado de la Oficina General de Cooperación y Asuntos Internacionales (OGCAI). Utilice el botón de inicio de sesión para autenticarse.
+      </p>
+      <div class="modal-actions">
+        <button class="btn secondary" onclick="closeInternal()" type="button">
+          Cerrar
+        </button>
+        <button class="btn" onclick="closeInternal(); openLoginModal();" type="button">
+          Iniciar sesión ahora
+        </button>
+      </div>
+    </dialog>
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="js/app.js?v=7"></script>
+  </body>
+</html>

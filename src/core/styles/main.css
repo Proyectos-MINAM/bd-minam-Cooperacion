@@ -1,0 +1,1643 @@
+/* ==========================================================================
+   MINAM Plataforma de Proyectos - Modern Design System (Vanilla CSS)
+   Typography: Plus Jakarta Sans & JetBrains Mono
+   Palette: Institucional MINAM (Forest greens, clean slate surfaces, crisp borders)
+   ========================================================================== */
+
+:root {
+  --primary: #005a36;
+  --primary-hover: #004529;
+  --primary-light: #e8f5ee;
+  --primary-border: #99d6bb;
+
+  --accent-blue: #0284c7;
+  --accent-amber: #d97706;
+  --accent-red: #dc2626;
+
+  --bg-app: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+  --ink-faint: #94a3b8;
+
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.04);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.05);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-main);
+  background-color: var(--bg-app);
+  color: var(--ink-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* Peruvian Accent Topbar */
+.peru-topbar {
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    #d90429 0 20%,
+    #ffffff 20% 32%,
+    #005a36 32% 100%
+  );
+}
+
+/* Header */
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+}
+
+.header-inner {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-decoration: none;
+}
+
+.header-brand img {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+}
+
+.brand-text h1 {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--primary);
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+}
+
+.brand-text span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  display: block;
+}
+
+.header-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s;
+}
+
+.header-links a:hover {
+  color: var(--primary);
+  background-color: var(--primary-light);
+}
+
+/* Main Layout Grid - Fluid full-width (APEC style, no side gap bottlenecks) */
+.app-container {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 14px 20px 50px;
+}
+
+.app-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-bottom: 14px;
+  font-weight: 500;
+}
+
+.app-crumb span.active {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.page-grid {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+/* Sidebar */
+.app-sidebar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.sidebar-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--primary);
+  border-bottom: 2px solid var(--primary);
+  padding-bottom: 4px;
+  margin: 18px 0 10px;
+}
+
+.sidebar-title:first-child {
+  margin-top: 0;
+}
+
+.sidebar-nav-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  padding: 9px 12px;
+  margin-bottom: 4px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.15s;
+}
+
+.sidebar-nav-btn:hover {
+  background: var(--surface-alt);
+  color: var(--ink-primary);
+}
+
+.sidebar-nav-btn.active {
+  background: var(--primary-light);
+  color: var(--primary);
+  border-color: var(--primary-border);
+  font-weight: 700;
+}
+
+/* Auth Card in Sidebar */
+.auth-sidebar-box {
+  margin-top: 10px;
+}
+
+.btn-sidebar-login {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #ffffff;
+  color: var(--primary);
+  border: 1.5px solid var(--primary-border);
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-sidebar-login:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.user-session-card {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+
+.session-user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.session-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #166534;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.session-user-text strong {
+  display: block;
+  font-size: 12.5px;
+  color: #14532d;
+  line-height: 1.2;
+}
+
+.session-user-text span {
+  font-size: 11px;
+  color: #15803d;
+}
+
+.session-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid #bbf7d0;
+  padding-top: 10px;
+}
+
+.session-action-btn {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.session-action-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.session-action-btn.primary {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+
+.session-action-btn.primary:hover {
+  background: var(--primary-hover);
+}
+
+.session-action-btn.logout {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.session-action-btn.logout:hover {
+  background: #fee2e2;
+}
+
+/* Directory / Table View */
+.view-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.view-header {
+  margin-bottom: 20px;
+}
+
+.view-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--primary);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.view-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink-primary);
+  letter-spacing: -0.4px;
+}
+
+.view-desc {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-top: 4px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  margin-bottom: 18px;
+}
+
+.toolbar-stats {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.toolbar-stats strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.toolbar-stats span {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Table */
+.data-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.data-table th {
+  background: #f8fafc;
+  color: var(--ink-secondary);
+  font-weight: 700;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table tr:hover td {
+  background-color: #f8fafc;
+}
+
+.project-name-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  line-height: 1.35;
+  transition: color 0.15s;
+}
+
+.project-name-btn:hover {
+  text-decoration: underline;
+  color: var(--primary-hover);
+}
+
+/* Tags & Badges */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-pill.ejecucion {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-pill.diseno {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-pill.cierre {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.badge-restricted {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-left: 6px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-secondary {
+  background: #ffffff;
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+
+.btn-secondary:hover {
+  background: var(--surface-alt);
+}
+
+.btn-sm {
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
+/* Detail View */
+.detail-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.detail-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.detail-actions-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.detail-tabs-nav {
+  display: flex;
+  border-bottom: 2px solid var(--border);
+  gap: 24px;
+  margin-bottom: 22px;
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  padding: 10px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  cursor: pointer;
+  position: relative;
+  transition: color 0.15s;
+}
+
+.tab-btn:hover {
+  color: var(--ink-primary);
+}
+
+.tab-btn.active {
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.tab-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: var(--primary);
+  border-radius: 2px;
+}
+
+/* ==========================================================================
+   APEC-Style Ficha Técnica Institucional (2 Pestañas + Cabecera Persistente)
+   ========================================================================== */
+.apec-detail-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.apec-tab-row {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 0px;
+  position: relative;
+  z-index: 2;
+  border-bottom: 1px solid #9bc2b1;
+}
+
+.apec-folder-tab {
+  padding: 7px 20px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border: 1px solid #9bc2b1;
+  border-bottom: none;
+  border-radius: 2px 2px 0 0;
+  cursor: pointer;
+  background: #e6f2ec;
+  color: #005a36;
+  transition: all 0.1s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.apec-folder-tab:hover {
+  background: #d6ebe0;
+  color: #004529;
+}
+
+.apec-folder-tab.active {
+  background: #005a36;
+  color: #ffffff;
+  border-color: #005a36;
+  box-shadow: none;
+}
+
+.apec-container {
+  background: #ffffff;
+  border: 1px solid #9bc2b1;
+  border-top: none;
+  padding: 12px 14px 22px 14px;
+  box-shadow: none;
+}
+
+/* Persistent Header Table (Visible across both tabs) */
+.apec-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #9bc2b1;
+  margin-bottom: 10px;
+  background: #f0f7f3;
+  font-size: 12px;
+}
+
+.apec-summary-table th,
+.apec-summary-table td {
+  border: 1px solid #9bc2b1;
+  padding: 6px 12px;
+  vertical-align: middle;
+}
+
+.apec-summary-table .apec-label {
+  background: #f0f7f3;
+  font-weight: 700;
+  color: #143e37;
+  width: 17%;
+  white-space: nowrap;
+}
+
+.apec-summary-table .apec-value {
+  background: #f0f7f3;
+  color: #0f172a;
+  width: 33%;
+}
+
+/* APEC Utility Toolbar */
+.apec-toolbar {
+  background: #e5f3eb;
+  border: 1px solid #9bc2b1;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+
+.apec-toolbar-link {
+  color: #005a36;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+}
+
+.apec-toolbar-link:hover {
+  text-decoration: underline;
+  color: #003a22;
+}
+
+.apec-toolbar-sep {
+  color: #94a3b8;
+  user-select: none;
+}
+
+/* APEC Single Continuous 2-Column Form Table */
+.apec-form-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #9bc2b1;
+  margin-bottom: 16px;
+  font-size: 12.5px;
+}
+
+.apec-form-table td.apec-form-label {
+  background: #f2f8f5;
+  font-weight: 600;
+  color: #143e37;
+  width: 27%;
+  border: 1px solid #bcdacb;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  vertical-align: top;
+}
+
+.apec-form-table td.apec-form-val {
+  background: #ffffff;
+  color: #0f172a;
+  width: 73%;
+  border: 1px solid #bcdacb;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  vertical-align: top;
+}
+
+.apec-req-star {
+  color: #dc2626;
+  margin-left: 2px;
+  font-weight: bold;
+}
+
+/* Sub-tables embedded inside APEC cells (Components, Team, Financial breakdown) */
+.apec-cell-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #bcdacb;
+  font-size: 12px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+}
+
+.apec-cell-table th {
+  background: #e8f4ed;
+  color: #005a36;
+  font-weight: 700;
+  border: 1px solid #bcdacb;
+  padding: 6px 9px;
+  text-align: left;
+}
+
+.apec-cell-table td {
+  border: 1px solid #bcdacb;
+  padding: 6px 9px;
+  vertical-align: top;
+  color: #0f172a;
+}
+
+/* Inline sub-table for divided rows without headers (e.g. Director, Specialist, Agency, Entity) */
+.apec-cell-row-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: none;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.apec-cell-row-table td {
+  border-top: none !important;
+  border-bottom: none !important;
+  border-left: none !important;
+  border-right: 1px solid #bcdacb !important;
+  padding: 6px 12px;
+  vertical-align: middle;
+  color: #0f172a;
+}
+
+.apec-cell-row-table td:last-child {
+  border-right: none !important;
+}
+
+/* APEC Document Repository & ANEXO 2 Evidence Styling */
+.apec-doc-header-box {
+  background: #f0f7f3;
+  border: 1px solid #9bc2b1;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.apec-doc-header-box h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #005a36;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.apec-doc-header-box p {
+  margin: 2px 0 0 0;
+  font-size: 11.5px;
+  color: #475569;
+}
+
+.apec-doc-toolbar {
+  background: #ffffff;
+  border: 1px solid #9bc2b1;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.apec-doc-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.apec-doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #9bc2b1;
+  font-size: 12px;
+  margin-bottom: 16px;
+}
+
+.apec-doc-table th {
+  background: #e8f4ed;
+  color: #005a36;
+  font-weight: 700;
+  border: 1px solid #bcdacb;
+  padding: 7px 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.apec-doc-table td {
+  border: 1px solid #bcdacb;
+  padding: 7px 10px;
+  vertical-align: middle;
+  color: #0f172a;
+}
+
+.apec-doc-table tr:hover td {
+  background-color: #f6faf7;
+}
+
+.apec-pill-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.apec-badge-category {
+  background: #e6f4ec;
+  color: #005a36;
+  border: 1px solid #b7dfca;
+}
+
+.apec-badge-public {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.apec-doc-section-row td {
+  background: #f0f7f3 !important;
+  color: #005a36 !important;
+  font-weight: 700;
+  font-size: 12.5px;
+  border-top: 1.5px solid #9bc2b1 !important;
+  border-bottom: 1.5px solid #9bc2b1 !important;
+  padding: 8px 12px !important;
+}
+
+.apec-doc-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.apec-doc-section-count {
+  font-size: 11px;
+  color: #005a36;
+  font-weight: 700;
+  background: #d8ece0;
+  padding: 1px 7px;
+  border-radius: 10px;
+}
+
+.apec-doc-item-row td {
+  padding: 6px 12px !important;
+  font-size: 12px;
+  border-bottom: 1px solid #d8e8de !important;
+  background: #ffffff;
+}
+
+.apec-doc-item-row:hover td {
+  background-color: #f6faf7 !important;
+}
+
+.apec-doc-empty-row td {
+  padding: 5px 12px 5px 36px !important;
+  font-size: 11.5px;
+  color: #94a3b8;
+  font-style: italic;
+  border-bottom: 1px solid #eef4f0 !important;
+  background: #fdfdfd;
+}
+
+.apec-checklist-card {
+  border: 1px solid #9bc2b1;
+  margin-bottom: 12px;
+  background: #ffffff;
+}
+
+.apec-checklist-card-header {
+  background: #eef7f2;
+  border-bottom: 1px solid #bcdacb;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.apec-checklist-card-header strong {
+  font-size: 12.5px;
+  color: #005a36;
+  text-transform: uppercase;
+}
+
+.apec-checklist-item {
+  border-bottom: 1px solid #e2ece6;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.apec-checklist-item:last-child {
+  border-bottom: none;
+}
+
+.apec-checklist-item:hover {
+  background-color: #fafcfb;
+}
+
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px;
+}
+
+.info-item small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.info-item strong {
+  font-size: 14px;
+  color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   Full-Screen GIS Map View (Estilo LISA)
+   ========================================================================== */
+.gis-fullscreen-wrapper {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: calc(100vh - 100px);
+  min-height: 650px;
+  background: #edf3f0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+}
+
+.gis-topbar {
+  height: 60px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  z-index: 1001;
+  gap: 16px;
+}
+
+.gis-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.gis-topbar-title strong {
+  display: block;
+  font-size: 13.5px;
+  color: #143e37;
+  font-weight: 800;
+}
+
+.gis-topbar-title span {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.gis-search-wrap {
+  flex: 1;
+  max-width: 420px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.gis-search-wrap input {
+  width: 100%;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+  border-radius: 9999px;
+  padding: 6px 14px 6px 36px;
+  font-size: 13px;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.gis-search-wrap input:focus {
+  background: #fff;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 90, 54, 0.12);
+}
+
+.gis-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--ink-muted);
+}
+
+.gis-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gis-stage {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.gis-map-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 500px;
+}
+
+/* Floating LISA Drawer - 100% Height */
+.gis-filter-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 320px;
+  max-width: 85vw;
+  height: 100%;
+  background: #ffffff;
+  border-right: 1px solid var(--border);
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.08);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gis-filter-card.collapsed {
+  transform: translateX(-320px);
+}
+
+.gis-collapse-btn {
+  position: absolute;
+  right: -32px;
+  top: 20px;
+  width: 32px;
+  height: 44px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: bold;
+  box-shadow: 4px 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.gis-filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gis-filter-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gis-filter-group label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  margin-bottom: 6px;
+}
+
+.gis-filter-group select,
+.gis-filter-group input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  font-size: 13px;
+  color: var(--ink-primary);
+  outline: none;
+}
+
+.gis-filter-group select:focus,
+.gis-filter-group input:focus {
+  border-color: var(--primary);
+}
+
+.gis-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gis-pill-btn {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--ink-secondary);
+  padding: 5px 11px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.gis-pill-btn:hover {
+  background: #e2e8f0;
+}
+
+.gis-pill-btn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+/* Floating top-right badges in GIS */
+.gis-topright-stack {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 999;
+}
+
+.gis-counter-pill {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 8px 14px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gis-counter-pill strong {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.gis-counter-pill span {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.gis-counter-pill small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.gis-legend-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  box-shadow: var(--shadow-md);
+}
+
+.gis-legend-card strong {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  display: block;
+  margin-bottom: 6px;
+}
+
+.legend-items {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.legend-dot.dot-ejecucion { background: #16a34a; }
+.legend-dot.dot-diseno { background: #d97706; }
+.legend-dot.dot-cierre { background: #0284c7; }
+
+/* Floating Bottom-Right Project Preview Card */
+.gis-project-preview {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  width: 380px;
+  max-width: 90vw;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-xl);
+  z-index: 1000;
+  animation: slideUpPreview 0.25s ease-out;
+}
+
+@keyframes slideUpPreview {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.preview-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: none;
+  border: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+.preview-close-btn:hover {
+  background: var(--surface-alt);
+  color: var(--ink-primary);
+}
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: #f8fafc;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin: 12px 0 14px;
+}
+
+.preview-grid div small {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.preview-grid div strong {
+  font-size: 12.5px;
+  color: var(--ink-primary);
+}
+
+/* Leaflet Custom Marker Pins */
+.custom-map-pin {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.pin-ejecucion { background: #16a34a; border: 2.5px solid #ffffff; }
+.pin-diseno { background: #d97706; border: 2.5px solid #ffffff; }
+.pin-cierre { background: #0284c7; border: 2.5px solid #ffffff; }
+
+.pin-pulse {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  opacity: 0.6;
+  animation: markerPulse 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+.pin-ejecucion .pin-pulse { background: rgba(22, 163, 74, 0.5); }
+.pin-diseno .pin-pulse { background: rgba(217, 119, 6, 0.5); }
+.pin-cierre .pin-pulse { background: rgba(2, 132, 199, 0.5); }
+
+@keyframes markerPulse {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* Modals */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  z-index: 1050;
+  padding: 20px;
+  animation: fadeInModal 0.2s ease-out;
+}
+
+@keyframes fadeInModal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-content {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+
+.modal-header h3 {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  margin-bottom: 5px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 90, 54, 0.1);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* File Dropzone */
+.file-dropzone {
+  border: 2px dashed var(--border-strong);
+  background: #f8fafc;
+  border-radius: var(--radius-md);
+  padding: 28px 18px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.file-dropzone:hover,
+.file-dropzone.dragover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+/* Toast */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #0f172a;
+  color: #ffffff;
+  padding: 12px 18px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xl);
+  font-size: 13px;
+  font-weight: 600;
+  animation: slideToast 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  border-left: 4px solid #10b981;
+}
+
+@keyframes slideToast {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (max-width: 900px) {
+  .page-grid {
+    grid-template-columns: 1fr;
+  }
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   PRINT MEDIA STYLES (Ficha Técnica Oficial y Vistas Institucionales)
+   ========================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 12mm 12mm 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11px !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Ocultar elementos de navegación e interacción innecesarios */
+  .sidebar,
+  .header-links,
+  .breadcrumbs-bar,
+  .apec-toolbar,
+  .btn,
+  .toast,
+  .modal-overlay,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Pestaña activa en impresión */
+  .apec-tabs-nav {
+    display: flex !important;
+    border-bottom: 2px solid #005a36 !important;
+    margin-bottom: 10px !important;
+  }
+  .apec-tab-btn:not(.active) {
+    display: none !important;
+  }
+  .apec-tab-btn.active {
+    background: #005a36 !important;
+    color: #ffffff !important;
+    border: 1px solid #005a36 !important;
+    border-bottom: none !important;
+    border-radius: 4px 4px 0 0 !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    padding: 6px 14px !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Expandir contenedor principal a pantalla completa */
+  .app-container,
+  .main-layout,
+  .page-layout,
+  .main-content,
+  .view-panel,
+  .apec-sheet-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  /* Preservar tablas institucionales APEC / MINAM */
+  .apec-summary-table,
+  .apec-form-table,
+  .apec-cell-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .apec-summary-table th,
+  .apec-summary-table td,
+  .apec-form-table td,
+  .apec-cell-table th,
+  .apec-cell-table td {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+  }
+
+  .apec-badge-cycle {
+    border: 1px solid #c2e2d0 !important;
+    background: #e8f5ee !important;
+    color: #005a36 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+

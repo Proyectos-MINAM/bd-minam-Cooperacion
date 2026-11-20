@@ -1,0 +1,364 @@
+import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
+import type { Project, ProjectFilters } from "../domain/Project";
+import type { ProjectDocument, DocumentVisibility } from "../../documents/domain/Document";
+import { projectRepository } from "../infrastructure/LocalStorageProjectRepository";
+import { useAuth } from "../../auth/application/AuthContext";
+
+export type ActiveCategory =
+  | "fund_gef"
+  | "fund_others"
+  | "status_design"
+  | "status_execution"
+  | "status_closure"
+  | "all"
+  | "approved"
+  | "implementation"
+  | "completed"
+  | "basic_search"
+  | "adv_search";
+
+interface ProjectsContextType {
+  projects: Project[];
+  visibleProjects: Project[]; // Filtered by public/institutional role
+  filteredProjects: Project[]; // Filtered by active search/category/filters
+  selectedProject: Project | null;
+  activeCategory: ActiveCategory;
+  activeView: "directory" | "detail";
+  isGisViewOpen: boolean;
+  isExecutiveReportOpen: boolean;
+  isUploadModalOpen: boolean;
+  isEditModalOpen: boolean;
+  editingProject: Project | null;
+  isBulkImportOpen: boolean;
+  filters: ProjectFilters;
+  toast: { message: string; isSuccess: boolean } | null;
+
+  // Actions
+  selectProject: (p: Project | null) => void;
+  setActiveCategory: (cat: ActiveCategory) => void;
+  openGisView: () => void;
+  closeGisView: () => void;
+  openExecutiveReport: () => void;
+  closeExecutiveReport: () => void;
+  openUploadModal: (targetProjectId?: string) => void;
+  closeUploadModal: () => void;
+  openNewProjectModal: () => void;
+  openEditProjectModal: (project: Project) => void;
+  closeEditModal: () => void;
+  openBulkImportModal: () => void;
+  closeBulkImportModal: () => void;
+  importProjects: (projects: Project[]) => Promise<void>;
+  setFilters: (f: ProjectFilters) => void;
+  clearFilters: () => void;
+  saveProject: (project: Project) => Promise<void>;
+  deleteProject: (id: string) => Promise<void>;
+  addDocument: (projectId: string, doc: ProjectDocument) => Promise<void>;
+  toggleDocVisibility: (projectId: string, docId: string) => Promise<void>;
+  deleteDoc: (projectId: string, docId: string) => Promise<void>;
+  showToast: (msg: string, isSuccess?: boolean) => void;
+}
+
+const ProjectsContext = createContext<ProjectsContextType | undefined>(undefined);
+
+export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { currentUser } = useAuth();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [activeCategory, setActiveCategory] = useState<ActiveCategory>("fund_gef");
+  const [activeView, setActiveView] = useState<"directory" | "detail">("directory");
+  const [isGisViewOpen, setIsGisViewOpen] = useState(false);
+  const [isExecutiveReportOpen, setIsExecutiveReportOpen] = useState(false);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
+  const [filters, setFilters] = useState<ProjectFilters>({});
+  const [toast, setToast] = useState<{ message: string; isSuccess: boolean } | null>(null);
+
+  // Load from repository on mount
+  useEffect(() => {
+    projectRepository.getAll().then((data) => {
+      setProjects(data);
+    });
+  }, []);
+
+  const showToast = (message: string, isSuccess = true) => {
+    setToast({ message, isSuccess });
+    setTimeout(() => {
+      setToast(null);
+    }, 4000);
+  };
+
+  // Visibility based on login role (point 3 of requirements)
+  const visibleProjects = useMemo(() => {
+    if (currentUser) {
+      return projects; // Authenticated users see all (approved and restricted)
+    }
+    return projects.filter((p) => p.approved); // Public users only see approved projects
+  }, [projects, currentUser]);
+
+  // Filtered projects according to category and active filters
+  const filteredProjects = useMemo(() => {
+    let list = [...visibleProjects];
+
+    // Category filter according to new specifications
+    if (activeCategory === "fund_gef") {
+      list = list.filter((p) => p.fund === "GEF" || p.id.startsWith("GEF"));
+    } else if (activeCategory === "fund_others") {
+      list = list.filter((p) => p.fund === "Otros Fondos" || (!p.fund?.includes("GEF") && !p.id.startsWith("GEF")));
+    } else if (activeCategory === "status_design") {
+      list = list.filter((p) => p.status === "Diseño");
+    } else if (activeCategory === "status_execution" || activeCategory === "implementation") {
+      list = list.filter((p) => p.status === "Ejecución");
+    } else if (activeCategory === "status_closure" || activeCategory === "completed") {
+      list = list.filter((p) => p.status === "Cierre");
+    } else if (activeCategory === "approved") {
+      list = list.filter((p) => p.approved);
+    }
+
+    // Dynamic filters
+    if (filters.code) {
+      const q = filters.code.toLowerCase().trim();
+      list = list.filter((p) => p.id.toLowerCase().includes(q));
+    }
+    if (filters.name) {
+      const q = filters.name.toLowerCase().trim();
+      list = list.filter((p) => p.name.toLowerCase().includes(q));
+    }
+    if (filters.acronym) {
+      const q = filters.acronym.toLowerCase().trim();
+      list = list.filter((p) => p.acronym && p.acronym.toLowerCase().includes(q));
+    }
+    if (filters.gefPhase) {
+      list = list.filter((p) => p.gefPhase?.toLowerCase() === filters.gefPhase?.toLowerCase());
+    }
+    if (filters.treaty) {
+      list = list.filter((p) => p.treaty?.toLowerCase() === filters.treaty?.toLowerCase());
+    }
+    if (filters.focal) {
+      list = list.filter((p) => p.focal.toLowerCase() === filters.focal?.toLowerCase());
+    }
+    if (filters.entity) {
+      const q = filters.entity.toLowerCase().trim();
+      list = list.filter((p) => p.entity.toLowerCase().includes(q));
+    }
+    if (filters.scope) {
+      list = list.filter((p) => p.scope.toLowerCase() === filters.scope?.toLowerCase());
+    }
+    if (filters.status) {
+      list = list.filter((p) => p.status.toLowerCase() === filters.status?.toLowerCase());
+    }
+    if (filters.fund) {
+      list = list.filter((p) => p.fund?.toLowerCase() === filters.fund?.toLowerCase());
+    }
+    if (filters.region) {
+      list = list.filter((p) => p.region.toLowerCase() === filters.region?.toLowerCase());
+    }
+    if (filters.agency) {
+      list = list.filter((p) => p.agency.toLowerCase().includes(filters.agency?.toLowerCase() || ""));
+    }
+    if (filters.type) {
+      list = list.filter((p) => p.type.toLowerCase() === filters.type?.toLowerCase());
+    }
+    if (filters.year) {
+      list = list.filter((p) => p.year === Number(filters.year));
+    }
+    if (filters.country) {
+      list = list.filter((p) => (p.country || "Perú").toLowerCase() === filters.country?.toLowerCase());
+    }
+    if (filters.search) {
+      const q = filters.search.toLowerCase().trim();
+      list = list.filter((p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.id.toLowerCase().includes(q) ||
+        p.acronym?.toLowerCase().includes(q) ||
+        p.region?.toLowerCase().includes(q) ||
+        p.treaty?.toLowerCase().includes(q)
+      );
+    }
+
+    // Advanced search conditions
+    if (filters.words) {
+      const words = filters.words.toLowerCase().split(/\s+/).filter(Boolean);
+      list = list.filter((p) => {
+        const full = `${p.name} ${p.acronym} ${p.focal} ${p.region} ${p.id}`.toLowerCase();
+        return words.every((w) => full.includes(w));
+      });
+    }
+    if (filters.phrase) {
+      const phrase = filters.phrase.toLowerCase().trim();
+      list = list.filter((p) =>
+        `${p.name} ${p.acronym} ${p.focal} ${p.region} ${p.id}`.toLowerCase().includes(phrase)
+      );
+    }
+    if (filters.any) {
+      const anyWords = filters.any.toLowerCase().split(/\s+/).filter(Boolean);
+      list = list.filter((p) => {
+        const full = `${p.name} ${p.acronym} ${p.focal} ${p.region} ${p.id}`.toLowerCase();
+        return anyWords.some((w) => full.includes(w));
+      });
+    }
+    if (filters.not) {
+      const notWords = filters.not.toLowerCase().split(/\s+/).filter(Boolean);
+      list = list.filter((p) => {
+        const full = `${p.name} ${p.acronym} ${p.focal} ${p.region} ${p.id}`.toLowerCase();
+        return notWords.every((w) => !full.includes(w));
+      });
+    }
+    if (filters.yearFrom) {
+      list = list.filter((p) => p.year >= (filters.yearFrom || 0));
+    }
+    if (filters.yearTo) {
+      list = list.filter((p) => p.year <= (filters.yearTo || 9999));
+    }
+
+    return list;
+  }, [visibleProjects, activeCategory, filters]);
+
+  const selectProject = (p: Project | null) => {
+    setSelectedProject(p);
+    setActiveView(p ? "detail" : "directory");
+  };
+
+  const clearFilters = () => {
+    setFilters({});
+  };
+
+  const saveProject = async (project: Project) => {
+    await projectRepository.save(project);
+    const updatedList = await projectRepository.getAll();
+    setProjects(updatedList);
+    if (selectedProject?.id === project.id) {
+      setSelectedProject(project);
+    }
+    setIsEditModalOpen(false);
+    setEditingProject(null);
+    showToast(`Proyecto ${project.id} guardado correctamente.`);
+  };
+
+  const deleteProject = async (id: string) => {
+    await projectRepository.delete(id);
+    const updatedList = await projectRepository.getAll();
+    setProjects(updatedList);
+    if (selectedProject?.id === id) {
+      setSelectedProject(null);
+      setActiveView("directory");
+    }
+    showToast(`Proyecto ${id} eliminado.`);
+  };
+
+  const importProjects = async (newProjects: Project[]) => {
+    for (const p of newProjects) {
+      await projectRepository.save(p);
+    }
+    const updatedList = await projectRepository.getAll();
+    setProjects(updatedList);
+    setIsBulkImportOpen(false);
+    showToast(`Se han importado ${newProjects.length} proyectos exitosamente.`);
+  };
+
+  const addDocument = async (projectId: string, doc: ProjectDocument) => {
+    const p = projects.find((item) => item.id === projectId);
+    if (!p) return;
+    const updatedDocs = [...p.docs, doc];
+    const updatedProject: Project = { ...p, docs: updatedDocs };
+    await saveProject(updatedProject);
+    showToast(`Documento «${doc.name}» cargado a ${projectId}.`);
+  };
+
+  const toggleDocVisibility = async (projectId: string, docId: string) => {
+    const p = projects.find((item) => item.id === projectId);
+    if (!p) return;
+    const updatedDocs = p.docs.map((d) => {
+      if (typeof d === "object" && d !== null && (d as ProjectDocument).id === docId) {
+        const currentVis = (d as ProjectDocument).visibility;
+        const newVis: DocumentVisibility = currentVis === "public" ? "institutional" : "public";
+        return { ...(d as ProjectDocument), visibility: newVis };
+      }
+      return d;
+    });
+    const updatedProject: Project = { ...p, docs: updatedDocs };
+    await saveProject(updatedProject);
+    showToast("Visibilidad de documento actualizada.");
+  };
+
+  const deleteDoc = async (projectId: string, docId: string) => {
+    const p = projects.find((item) => item.id === projectId);
+    if (!p) return;
+    const updatedDocs = p.docs.filter((d) => {
+      if (typeof d === "object" && d !== null) {
+        return (d as ProjectDocument).id !== docId;
+      }
+      return true;
+    });
+    const updatedProject = { ...p, docs: updatedDocs };
+    await saveProject(updatedProject);
+    showToast("Documento eliminado del proyecto.");
+  };
+
+  return (
+    <ProjectsContext.Provider
+      value={{
+        projects,
+        visibleProjects,
+        filteredProjects,
+        selectedProject,
+        activeCategory,
+        activeView,
+        isGisViewOpen,
+        isExecutiveReportOpen,
+        isUploadModalOpen,
+        isEditModalOpen,
+        editingProject,
+        filters,
+        toast,
+        selectProject,
+        setActiveCategory: (cat) => {
+          setActiveCategory(cat);
+          setSelectedProject(null);
+          setActiveView("directory");
+        },
+        openGisView: () => setIsGisViewOpen(true),
+        closeGisView: () => setIsGisViewOpen(false),
+        openExecutiveReport: () => setIsExecutiveReportOpen(true),
+        closeExecutiveReport: () => setIsExecutiveReportOpen(false),
+        openUploadModal: () => setIsUploadModalOpen(true),
+        closeUploadModal: () => setIsUploadModalOpen(false),
+        openNewProjectModal: () => {
+          setEditingProject(null);
+          setIsEditModalOpen(true);
+        },
+        openEditProjectModal: (p) => {
+          setEditingProject(p);
+          setIsEditModalOpen(true);
+        },
+        closeEditModal: () => {
+          setIsEditModalOpen(false);
+          setEditingProject(null);
+        },
+        isBulkImportOpen,
+        openBulkImportModal: () => setIsBulkImportOpen(true),
+        closeBulkImportModal: () => setIsBulkImportOpen(false),
+        importProjects,
+        setFilters,
+        clearFilters,
+        saveProject,
+        deleteProject,
+        addDocument,
+        toggleDocVisibility,
+        deleteDoc,
+        showToast,
+      }}
+    >
+      {children}
+    </ProjectsContext.Provider>
+  );
+};
+
+export const useProjects = (): ProjectsContextType => {
+  const ctx = useContext(ProjectsContext);
+  if (!ctx) {
+    throw new Error("useProjects must be used within a ProjectsProvider");
+  }
+  return ctx;
+};
