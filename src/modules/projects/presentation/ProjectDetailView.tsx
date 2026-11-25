@@ -246,44 +246,44 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                   <button
                     type="button"
                     className="apec-toolbar-link"
-                    onClick={() => setProposalView("budget")}
-                    title="Ver Formulario Presupuestal Oficial del Proyecto"
-                  >
-                    <Paperclip size={13} />
-                    <span>Ver Formulario Presupuestal Oficial (Proposal Budget Form)</span>
-                  </button>
-                  <span className="apec-toolbar-sep">|</span>
-                  <button
-                    type="button"
-                    className="apec-toolbar-link"
                     onClick={() => printProjectTechSheet(project)}
                   >
                     <Printer size={13} />
-                    <span>Imprimir Ficha Técnica Oficial (PDF)</span>
+                    <span>Imprimir Ficha</span>
                   </button>
-              {currentUser && (
-                <>
                   <span className="apec-toolbar-sep">|</span>
                   <button
                     type="button"
                     className="apec-toolbar-link"
-                    onClick={() => openEditProjectModal(project)}
+                    onClick={() => setProposalView("budget")}
+                    title="Ver Presupuesto del Proyecto"
                   >
-                    <Edit3 size={13} />
-                    <span>Editar Proyecto</span>
+                    <Paperclip size={13} />
+                    <span>Presupuesto del Proyecto</span>
                   </button>
-                </>
-              )}
-              <span className="apec-toolbar-sep">|</span>
-              <button
-                type="button"
-                className="apec-toolbar-link"
-                onClick={() => selectProject(null)}
-              >
-                <ArrowLeft size={13} />
-                <span>Volver a la Lista</span>
-              </button>
-            </div>
+                  <span className="apec-toolbar-sep">|</span>
+                  <button
+                    type="button"
+                    className="apec-toolbar-link"
+                    onClick={() => selectProject(null)}
+                  >
+                    <ArrowLeft size={13} />
+                    <span>Volver</span>
+                  </button>
+                  {currentUser && (
+                    <>
+                      <span className="apec-toolbar-sep">|</span>
+                      <button
+                        type="button"
+                        className="apec-toolbar-link"
+                        onClick={() => openEditProjectModal(project)}
+                      >
+                        <Edit3 size={13} />
+                        <span>Editar Proyecto</span>
+                      </button>
+                    </>
+                  )}
+                </div>
 
             {/* Formulario de Ficha Técnica - Orden Oficial Solicitado */}
             <table className="apec-form-table">
@@ -449,52 +449,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                   </td>
                 </tr>
 
-                {/* 10. Agencia implementadora GEF */}
-                <tr>
-                  <td className="apec-form-label">Agencia implementadora GEF</td>
-                  <td className="apec-form-val" style={{ padding: 0 }}>
-                    <table className="apec-cell-row-table">
-                      <tbody>
-                        <tr>
-                          <td style={{ width: "22%", fontWeight: 700 }}>{project.agency || "PNUD"}</td>
-                          <td style={{ width: "28%" }}>{agencyContact.contactPerson || agencyContact.name}</td>
-                          <td style={{ width: "28%" }}>{agencyContact.role}</td>
-                          <td style={{ width: "22%" }}>{agencyContact.email}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-
-                {/* 11. Gobernanzas */}
-                <tr>
-                  <td className="apec-form-label">Gobernanzas</td>
-                  <td className="apec-form-val">
-                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                      <div>
-                        <span style={{ color: "#475569", fontWeight: 600 }}>Agencia Implementadora:</span>{" "}
-                        {project.agency || "PNUD"} ({agencyContact.contactPerson || agencyContact.name})
-                      </div>
-                      <div>
-                        <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Líder:</span>{" "}
-                        {project.entity || governance.leadingEntity || "MINAM"}
-                        {governance.leadingSector && governance.leadingSector.trim() !== ""
-                          ? ` (Sector: ${governance.leadingSector})`
-                          : " (Sector Ambiental - MINAM)"}
-                      </div>
-                      <div>
-                        <span style={{ color: "#475569", fontWeight: 600 }}>Beneficiarios:</span>{" "}
-                        {governance.beneficiaryRep || "Comunidades nativas, gobiernos regionales y organizaciones locales de productores"}
-                      </div>
-                      <div>
-                        <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Ejecutora:</span>{" "}
-                        {governance.executingEntity || "SERNANP / MINAM"} ({execContact.contactPerson || execContact.name})
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-
-                {/* 12. Financiamiento (Componentes con financiamiento + Financiamiento Perú - Costos administrativos eliminados) */}
+                {/* 10. Financiamiento (Componentes con financiamiento + Financiamiento Perú - Costos administrativos eliminados) */}
                 <tr>
                   <td className="apec-form-label">
                     Financiamiento<span className="apec-req-star">*</span>
@@ -570,6 +525,51 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         </tr>
                       </tbody>
                     </table>
+                  </td>
+                </tr>
+
+                {/* 11. Agencia implementadora GEF */}
+                <tr>
+                  <td className="apec-form-label">Agencia implementadora GEF</td>
+                  <td className="apec-form-val" style={{ padding: 0 }}>
+                    <table className="apec-cell-row-table">
+                      <tbody>
+                        <tr>
+                          <td style={{ width: "22%", fontWeight: 700 }}>{project.agency || "PNUD"}</td>
+                          <td style={{ width: "28%" }}>{agencyContact.contactPerson || agencyContact.name}</td>
+                          <td style={{ width: "28%" }}>{agencyContact.role}</td>
+                          <td style={{ width: "22%" }}>{agencyContact.email}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+
+                {/* 12. Gobernanzas */}
+                <tr>
+                  <td className="apec-form-label">Gobernanzas</td>
+                  <td className="apec-form-val">
+                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                      <div>
+                        <span style={{ color: "#475569", fontWeight: 600 }}>Agencia Implementadora:</span>{" "}
+                        {project.agency || "PNUD"} ({agencyContact.contactPerson || agencyContact.name})
+                      </div>
+                      <div>
+                        <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Líder:</span>{" "}
+                        {project.entity || governance.leadingEntity || "MINAM"}
+                        {governance.leadingSector && governance.leadingSector.trim() !== ""
+                          ? ` (Sector: ${governance.leadingSector})`
+                          : " (Sector Ambiental - MINAM)"}
+                      </div>
+                      <div>
+                        <span style={{ color: "#475569", fontWeight: 600 }}>Beneficiarios:</span>{" "}
+                        {governance.beneficiaryRep || "Comunidades nativas, gobiernos regionales y organizaciones locales de productores"}
+                      </div>
+                      <div>
+                        <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Ejecutora:</span>{" "}
+                        {governance.executingEntity || "SERNANP / MINAM"} ({execContact.contactPerson || execContact.name})
+                      </div>
+                    </div>
                   </td>
                 </tr>
 

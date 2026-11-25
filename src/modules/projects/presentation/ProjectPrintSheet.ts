@@ -661,37 +661,7 @@ export function printProjectTechSheet(p: Project): void {
             </td>
           </tr>
 
-          <!-- 10. Agencia implementadora GEF -->
-          <tr>
-            <td class="apec-form-label">Agencia implementadora GEF</td>
-            <td class="apec-form-val" style="padding: 0;">
-              <table class="apec-cell-row-table">
-                <tbody>
-                  <tr>
-                    <td style="width: 22%; font-weight: 700;">${p.agency || "PNUD"}</td>
-                    <td style="width: 28%;">${agencyContact.contactPerson || agencyContact.name}</td>
-                    <td style="width: 28%;">${agencyContact.role}</td>
-                    <td style="width: 22%;">${agencyContact.email}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </td>
-          </tr>
-
-          <!-- 11. Gobernanzas -->
-          <tr>
-            <td class="apec-form-label">Gobernanzas</td>
-            <td class="apec-form-val">
-              <div style="display: flex; flex-direction: column; gap: 5px;">
-                <div><span style="color: #475569; font-weight: 600;">Agencia Implementadora:</span> ${p.agency || "PNUD"} (${agencyContact.contactPerson || agencyContact.name})</div>
-                <div><span style="color: #475569; font-weight: 600;">Entidad Líder:</span> ${p.entity || governance.leadingEntity || "MINAM"} (Sector Ambiental - MINAM)</div>
-                <div><span style="color: #475569; font-weight: 600;">Beneficiarios:</span> ${governance.beneficiaryRep || "Comunidades nativas, gobiernos regionales y organizaciones locales de productores"}</div>
-                <div><span style="color: #475569; font-weight: 600;">Entidad Ejecutora:</span> ${governance.executingEntity || "SERNANP / MINAM"} (${execContact.contactPerson || execContact.name})</div>
-              </div>
-            </td>
-          </tr>
-
-          <!-- 12. Financiamiento (Componentes con financiamiento + Financiamiento Perú - Costos administrativos eliminados) -->
+          <!-- 10. Financiamiento (Componentes con financiamiento + Financiamiento Perú - Costos administrativos eliminados) -->
           <tr>
             <td class="apec-form-label">
               Financiamiento<span class="apec-req-star">*</span>
@@ -748,6 +718,36 @@ export function printProjectTechSheet(p: Project): void {
                   </tr>
                 </tbody>
               </table>
+            </td>
+          </tr>
+
+          <!-- 11. Agencia implementadora GEF -->
+          <tr>
+            <td class="apec-form-label">Agencia implementadora GEF</td>
+            <td class="apec-form-val" style="padding: 0;">
+              <table class="apec-cell-row-table">
+                <tbody>
+                  <tr>
+                    <td style="width: 22%; font-weight: 700;">${p.agency || "PNUD"}</td>
+                    <td style="width: 28%;">${agencyContact.contactPerson || agencyContact.name}</td>
+                    <td style="width: 28%;">${agencyContact.role}</td>
+                    <td style="width: 22%;">${agencyContact.email}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 12. Gobernanzas -->
+          <tr>
+            <td class="apec-form-label">Gobernanzas</td>
+            <td class="apec-form-val">
+              <div style="display: flex; flex-direction: column; gap: 5px;">
+                <div><span style="color: #475569; font-weight: 600;">Agencia Implementadora:</span> ${p.agency || "PNUD"} (${agencyContact.contactPerson || agencyContact.name})</div>
+                <div><span style="color: #475569; font-weight: 600;">Entidad Líder:</span> ${p.entity || governance.leadingEntity || "MINAM"} (Sector Ambiental - MINAM)</div>
+                <div><span style="color: #475569; font-weight: 600;">Beneficiarios:</span> ${governance.beneficiaryRep || "Comunidades nativas, gobiernos regionales y organizaciones locales de productores"}</div>
+                <div><span style="color: #475569; font-weight: 600;">Entidad Ejecutora:</span> ${governance.executingEntity || "SERNANP / MINAM"} (${execContact.contactPerson || execContact.name})</div>
+              </div>
             </td>
           </tr>
 
