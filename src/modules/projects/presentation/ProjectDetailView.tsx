@@ -1,15 +1,17 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   ArrowLeft,
   Printer,
   Edit3,
   Paperclip,
+  Lock,
 } from "lucide-react";
 import { useProjects } from "../application/ProjectsContext";
 import { useAuth } from "../../auth/application/AuthContext";
 import { printProjectTechSheet } from "./ProjectPrintSheet";
 import { DocumentListTable } from "../../documents/presentation/DocumentListTable";
 import { ProposalBudgetView } from "./ProposalBudgetView";
+import { ExecutionTrackingSheet } from "../../execution/presentation/ExecutionTrackingSheet";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
 import type { Project, ProjectTeamMember, StaffContact } from "../domain/Project";
 
@@ -21,9 +23,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
   const { selectProject, openEditProjectModal } = useProjects();
   const { currentUser } = useAuth();
 
-  // 2 carpetas estilo APEC con nombres institucionales MINAM
-  const [activeTab, setActiveTab] = useState<"proposal" | "documents">("proposal");
+  // Carpetas estilo APEC: Nivel 1 (Ficha Técnica / Documentos) + Nivel 2 interno (Seguimiento de Ejecución)
+  const [activeTab, setActiveTab] = useState<"proposal" | "documents" | "execution">("proposal");
   const [proposalView, setProposalView] = useState<"sheet" | "budget">("sheet");
+
+  useEffect(() => {
+    if (!currentUser && activeTab === "execution") {
+      setActiveTab("proposal");
+    }
+  }, [currentUser, activeTab]);
 
   // Formato USD oficial institucional
   const formatUSD = (n?: number) => {
@@ -194,6 +202,18 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         >
           <span>DOCUMENTOS DE RESPALDO</span>
         </button>
+
+        {currentUser && (
+          <button
+            type="button"
+            className={`apec-folder-tab ${activeTab === "execution" ? "active" : ""}`}
+            onClick={() => setActiveTab("execution")}
+            title="Nivel 2 Interno — Registro y Seguimiento de la Ejecución GEF"
+          >
+            <Lock size={12} />
+            <span>SEGUIMIENTO DE EJECUCIÓN</span>
+          </button>
+        )}
       </div>
 
       {/* Contenedor Principal APEC en tonalidades MINAM */}
@@ -639,6 +659,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
           <div style={{ marginTop: "10px" }}>
             <DocumentListTable project={project} />
           </div>
+        )}
+
+        {/* =========================================================================
+            PESTAÑA 3 (INTERNA): SEGUIMIENTO DE EJECUCIÓN (NIVEL 2 - OGCAI)
+            ========================================================================= */}
+        {activeTab === "execution" && currentUser && (
+          <ExecutionTrackingSheet project={project} />
         )}
       </div>
     </div>
