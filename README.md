@@ -1,32 +1,49 @@
-# React + TypeScript + Vite
+# Base de Datos de Cooperación Internacional en el sector Ambiente (MINAM - OGCAI)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Plataforma oficial desarrollada para el **Ministerio del Ambiente del Perú (MINAM)**, administrada por la **Oficina General de Cooperación y Asuntos Internacionales (OGCAI)**, orientada al registro, visualización pública, monitoreo técnico-financiero y seguimiento operativo de la cartera de proyectos ambientales financiados por cooperación internacional no reembolsable (GEF, GCF, cooperación bilateral y multilateral).
 
-Currently, two official plugins are available:
+- **Repositorio Oficial:** `https://github.com/Proyectos-MINAM/bd-minam-Cooperacion.git`
+- **Producción en Vercel:** `https://minam-proyectos-cooperacion.vercel.app`
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## 📚 Documentación del Proyecto
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+El repositorio cuenta con guías completas y estructuradas:
 
-## Expanding the Oxlint configuration
+1. **[PROJECT_DOCUMENTATION.md](./PROJECT_DOCUMENTATION.md):**  
+   Documentación técnica completa: arquitectura Clean Architecture simplificada, stack tecnológico (React 19, TypeScript, Vite, Leaflet), catálogo de módulos (`projects`, `execution`, `documents`, `gis`, `auth`, `reports`), reglas de estilo institucional y comandos de compilación.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+2. **[HANDOFF_CODEX.md](./HANDOFF_CODEX.md):**  
+   Documento de relevo técnico (*handoff*) con la especificación detallada de los nuevos requerimientos solicitados por el cliente (Alicia Chang / Paola - MINAM) para continuar el desarrollo (hipervínculos a repositorio documental, selector de control de cambios, registro de adendas a contratos, modo editable/guardar y trazabilidad con segundos).
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+3. **[STYLE_GUIDELINES.md](./STYLE_GUIDELINES.md):**  
+   Directrices obligatorias de diseño institucional MINAM: paleta de colores, tipografía (`Plus Jakarta Sans` y `JetBrains Mono`), prohibición estricta de chips/pastillas de colores en celdas de tablas, y formato de nombres sin siglas redundantes.
+
+4. **[GEMINI.md](./GEMINI.md):**  
+   Reglas de contexto y estándares de desarrollo para asistentes de código y agentes de IA.
+
+---
+
+## 🚀 Inicio Rápido en Local
+
+```bash
+# 1. Instalar dependencias
+npm install
+
+# 2. Iniciar servidor de desarrollo (HMR en puerto 5173)
+npm run dev
+
+# 3. Compilar y verificar tipos de TypeScript
+npm run build
+
+# 4. Probar la versión compilada en local
+npm run preview
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+---
+
+## 🏛️ Entorno Institucional y Acceso
+
+- **Nivel 1 (Público):** Consulta libre de la cartera de proyectos, visualizador GIS territorial, Ficha Técnica Institucional (formato APEC / ANEXO 2) y repositorio de documentos públicos.
+- **Nivel 2 (Interno / OGCAI):** Pestaña **`SEGUIMIENTO DE EJECUCIÓN`**, accesible mediante autenticación institucional (simulada SSO `@minam.gob.pe`), que incluye las 14 secciones operativas de proyectos GEF, control integrado de cambios, contrataciones UGP y auditoría append-only.
