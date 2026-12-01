@@ -23,6 +23,14 @@
 .execution-print-form { display: grid; gap: 12px; padding: 20px; }
 .execution-print-form label { font-size: 13px; font-weight: 600; }
 .execution-print-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.execution-print-instruction { margin: 0; font-size: 13px; color: var(--ink-secondary); }
+.execution-print-selection { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.execution-print-options { display: grid; gap: 0; margin: 0; padding: 0; border: 1px solid var(--border); min-width: 0; max-height: min(42vh, 340px); overflow-y: auto; }
+.execution-print-options label, .execution-print-selection label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.execution-print-options label { padding: 8px 10px; font-weight: 400; border-bottom: 1px solid var(--border); }
+.execution-print-options label:last-child { border-bottom: 0; }
+.execution-print-options input, .execution-print-selection input { accent-color: var(--primary); flex-shrink: 0; width: 16px; height: 16px; }
+.execution-print-count { font-size: 12px; color: var(--ink-secondary); }
 .execution-attachment { color: var(--primary); text-decoration: underline; }
 /* ==========================================================================
    MINAM Plataforma de Proyectos - Modern Design System (Vanilla CSS)

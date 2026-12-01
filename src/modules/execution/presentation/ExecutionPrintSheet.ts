@@ -14,7 +14,8 @@ function escapeValues<T>(value: T): T {
 }
 const addendumRows = (items: ContractAddendum[] | undefined, links: Record<string,string> | undefined, prefix: string) => (items || []).map(a => `<tr><td colspan="3"><strong>Adenda N° ${a.number} — ${a.type}</strong> · ${a.approvalDate}<br>Documento: ${a.documentCode}<br>${a.description}${a.newEndDate ? `<br>Nueva fecha de término: ${a.newEndDate}` : ""}${a.additionalAmount ? `<br>Monto adicional: ${a.additionalAmount}` : ""}${links?.[`${prefix}|adenda|${a.documentCode}`] || a.documentUrl ? `<br>Enlace: ${links?.[`${prefix}|adenda|${a.documentCode}`] || a.documentUrl}` : ""}</td></tr>`).join("");
 
-export function printExecutionTrackingSheet(project: Project, record: ProjectExecutionRecord, section?: ExecutionReportSection): boolean {
+export function printExecutionTrackingSheet(project: Project, record: ProjectExecutionRecord, sections: readonly ExecutionReportSection[] = executionReportSections): boolean {
+  if (!sections.length) return false;
   project = escapeValues(project);
   record = escapeValues(record);
   const logoUrl = `${window.location.origin}/assets/logo-minam.png`;
@@ -483,12 +484,12 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
   `;
 
   const parsed = new DOMParser().parseFromString(html, "text/html");
-  if (section) {
+  if (sections.length !== executionReportSections.length) {
     for (const row of parsed.querySelectorAll(".apec-form-table > tbody > tr")) {
       const label = row.querySelector(".apec-form-label")?.textContent?.trim() || "";
-      if (!(section === "Alertas" ? label.startsWith("Alertas") : label.startsWith(`${section}.`))) row.remove();
+      if (!sections.some(section => section === "Alertas" ? label.startsWith("Alertas") : label.startsWith(`${section}.`))) row.remove();
     }
-    parsed.title += ` — ${section}`;
+    parsed.title += ` — ${executionReportSections.filter(section => sections.includes(section)).join(", ")}`;
   }
   printWindow.document.write("<!DOCTYPE html>" + parsed.documentElement.outerHTML);
   printWindow.document.close();

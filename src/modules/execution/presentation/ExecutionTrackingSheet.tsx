@@ -44,7 +44,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [showBaseForm, setShowBaseForm] = useState(false);
-  const [reportSection, setReportSection] = useState<ExecutionReportSection | "all">("all");
+  const [reportSections, setReportSections] = useState<ExecutionReportSection[]>([...executionReportSections]);
   const [showPrintDialog, setShowPrintDialog] = useState(false);
   const [documentPreview, setDocumentPreview] = useState<{ label: string; name: string; data?: string; code?: string } | null>(null);
 
@@ -160,9 +160,10 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
     persistUpdate(prev => kind === "ugpStaff" ? { ...prev, ugpStaff: prev.ugpStaff.map(c => c.id === id ? { ...c, addendums: [...(c.addendums || []), addendum] } : c) } : { ...prev, goodsAndServices: prev.goodsAndServices.map(c => c.id === id ? { ...c, addendums: [...(c.addendums || []), addendum] } : c) }, section, `Se registró la adenda N° ${addendum.number} (${addendum.documentCode}) del contrato ${id}.`);
   };
 
-  const printReport = (section?: ExecutionReportSection) => {
+  const printReport = (sections: ExecutionReportSection[]) => {
+    if (!sections.length) return;
     if (dirty) { showToast("Guarde los cambios antes de generar el reporte.", false); return; }
-    if (!printExecutionTrackingSheet(project, record, section)) { showToast("Permita las ventanas emergentes para generar el reporte.", false); return; }
+    if (!printExecutionTrackingSheet(project, record, sections)) { showToast("Permita las ventanas emergentes para generar el reporte.", false); return; }
     setShowPrintDialog(false);
   };
 
@@ -378,7 +379,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
         <button
           type="button"
           className="apec-toolbar-link"
-          onClick={() => { setReportSection("all"); setShowPrintDialog(true); }}
+          onClick={() => { setReportSections([...executionReportSections]); setShowPrintDialog(true); }}
         >
           <Printer size={13} />
           <span>Imprimir ficha</span>
@@ -397,13 +398,17 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
       {showPrintDialog && <div className="modal-overlay" onClick={() => setShowPrintDialog(false)}>
         <div className="modal-content execution-print-dialog" role="dialog" aria-modal="true" aria-labelledby="execution-print-title" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") setShowPrintDialog(false); }}>
           <div className="modal-header"><h3 id="execution-print-title">Imprimir ficha de seguimiento</h3></div>
-          <form className="execution-print-form" onSubmit={e => { e.preventDefault(); printReport(reportSection === "all" ? undefined : reportSection); }}>
-            <label htmlFor="execution-report-section">Seleccione la información que desea imprimir</label>
-            <select id="execution-report-section" className="execution-field" autoFocus value={reportSection} onChange={e => setReportSection(e.target.value as ExecutionReportSection | "all")}>
-              <option value="all">Ficha completa</option>
-              {executionReportSections.map((section,i) => <option key={section} value={section}>{section === "Alertas" ? "Alertas o asuntos pendientes" : `${section}. ${['Elementos para el seguimiento','Documentos base','Gobernanza y organización','Instrumentos de planificación y gestión','Control integrado de cambios','Contratación del personal UGP','Contratación de bienes y servicios','Taller de inicio','Monitoreo, reportes y evaluaciones','Comunicaciones e identidad visual','Gestión de riesgos','Gestión del conocimiento','Cierre del proyecto','','Registro y validación de la ficha'][i]}`}</option>)}
-            </select>
-            <div className="execution-print-actions"><button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowPrintDialog(false)}>Cancelar</button><button type="submit" className="btn btn-primary btn-sm"><Printer size={14}/>Imprimir</button></div>
+          <form className="execution-print-form" onSubmit={e => { e.preventDefault(); printReport(reportSections); }}>
+            <p className="execution-print-instruction">Seleccione una o varias secciones para imprimirlas juntas.</p>
+            <div className="execution-print-selection">
+              <label><input type="checkbox" autoFocus checked={reportSections.length === executionReportSections.length} ref={el => { if (el) el.indeterminate = reportSections.length > 0 && reportSections.length < executionReportSections.length; }} onChange={e => setReportSections(e.target.checked ? [...executionReportSections] : [])}/>Ficha completa</label>
+              <button type="button" className="execution-link-button" onClick={() => setReportSections([])}>Limpiar selección</button>
+            </div>
+            <fieldset className="execution-print-options" aria-label="Secciones del reporte">
+              {executionReportSections.map((section,i) => <label key={section}><input type="checkbox" value={section} checked={reportSections.includes(section)} onChange={e => { const checked = e.target.checked; setReportSections(prev => checked ? [...prev, section] : prev.filter(s => s !== section)); }}/>{section === "Alertas" ? "Alertas o asuntos pendientes" : `${section}. ${['Elementos para el seguimiento','Documentos base','Gobernanza y organización','Instrumentos de planificación y gestión','Control integrado de cambios','Contratación del personal UGP','Contratación de bienes y servicios','Taller de inicio','Monitoreo, reportes y evaluaciones','Comunicaciones e identidad visual','Gestión de riesgos','Gestión del conocimiento','Cierre del proyecto','','Registro y validación de la ficha'][i]}`}</label>)}
+            </fieldset>
+            <div className="execution-print-count" aria-live="polite">{reportSections.length} de {executionReportSections.length} secciones seleccionadas</div>
+            <div className="execution-print-actions"><button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowPrintDialog(false)}>Cancelar</button><button type="submit" className="btn btn-primary btn-sm" disabled={!reportSections.length}><Printer size={14}/>Imprimir</button></div>
           </form>
         </div>
       </div>}
