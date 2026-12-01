@@ -477,6 +477,7 @@ export function saveExecutionRecord(record: ProjectExecutionRecord): void {
     localStorage.setItem(`${STORAGE_PREFIX}${record.projectId}`, JSON.stringify(record));
   } catch (e) {
     console.warn("No se pudo persistir el registro de seguimiento:", e);
+    throw e;
   }
 }
 

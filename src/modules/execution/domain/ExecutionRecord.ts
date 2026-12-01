@@ -9,6 +9,20 @@ export interface ExecutionBaseDocument {
   document: string;
   date: string; // YYYY-MM-DD or "N/A"
   comments: string;
+  documentUrl?: string;
+  attachment?: { name: string; data: string };
+}
+
+export interface ContractAddendum {
+  id: string;
+  number: number;
+  type: "Plazo" | "Monto" | "Obligaciones/Alcance" | "Mixta";
+  approvalDate: string;
+  documentCode: string;
+  documentUrl?: string;
+  description: string;
+  newEndDate?: string;
+  additionalAmount?: string;
 }
 
 export interface ExecutionGovernanceDoc {
@@ -58,6 +72,7 @@ export interface ExecutionChangeControl {
 }
 
 export interface ExecutionUgpStaff {
+  addendums?: ContractAddendum[];
   id: string;
   positionTitle: string;
   tdrDnpDate: string;
@@ -99,6 +114,7 @@ export interface ServiceDeliverable {
 }
 
 export interface ExecutionGoodsServiceContract {
+  addendums?: ContractAddendum[];
   id: string;
   serviceType:
     | "Consultoría"
@@ -239,6 +255,7 @@ export interface ExecutionValidation {
 }
 
 export interface ProjectExecutionRecord {
+  documentLinks?: Record<string, string>;
   projectId: string;
   coreIndicators: ExecutionCoreIndicator[];
   baseDocuments: ExecutionBaseDocument[];

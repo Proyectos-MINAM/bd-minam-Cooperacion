@@ -1,3 +1,27 @@
+.execution-edit-scope {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.execution-field {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-primary);
+  font: inherit;
+}
+.execution-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; padding: 12px; margin-top: 8px; border: 1px solid var(--border-strong); background: var(--surface-alt); }
+.execution-form label { display: block; font-weight: 600; font-size: 12px; }
+.execution-subsection { padding: 8px 0; }
+.execution-mono { font-family: var(--font-mono); }
+.execution-document-link a { color: var(--primary); text-decoration: underline; overflow-wrap: anywhere; }
+.execution-document-link small { color: var(--ink-muted); font-weight: 400; }
+.execution-link-button { border: 0; background: transparent; color: var(--primary); text-decoration: underline; font: inherit; font-size: 11px; margin-left: 6px; cursor: pointer; }
+.execution-report-picker { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; }
+.execution-report-picker select { max-width: 220px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink-primary); padding: 5px; font: inherit; }
+.execution-attachment { color: var(--primary); text-decoration: underline; }
 /* ==========================================================================
    MINAM Plataforma de Proyectos - Modern Design System (Vanilla CSS)
    Typography: Plus Jakarta Sans & JetBrains Mono

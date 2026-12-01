@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { ArrowLeft, Printer, Plus, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Printer, Plus, CheckCircle2, Save, Pencil } from "lucide-react";
 import type { Project } from "../../projects/domain/Project";
 import { useProjects } from "../../projects/application/ProjectsContext";
 import { useAuth } from "../../auth/application/AuthContext";
@@ -14,11 +14,23 @@ import type {
   ExecutionGoodsServiceContract,
   ExecutionAlert,
 } from "../domain/ExecutionRecord";
-import { printExecutionTrackingSheet } from "./ExecutionPrintSheet";
+import { printExecutionTrackingSheet, executionReportSections, type ExecutionReportSection } from "./ExecutionPrintSheet";
+import { ExecutionAddendumForm } from "./ExecutionAddendumForm";
+import type { ContractAddendum } from "../domain/ExecutionRecord";
 
 interface ExecutionTrackingSheetProps {
   project: Project;
 }
+
+type ChangeStatus = ExecutionChangeControl["currentStatus"];
+const nextStatuses: Record<ChangeStatus, ChangeStatus[]> = {
+  Solicitado: ["En evaluación"],
+  "En evaluación": ["Aprobado", "Rechazado"],
+  Aprobado: ["En implementación"],
+  Rechazado: [],
+  "En implementación": ["Implementado"],
+  Implementado: [],
+};
 
 export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   project,
@@ -29,10 +41,18 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   const [record, setRecord] = useState<ProjectExecutionRecord>(() =>
     loadExecutionRecord(project)
   );
+  const [editing, setEditing] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [showBaseForm, setShowBaseForm] = useState(false);
+  const [reportSection, setReportSection] = useState<ExecutionReportSection>("III");
+  const [documentPreview, setDocumentPreview] = useState<{ label: string; name: string; data?: string; code?: string } | null>(null);
 
   // Recargar si cambia el proyecto seleccionado
   useEffect(() => {
     setRecord(loadExecutionRecord(project));
+    setEditing(false);
+    setDirty(false);
+    setShowBaseForm(false);
   }, [project]);
 
   // Estados locales para formularios independientes (append-only)
@@ -69,16 +89,18 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
 
   const nowTimestamp = () => {
     const d = new Date();
-    return `${d.toISOString().slice(0, 10)} ${d.toTimeString().slice(0, 8)}`;
+    return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(d);
   };
 
-  const todayISO = () => new Date().toISOString().slice(0, 10);
+  const todayISO = () => nowTimestamp().slice(0, 10);
 
   const persistUpdate = (
     updater: (prev: ProjectExecutionRecord) => ProjectExecutionRecord,
     section: string,
     actionDescription: string
   ) => {
+    if (!editing || !currentUser) return;
+    const timestamp = nowTimestamp();
     setRecord((prev) => {
       const updated = updater(prev);
       const withAudit: ProjectExecutionRecord = {
@@ -88,25 +110,64 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           auditTrail: [
             ...updated.validation.auditTrail,
             {
-              timestamp: nowTimestamp(),
+              timestamp,
               user: currentUser?.name || "Equipo OGCAI",
-              role: currentUser?.department || "OGCAI — MINAM",
+              role: currentUser.department || currentUser.role,
               section,
               action: actionDescription,
             },
           ],
         },
       };
-      saveExecutionRecord(withAudit);
       return withAudit;
     });
-    showToast("Registro actualizado en historial cronológico", true);
+    setDirty(true);
+  };
+
+  const saveChanges = () => {
+    if (!editing || !currentUser) return;
+    const updated = { ...record, validation: { ...record.validation, auditTrail: [...record.validation.auditTrail, { timestamp: nowTimestamp(), user: currentUser.name, role: currentUser.department || currentUser.role, section: "Ficha de seguimiento", action: "Se guardaron los cambios de la ficha." }] } };
+    try {
+      saveExecutionRecord(updated);
+      setRecord(updated);
+      setDirty(false);
+      showToast("Cambios guardados con éxito", true);
+    } catch {
+      showToast("No se pudo guardar la información. Intente nuevamente.", false);
+    }
+  };
+
+  const documentLink = (label: string, key: string, explicitUrl?: string) => {
+    const matchingDoc = project.docs.find(doc => typeof doc !== "string" && (doc.name === label || doc.codeSGD === label || doc.type.toLowerCase() === label.toLowerCase()));
+    const candidate = record.documentLinks?.[key] || explicitUrl || (typeof matchingDoc === "object" ? matchingDoc.downloadUrl : undefined);
+    const url = candidate && /^https?:\/\//i.test(candidate) ? candidate : undefined;
+    return <span className="execution-document-link">
+      {url ? <a href={url} target="_blank" rel="noopener noreferrer">{label}</a> : typeof matchingDoc === "object" ? <a href="#" onClick={e => { e.preventDefault(); setDocumentPreview({ label, name: matchingDoc.name, code: matchingDoc.codeSGD }); }}>{label}</a> : <span>{label} <small>(sin enlace)</small></span>}
+      {editing && <button type="button" className="execution-link-button" onClick={() => {
+        const input = window.prompt(`Enlace del documento: ${label}`, url || "");
+        if (input === null) return;
+        const value = input.trim();
+        if (!/^https?:\/\//i.test(value)) { showToast("Ingrese una URL HTTP o HTTPS válida.", false); return; }
+        try { new URL(value); } catch { showToast("Enlace inválido.", false); return; }
+        persistUpdate(prev => ({ ...prev, documentLinks: { ...prev.documentLinks, [key]: value } }), key.split("|")[0], `Se vinculó el documento ${label}.`);
+      }}>{url ? "Cambiar enlace" : "Vincular"}</button>}
+    </span>;
+  };
+
+  const addContractAddendum = (kind: "ugpStaff" | "goodsAndServices", id: string, addendum: ContractAddendum) => {
+    const section = kind === "ugpStaff" ? "VI. Personal UGP" : "VII. Bienes y servicios";
+    persistUpdate(prev => kind === "ugpStaff" ? { ...prev, ugpStaff: prev.ugpStaff.map(c => c.id === id ? { ...c, addendums: [...(c.addendums || []), addendum] } : c) } : { ...prev, goodsAndServices: prev.goodsAndServices.map(c => c.id === id ? { ...c, addendums: [...(c.addendums || []), addendum] } : c) }, section, `Se registró la adenda N° ${addendum.number} (${addendum.documentCode}) del contrato ${id}.`);
+  };
+
+  const printReport = (section?: ExecutionReportSection) => {
+    if (dirty) { showToast("Guarde los cambios antes de generar el reporte.", false); return; }
+    if (!printExecutionTrackingSheet(project, record, section)) showToast("Permita las ventanas emergentes para generar el reporte.", false);
   };
 
   // Manejadores de agregado cronológico (no eliminan historial previo)
   const handleAddChangeControl = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newChangeDesc.trim()) return;
+    if (!newChangeDesc.trim() || newChangeStatus !== "Solicitado") return;
     const nextNum = record.changeControls.length + 1;
     const newEntry: ExecutionChangeControl = {
       id: `cc-${Date.now()}`,
@@ -143,6 +204,19 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
     setNewChangeReqRole("");
     setNewChangeReqDoc("");
     setShowNewChangeForm(false);
+  };
+
+  const updateChangeStatus = (cc: ExecutionChangeControl, status: ChangeStatus) => {
+    if (!nextStatuses[cc.currentStatus].includes(status)) return;
+    if (status === "Implementado" && [cc.verifiedBy, cc.verifierRole, cc.verificationDoc].some(v => !v.trim() || /^(pendiente|n\/a|—)$/i.test(v.trim()))) {
+      showToast("Complete los tres datos de verificación antes de marcar como Implementado.", false);
+      return;
+    }
+    persistUpdate(prev => ({ ...prev, changeControls: prev.changeControls.map(c => c.id === cc.id ? { ...c, currentStatus: status, statusDate: todayISO() } : c) }), "V. Control integrado de cambios", `Control de cambio N° ${cc.number}: ${cc.currentStatus} → ${status}.`);
+  };
+
+  const updateVerification = (cc: ExecutionChangeControl, field: "verifiedBy" | "verifierRole" | "verificationDoc", value: string) => {
+    persistUpdate(prev => ({ ...prev, changeControls: prev.changeControls.map(c => c.id === cc.id ? { ...c, [field]: value } : c) }), "V. Control integrado de cambios", `Control de cambio N° ${cc.number}: se actualizó ${field === "verifiedBy" ? "Verificado por" : field === "verifierRole" ? "Cargo" : "Documento de verificación"}.`);
   };
 
   const handleAddUgpStaff = (e: React.FormEvent) => {
@@ -291,19 +365,29 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
     <div>
       {/* Barra de Herramientas idéntica a Ficha Técnica */}
       <div className="apec-toolbar">
-        <button
-          type="button"
-          className="apec-toolbar-link"
-          onClick={() => printExecutionTrackingSheet(project, record)}
-        >
-          <Printer size={13} />
-          <span>Imprimir Ficha de Seguimiento</span>
-        </button>
+        <span>{editing ? (dirty ? "Modo edición · Cambios sin guardar" : "Modo edición") : "Modo lectura"}</span>
+        {currentUser && <button type="button" className="apec-toolbar-link" onClick={() => {
+          if (editing && dirty && !window.confirm("¿Descartar los cambios sin guardar?")) return;
+          if (editing) { setRecord(loadExecutionRecord(project)); setDirty(false); setShowNewChangeForm(false); setShowNewUgpForm(false); setShowNewServiceForm(false); setShowNewAlertForm(false); setShowBaseForm(false); }
+          setEditing(!editing);
+        }}><Pencil size={13}/>{editing ? "Modo lectura" : "Habilitar edición"}</button>}
+        {editing && <button type="button" className="apec-toolbar-link" disabled={!dirty} onClick={saveChanges}><Save size={13}/>Guardar cambios</button>}
         <span className="apec-toolbar-sep">|</span>
         <button
           type="button"
           className="apec-toolbar-link"
-          onClick={() => selectProject(null)}
+          onClick={() => printReport()}
+        >
+          <Printer size={13} />
+          <span>Imprimir Ficha de Seguimiento</span>
+        </button>
+        <label className="execution-report-picker">Sección <select aria-label="Sección del reporte" value={reportSection} onChange={e=>setReportSection(e.target.value as ExecutionReportSection)}>{executionReportSections.map((section,i)=><option key={section} value={section}>{section} — {['Indicadores','Documentos base','Gobernanza','Planificación','Control de cambios','Personal UGP','Bienes y servicios','Taller de inicio','Monitoreo','Comunicaciones','Riesgos','Conocimiento','Cierre','Asuntos pendientes','Validación'][i]}</option>)}</select></label>
+        <button type="button" className="apec-toolbar-link" onClick={()=>printReport(reportSection)}><Printer size={13}/>Imprimir sección</button>
+        <span className="apec-toolbar-sep">|</span>
+        <button
+          type="button"
+          className="apec-toolbar-link"
+          onClick={() => { if (!dirty || window.confirm("¿Salir sin guardar los cambios?")) selectProject(null); }}
         >
           <ArrowLeft size={13} />
           <span>Volver</span>
@@ -353,6 +437,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
       </div>
 
       {/* FICHA ÚNICA CONTINUA: SECCIONES I AL XIV + ALERTAS + TRAZABILIDAD */}
+      <fieldset disabled={!editing} className="execution-edit-scope">
       <table className="apec-form-table">
         <tbody>
           {/* I. ELEMENTOS PARA EL SEGUIMIENTO */}
@@ -398,7 +483,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.baseDocuments.map((doc, idx) => (
                     <tr key={idx}>
-                      <td>{doc.document}</td>
+                      <td>{doc.attachment ? <a className="execution-attachment" href="#" onClick={e=>{e.preventDefault(); setDocumentPreview({label:doc.document,name:doc.attachment!.name,data:doc.attachment!.data});}}>{doc.document} · {doc.attachment.name}</a> : documentLink(doc.document, `II. Documentos base|${idx}`, doc.documentUrl)}</td>
                       <td
                         style={{
                           fontFamily: "var(--font-mono)",
@@ -413,6 +498,32 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                   ))}
                 </tbody>
               </table>
+              {editing && !showBaseForm && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowBaseForm(true)}><Plus size={13}/>Añadir Documento Base</button>}
+              {editing && showBaseForm && <form className="execution-form" onSubmit={async e => {
+                e.preventDefault();
+                const form = new FormData(e.currentTarget);
+                const get = (key: string) => String(form.get(key) ?? "").trim();
+                if (!get("document")) return;
+                const file = form.get("file");
+                let attachment: {name:string; data:string} | undefined;
+                if (file instanceof File && file.size) {
+                  if (file.type !== "application/pdf" || file.size > 1024 * 1024) { showToast("Seleccione un PDF de hasta 1 MB.", false); return; }
+                  try {
+                    const data = await new Promise<string>((resolve,reject)=>{ const reader = new FileReader(); reader.onload=()=>resolve(String(reader.result)); reader.onerror=reject; reader.readAsDataURL(file); });
+                    attachment = { name: file.name, data };
+                  } catch { showToast("No se pudo leer el archivo.", false); return; }
+                }
+                if (!attachment && !get("url")) { showToast("Adjunte un PDF o indique un enlace.", false); return; }
+                persistUpdate(prev => ({ ...prev, baseDocuments: [...prev.baseDocuments, { document: get("document"), date: get("date"), comments: get("comments"), documentUrl: get("url") || undefined, attachment }] }), "II. Documentos base", `Se registró el documento ${get("document")}${attachment ? ` con archivo ${attachment.name}` : " con enlace"}.`);
+                setShowBaseForm(false);
+              }}>
+                <label>Documento<input className="execution-field" name="document" required/></label>
+                <label>Fecha<input className="execution-field" name="date" type="date" required/></label>
+                <label>Comentarios<textarea className="execution-field" name="comments"/></label>
+                <label>Enlace al archivo<input className="execution-field" name="url" type="url" pattern="https?://.+"/></label>
+                <label>O adjuntar PDF (máx. 1 MB)<input className="execution-field" name="file" type="file" accept="application/pdf"/></label>
+                <div><button type="submit" className="btn btn-primary btn-sm">Añadir documento</button>{" "}<button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowBaseForm(false)}>Cancelar</button></div>
+              </form>}
             </td>
           </tr>
 
@@ -430,7 +541,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   <tr>
                     <td style={{ fontWeight: 600 }}>Miembros del Comité Directivo</td>
-                    <td>{record.governance.steeringCommitteeMembers}</td>
+                    <td>{record.governance.steeringCommitteeMembers}<div>{documentLink("Comunicaciones de designación institucional", "III. Gobernanza|designacion")}</div></td>
                   </tr>
                   <tr>
                     <td style={{ fontWeight: 600 }}>Presidente/a del Comité Directivo</td>
@@ -481,7 +592,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.governance.documents.map((doc, idx) => (
                     <tr key={idx}>
-                      <td>{doc.document}</td>
+                      <td>{documentLink(doc.document, `III. Gobernanza|${idx}`)}</td>
                       <td
                         style={{
                           fontFamily: "var(--font-mono)",
@@ -516,7 +627,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.planningInstruments.map((inst, idx) => (
                     <tr key={idx}>
-                      <td>{inst.instrument}</td>
+                      <td>{documentLink(inst.instrument, `IV. Planificación|${idx}`)}</td>
                       <td
                         style={{
                           fontFamily: "var(--font-mono)",
@@ -602,7 +713,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                             </span>{" "}
                             · Doc.:{" "}
                             <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {cc.requestDoc}
+                              {documentLink(cc.requestDoc, `V. Control integrado de cambios|${cc.id}|solicitud`)}
                             </span>
                           </div>
                         </td>
@@ -617,21 +728,28 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                             </span>{" "}
                             · Doc. aprobación:{" "}
                             <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {cc.approvalDoc}
+                              {documentLink(cc.approvalDoc, `V. Control integrado de cambios|${cc.id}|aprobacion`)}
                             </span>
                           </div>
                         </td>
                       </tr>
                       <tr>
                         <td>
-                          <strong>Estado de la solicitud:</strong> {cc.currentStatus}
+                          <strong>Estado de la solicitud:</strong>{" "}
+                          {editing ? <select className="execution-field" aria-label={`Estado del cambio ${cc.number}`} value={cc.currentStatus} onChange={e => updateChangeStatus(cc, e.target.value as ChangeStatus)}>
+                            {[cc.currentStatus, ...nextStatuses[cc.currentStatus]].map(status => <option key={status}>{status}</option>)}
+                          </select> : cc.currentStatus}
                         </td>
                         <td>
-                          <strong>Verificado por:</strong> {cc.verifiedBy} ({cc.verifierRole}) ·
+                          {editing && cc.currentStatus !== "Implementado" && cc.currentStatus !== "Rechazado" ? <div>
+                            <label>Verificado por <input className="execution-field" key={`${cc.id}-name`} defaultValue={cc.verifiedBy} onBlur={e => { if (e.target.value !== cc.verifiedBy) updateVerification(cc, "verifiedBy", e.target.value); }}/></label>
+                            <label>Cargo <input className="execution-field" key={`${cc.id}-role`} defaultValue={cc.verifierRole} onBlur={e => { if (e.target.value !== cc.verifierRole) updateVerification(cc, "verifierRole", e.target.value); }}/></label>
+                            <label>Documento de verificación <input className="execution-field" key={`${cc.id}-doc`} defaultValue={cc.verificationDoc} onBlur={e => { if (e.target.value !== cc.verificationDoc) updateVerification(cc, "verificationDoc", e.target.value); }}/></label>
+                          </div> : <><strong>Verificado por:</strong> {cc.verifiedBy} ({cc.verifierRole}) ·
                           Doc.:{" "}
                           <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {cc.verificationDoc}
-                          </span>
+                            {documentLink(cc.verificationDoc, `V. Control integrado de cambios|${cc.id}|verificacion`)}
+                          </span></>}
                         </td>
                       </tr>
                     </tbody>
@@ -764,11 +882,6 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                           }}
                         >
                           <option value="Solicitado">Solicitado</option>
-                          <option value="En evaluación">En evaluación</option>
-                          <option value="Aprobado">Aprobado</option>
-                          <option value="Rechazado">Rechazado</option>
-                          <option value="En implementación">En implementación</option>
-                          <option value="Implementado">Implementado</option>
                         </select>
                       </div>
                     </div>
@@ -829,49 +942,49 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                     </thead>
                     <tbody>
                       <tr>
-                        <td>TDR aprobados por Director Nacional del Proyecto (DNP)</td>
+                        <td>{documentLink("TDR aprobados por Director Nacional del Proyecto (DNP)", `VI. Personal UGP|${staff.id}|tdr`)}</td>
                         <td style={{ fontFamily: "var(--font-mono)" }}>
                           {staff.tdrDnpDate}
                         </td>
                         <td>{staff.tdrDnpComments}</td>
                       </tr>
                       <tr>
-                        <td>TDR validado por Punto Focal Operativo GEF (PFO GEF)</td>
+                        <td>{documentLink("TDR validado por Punto Focal Operativo GEF (PFO GEF)", `VI. Personal UGP|${staff.id}|tdr-pfo`)}</td>
                         <td style={{ fontFamily: "var(--font-mono)" }}>
                           {staff.tdrPfoValidationDate}
                         </td>
                         <td>{staff.tdrPfoComments}</td>
                       </tr>
                       <tr>
-                        <td>Designación del Comité evaluador</td>
+                        <td>{documentLink("Designación del Comité evaluador", `VI. Personal UGP|${staff.id}|comite`)}</td>
                         <td style={{ fontFamily: "var(--font-mono)" }}>
                           {staff.evalCommitteeDate}
                         </td>
                         <td>{staff.evalCommitteeComments}</td>
                       </tr>
                       <tr>
-                        <td>Bases aprobadas</td>
+                        <td>{documentLink("Bases aprobadas", `VI. Personal UGP|${staff.id}|bases`)}</td>
                         <td style={{ fontFamily: "var(--font-mono)" }}>
                           {staff.basesApprovedDate}
                         </td>
                         <td>{staff.basesApprovedComments}</td>
                       </tr>
                       <tr>
-                        <td>Publicación de la convocatoria</td>
+                        <td>{documentLink("Publicación de la convocatoria", `VI. Personal UGP|${staff.id}|convocatoria`)}</td>
                         <td style={{ fontFamily: "var(--font-mono)" }}>
                           {staff.callPublishedDate}
                         </td>
                         <td>{staff.callPublishedComments}</td>
                       </tr>
                       <tr>
-                        <td>Evaluación y resultado final (Informe)</td>
+                        <td>{documentLink("Evaluación y resultado final (Informe)", `VI. Personal UGP|${staff.id}|informe`)}</td>
                         <td style={{ fontFamily: "var(--font-mono)" }}>
                           {staff.evalReportDate}
                         </td>
                         <td>{staff.evalReportComments}</td>
                       </tr>
                       <tr>
-                        <td>Publicación de resultados</td>
+                        <td>{documentLink("Publicación de resultados", `VI. Personal UGP|${staff.id}|resultados`)}</td>
                         <td style={{ fontFamily: "var(--font-mono)" }}>
                           {staff.resultsPublishedDate}
                         </td>
@@ -884,7 +997,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                       <tr>
                         <td>Contrato</td>
                         <td colSpan={2} style={{ fontFamily: "var(--font-mono)" }}>
-                          {staff.contractNumberAndDate}
+                          {documentLink(staff.contractNumberAndDate, `VI. Personal UGP|${staff.id}|contrato`)}
                         </td>
                       </tr>
                       <tr>
@@ -903,6 +1016,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                           {staff.contractEndDate}
                         </td>
                       </tr>
+                      <tr><td colSpan={3}><ExecutionAddendumForm items={staff.addendums || []} editing={editing} onAdd={a => addContractAddendum("ugpStaff", staff.id, a)} renderLink={(label, url) => documentLink(label, `VI. Personal UGP|${staff.id}|adenda|${label}`, url)}/></td></tr>
                     </tbody>
                   </table>
                 ))
@@ -1076,7 +1190,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                     <tbody>
                       <tr>
                         <td style={{ width: "36%" }}>
-                          <strong>TDR / Especificación aprobada DNP:</strong>{" "}
+                          <strong>{documentLink("TDR / Especificación aprobada DNP", `VII. Bienes y servicios|${gs.id}|tdr`)}:</strong>{" "}
                           <span style={{ fontFamily: "var(--font-mono)" }}>
                             {gs.tdrDnpDate}
                           </span>
@@ -1129,7 +1243,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                           <div>
                             Contrato:{" "}
                             <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {gs.contractDoc}
+                              {documentLink(gs.contractDoc, `VII. Bienes y servicios|${gs.id}|contrato`)}
                             </span>
                           </div>
                           <div>
@@ -1187,7 +1301,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                                       {del.number}
                                     </td>
                                     <td>
-                                      <div>{del.description}</div>
+                                      <div>{documentLink(del.description, `VII. Bienes y servicios|${gs.id}|${del.number}|entregable`)}</div>
                                       <div
                                         style={{
                                           fontFamily: "var(--font-mono)",
@@ -1202,7 +1316,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                                       <div>
                                         {del.approvedBy} (
                                         <span style={{ fontFamily: "var(--font-mono)" }}>
-                                          {del.approvalDoc}
+                                          {documentLink(del.approvalDoc, `VII. Bienes y servicios|${gs.id}|${del.number}|aprobacion`)}
                                         </span>
                                         )
                                       </div>
@@ -1220,7 +1334,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                                       <div>
                                         Solicitó: {del.paymentRequestedBy} (
                                         <span style={{ fontFamily: "var(--font-mono)" }}>
-                                          {del.paymentRequestDoc}
+                                          {documentLink(del.paymentRequestDoc, `VII. Bienes y servicios|${gs.id}|${del.number}|pago`)}
                                         </span>
                                         )
                                       </div>
@@ -1248,6 +1362,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                           )}
                         </td>
                       </tr>
+                      <tr><td colSpan={3}><ExecutionAddendumForm items={gs.addendums || []} editing={editing} onAdd={a => addContractAddendum("goodsAndServices", gs.id, a)} renderLink={(label, url) => documentLink(label, `VII. Bienes y servicios|${gs.id}|adenda|${label}`, url)}/></td></tr>
                     </tbody>
                   </table>
                 ))
@@ -1432,7 +1547,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.inceptionWorkshop.map((row, idx) => (
                     <tr key={idx}>
-                      <td>{row.aspect}</td>
+                      <td>{documentLink(row.aspect, `VIII. Taller de inicio|${idx}`)}</td>
                       <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
                         {row.date}
                       </td>
@@ -1474,7 +1589,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                       <span style={{ fontFamily: "var(--font-mono)" }}>
                         {record.monitoring.pir.mtrPlannedDate}
                       </span>{" "}
-                      · {record.monitoring.pir.mtrActualDateAndReport}
+                      · {documentLink(record.monitoring.pir.mtrActualDateAndReport, "IX. Monitoreo|mtr-informe")}
                     </td>
                   </tr>
                   <tr>
@@ -1490,7 +1605,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                       <span style={{ fontFamily: "var(--font-mono)" }}>
                         {record.monitoring.pir.closurePlanned}
                       </span>{" "}
-                      · {record.monitoring.pir.terminalEvaluation}
+                      · {documentLink(record.monitoring.pir.terminalEvaluation, "IX. Monitoreo|evaluacion-final")}
                     </td>
                   </tr>
                 </tbody>
@@ -1507,7 +1622,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.monitoring.pir.pirDocuments.map((p, idx) => (
                     <tr key={idx}>
-                      <td style={{ fontWeight: 600 }}>{p.label}</td>
+                      <td style={{ fontWeight: 600 }}>{documentLink(p.label, `IX. Monitoreo|pir|${idx}`)}</td>
                       <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
                         {p.date}
                       </td>
@@ -1532,7 +1647,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.monitoring.quarterlyFinancial.map((qf, idx) => (
                     <tr key={idx}>
-                      <td>{qf.reportLabel}</td>
+                      <td>{documentLink(qf.reportLabel, `IX. Monitoreo|financiero|${idx}`)}</td>
                       <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
                         {qf.periodReported}
                       </td>
@@ -1540,7 +1655,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                         {qf.agencySubmissionDate}
                       </td>
                       <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                        {qf.submissionDoc}
+                        {documentLink(qf.submissionDoc, `IX. Monitoreo|remision|${idx}`)}
                       </td>
                     </tr>
                   ))}
@@ -1562,7 +1677,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.monitoring.quarterlyPhysicalFinancial.map((qpf, idx) => (
                     <tr key={idx}>
-                      <td>{qpf.reportLabel}</td>
+                      <td>{documentLink(qpf.reportLabel, `IX. Monitoreo|fisico|${idx}`)}</td>
                       <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
                         {qpf.periodReported}
                       </td>
@@ -1587,7 +1702,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.monitoring.mtr.map((m, idx) => (
                     <tr key={idx}>
-                      <td>{m.milestone}</td>
+                      <td>{documentLink(m.milestone, `IX. Monitoreo|mtr|${idx}`)}</td>
                       <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
                         {m.dateOrStatus}
                       </td>
@@ -1611,7 +1726,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.monitoring.terminalEvaluation.map((te, idx) => (
                     <tr key={idx}>
-                      <td>{te.milestone}</td>
+                      <td>{documentLink(te.milestone, `IX. Monitoreo|te|${idx}`)}</td>
                       <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
                         {te.dateOrStatus}
                       </td>
@@ -1637,7 +1752,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.communications.map((c, idx) => (
                     <tr key={idx}>
-                      <td>{c.document}</td>
+                      <td>{documentLink(c.document, `X. Comunicaciones|${idx}`)}</td>
                       <td>{c.comments}</td>
                     </tr>
                   ))}
@@ -1699,13 +1814,13 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                   </tr>
                   <tr>
                     <td style={{ fontWeight: 600 }}>Documento de sistematización</td>
-                    <td>{record.knowledgeManagement.systematizationDoc}</td>
+                    <td>{documentLink(record.knowledgeManagement.systematizationDoc, "XII. Gestión del conocimiento|sistematizacion")}</td>
                   </tr>
                   <tr>
                     <td style={{ fontWeight: 600 }}>
                       Estrategia de salida a la finalización del proyecto
                     </td>
-                    <td>{record.knowledgeManagement.exitStrategy}</td>
+                    <td>{documentLink(record.knowledgeManagement.exitStrategy, "XII. Gestión del conocimiento|salida")}</td>
                   </tr>
                   <tr>
                     <td style={{ fontWeight: 600 }}>
@@ -1718,7 +1833,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                       Enlace con Sistema Nacional de Información Ambiental (SINIA)
                     </td>
                     <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                      {record.knowledgeManagement.siniaLink}
+                      {documentLink(record.knowledgeManagement.siniaLink, "XII. Gestión del conocimiento|sinia", record.knowledgeManagement.siniaLink)}
                     </td>
                   </tr>
                 </tbody>
@@ -1750,7 +1865,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.closure.items.map((item, idx) => (
                     <tr key={idx}>
-                      <td>{item.aspect}</td>
+                      <td>{documentLink(item.aspect, `XIII. Cierre|${idx}`)}</td>
                       <td>{item.comments}</td>
                     </tr>
                   ))}
@@ -1766,11 +1881,11 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
               >
                 <strong>Resumen de Cierre:</strong> Informe fin. operativa:{" "}
                 <span style={{ fontFamily: "var(--font-mono)" }}>
-                  {record.closure.operationalCompletionReport}
+                  {documentLink(record.closure.operationalCompletionReport, "XIII. Cierre|informe")}
                 </span>{" "}
                 | Doc. aprobación:{" "}
                 <span style={{ fontFamily: "var(--font-mono)" }}>
-                  {record.closure.operationalCompletionApprovalDoc}
+                  {documentLink(record.closure.operationalCompletionApprovalDoc, "XIII. Cierre|aprobacion")}
                 </span>{" "}
                 | Inicio cierre:{" "}
                 <span style={{ fontFamily: "var(--font-mono)" }}>
@@ -2039,6 +2154,8 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           </tr>
         </tbody>
       </table>
+      </fieldset>
+      {documentPreview && <div className="modal-overlay" onClick={()=>setDocumentPreview(null)}><div className="modal-content" style={{width:"min(900px, 95vw)",maxWidth:"900px"}} onClick={e=>e.stopPropagation()}><div className="modal-header"><h3>{documentPreview.label}</h3><button type="button" className="btn btn-secondary btn-sm" onClick={()=>setDocumentPreview(null)}>Cerrar</button></div><div style={{padding:"16px"}}><p>{documentPreview.name}</p>{documentPreview.code && <p>Registro: {documentPreview.code}</p>}{documentPreview.data ? <><iframe title="Vista previa PDF" src={documentPreview.data} style={{width:"100%",height:"55vh",border:"1px solid var(--border)"}}/><a href={documentPreview.data} download={documentPreview.name}>Descargar PDF</a></> : <p>El expediente está registrado, pero todavía no dispone de un archivo digital vinculado.</p>}</div></div></div>}
     </div>
   );
 };

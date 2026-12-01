@@ -1,8 +1,22 @@
 import type { Project } from "../../projects/domain/Project";
 import { formatGefCycleWithPeriod } from "../../projects/domain/GefPhases";
-import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
+import type { ProjectExecutionRecord, ContractAddendum } from "../domain/ExecutionRecord";
 
-export function printExecutionTrackingSheet(project: Project, record: ProjectExecutionRecord): void {
+export const executionReportSections = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "Alertas", "XIV"] as const;
+export type ExecutionReportSection = typeof executionReportSections[number];
+
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c] || c));
+function escapeValues<T>(value: T): T {
+  if (typeof value === "string") return escapeHtml(value) as T;
+  if (Array.isArray(value)) return value.map(escapeValues) as T;
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k,v]) => [k, escapeValues(v)])) as T;
+  return value;
+}
+const addendumRows = (items: ContractAddendum[] | undefined, links: Record<string,string> | undefined, prefix: string) => (items || []).map(a => `<tr><td colspan="3"><strong>Adenda N° ${a.number} — ${a.type}</strong> · ${a.approvalDate}<br>Documento: ${a.documentCode}<br>${a.description}${a.newEndDate ? `<br>Nueva fecha de término: ${a.newEndDate}` : ""}${a.additionalAmount ? `<br>Monto adicional: ${a.additionalAmount}` : ""}${links?.[`${prefix}|adenda|${a.documentCode}`] || a.documentUrl ? `<br>Enlace: ${links?.[`${prefix}|adenda|${a.documentCode}`] || a.documentUrl}` : ""}</td></tr>`).join("");
+
+export function printExecutionTrackingSheet(project: Project, record: ProjectExecutionRecord, section?: ExecutionReportSection): boolean {
+  project = escapeValues(project);
+  record = escapeValues(record);
   const logoUrl = `${window.location.origin}/assets/logo-minam.png`;
   const today = new Date().toLocaleDateString("es-PE", {
     year: "numeric",
@@ -18,9 +32,9 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
   }
 
   if (!printWindow) {
-    window.print();
-    return;
+    return false;
   }
+  printWindow.opener = null;
 
   const changeControlsHtml =
     record.changeControls.length === 0
@@ -85,6 +99,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               <tr><td>Publicación de resultados</td><td class="mono">${s.resultsPublishedDate}</td><td>${s.resultsPublishedComments}</td></tr>
               <tr><td>Contratante / Contrato</td><td class="mono">${s.contractNumberAndDate}</td><td>${s.contractingEntity}</td></tr>
               <tr><td>Contratado</td><td class="mono">${s.contractStartDate} al ${s.contractEndDate}</td><td><strong>${s.contractedPerson}</strong> — ${s.comments}</td></tr>
+              ${addendumRows(s.addendums, record.documentLinks, `VI. Personal UGP|${s.id}`)}
             </tbody>
           </table>`
           )
@@ -148,6 +163,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
                   </table>
                 </td>
               </tr>
+              ${addendumRows(g.addendums, record.documentLinks, `VII. Bienes y servicios|${g.id}`)}
             </tbody>
           </table>`
           )
@@ -273,7 +289,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               <table class="apec-cell-table">
                 <thead><tr><th>Documento</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
                 <tbody>
-                  ${record.baseDocuments.map((d) => `<tr><td>${d.document}</td><td class="mono">${d.date}</td><td>${d.comments}</td></tr>`).join("")}
+                  ${record.baseDocuments.map((d,i) => `<tr><td>${d.document}${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl ? `<br>Enlace: ${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl}` : ""}${d.attachment ? `<br>Archivo: ${d.attachment.name}` : ""}</td><td class="mono">${d.date}</td><td>${d.comments}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
@@ -454,6 +470,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
                   </tr>
                 </tbody>
               </table>
+              <table class="apec-cell-table"><thead><tr><th>Fecha y hora</th><th>Usuario / cargo</th><th>Sección</th><th>Acción</th></tr></thead><tbody>${record.validation.auditTrail.map(a=>`<tr><td class="mono">${a.timestamp}</td><td>${a.user} — ${a.role}</td><td>${a.section}</td><td>${a.action}</td></tr>`).join("")}</tbody></table>
               <p style="font-size:10px; color:#475569; margin:0;">
                 <strong>Nota:</strong> La ficha se actualiza conforme avance la ejecución conservando el historial cronológico sin eliminar registros previos. Cada registro cuenta con trazabilidad de responsable, cargo, fecha y evidencia documental.
               </p>
@@ -465,7 +482,16 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
     </html>
   `;
 
-  printWindow.document.write(html);
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  if (section) {
+    for (const row of parsed.querySelectorAll(".apec-form-table > tbody > tr")) {
+      const label = row.querySelector(".apec-form-label")?.textContent?.trim() || "";
+      if (!(section === "Alertas" ? label.startsWith("Alertas") : label.startsWith(`${section}.`))) row.remove();
+    }
+    parsed.title += ` — ${section}`;
+  }
+  printWindow.document.write("<!DOCTYPE html>" + parsed.documentElement.outerHTML);
   printWindow.document.close();
+  return true;
 }
 
