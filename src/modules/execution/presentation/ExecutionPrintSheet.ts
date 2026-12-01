@@ -434,7 +434,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
                 </tbody>
               </table>
               <div>
-                <strong>Resumen:</strong> Informe fin. operativa: <span class="mono">${record.closure.operationalCompletionReport}</span> |
+                Informe fin. operativa: <span class="mono">${record.closure.operationalCompletionReport}</span> |
                 Aprobación: <span class="mono">${record.closure.operationalCompletionApprovalDoc}</span> |
                 Inicio cierre: <span class="mono">${record.closure.closureStartApprovalDate}</span> |
                 Cierre FMAM: <span class="mono">${record.closure.officialGefClosureDate}</span>

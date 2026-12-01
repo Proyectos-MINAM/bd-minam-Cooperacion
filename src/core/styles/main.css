@@ -19,8 +19,10 @@
 .execution-document-link a { color: var(--primary); text-decoration: underline; overflow-wrap: anywhere; }
 .execution-document-link small { color: var(--ink-muted); font-weight: 400; }
 .execution-link-button { border: 0; background: transparent; color: var(--primary); text-decoration: underline; font: inherit; font-size: 11px; margin-left: 6px; cursor: pointer; }
-.execution-report-picker { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; }
-.execution-report-picker select { max-width: 220px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink-primary); padding: 5px; font: inherit; }
+.execution-print-dialog { width: min(520px, 94vw); max-width: 520px; }
+.execution-print-form { display: grid; gap: 12px; padding: 20px; }
+.execution-print-form label { font-size: 13px; font-weight: 600; }
+.execution-print-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .execution-attachment { color: var(--primary); text-decoration: underline; }
 /* ==========================================================================
    MINAM Plataforma de Proyectos - Modern Design System (Vanilla CSS)

@@ -44,7 +44,8 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [showBaseForm, setShowBaseForm] = useState(false);
-  const [reportSection, setReportSection] = useState<ExecutionReportSection>("III");
+  const [reportSection, setReportSection] = useState<ExecutionReportSection | "all">("all");
+  const [showPrintDialog, setShowPrintDialog] = useState(false);
   const [documentPreview, setDocumentPreview] = useState<{ label: string; name: string; data?: string; code?: string } | null>(null);
 
   // Recargar si cambia el proyecto seleccionado
@@ -161,7 +162,8 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
 
   const printReport = (section?: ExecutionReportSection) => {
     if (dirty) { showToast("Guarde los cambios antes de generar el reporte.", false); return; }
-    if (!printExecutionTrackingSheet(project, record, section)) showToast("Permita las ventanas emergentes para generar el reporte.", false);
+    if (!printExecutionTrackingSheet(project, record, section)) { showToast("Permita las ventanas emergentes para generar el reporte.", false); return; }
+    setShowPrintDialog(false);
   };
 
   // Manejadores de agregado cronológico (no eliminan historial previo)
@@ -376,13 +378,11 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
         <button
           type="button"
           className="apec-toolbar-link"
-          onClick={() => printReport()}
+          onClick={() => { setReportSection("all"); setShowPrintDialog(true); }}
         >
           <Printer size={13} />
-          <span>Imprimir Ficha de Seguimiento</span>
+          <span>Imprimir ficha</span>
         </button>
-        <label className="execution-report-picker">Sección <select aria-label="Sección del reporte" value={reportSection} onChange={e=>setReportSection(e.target.value as ExecutionReportSection)}>{executionReportSections.map((section,i)=><option key={section} value={section}>{section} — {['Indicadores','Documentos base','Gobernanza','Planificación','Control de cambios','Personal UGP','Bienes y servicios','Taller de inicio','Monitoreo','Comunicaciones','Riesgos','Conocimiento','Cierre','Asuntos pendientes','Validación'][i]}</option>)}</select></label>
-        <button type="button" className="apec-toolbar-link" onClick={()=>printReport(reportSection)}><Printer size={13}/>Imprimir sección</button>
         <span className="apec-toolbar-sep">|</span>
         <button
           type="button"
@@ -393,6 +393,20 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           <span>Volver</span>
         </button>
       </div>
+
+      {showPrintDialog && <div className="modal-overlay" onClick={() => setShowPrintDialog(false)}>
+        <div className="modal-content execution-print-dialog" role="dialog" aria-modal="true" aria-labelledby="execution-print-title" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") setShowPrintDialog(false); }}>
+          <div className="modal-header"><h3 id="execution-print-title">Imprimir ficha de seguimiento</h3></div>
+          <form className="execution-print-form" onSubmit={e => { e.preventDefault(); printReport(reportSection === "all" ? undefined : reportSection); }}>
+            <label htmlFor="execution-report-section">Seleccione la información que desea imprimir</label>
+            <select id="execution-report-section" className="execution-field" autoFocus value={reportSection} onChange={e => setReportSection(e.target.value as ExecutionReportSection | "all")}>
+              <option value="all">Ficha completa</option>
+              {executionReportSections.map((section,i) => <option key={section} value={section}>{section === "Alertas" ? "Alertas o asuntos pendientes" : `${section}. ${['Elementos para el seguimiento','Documentos base','Gobernanza y organización','Instrumentos de planificación y gestión','Control integrado de cambios','Contratación del personal UGP','Contratación de bienes y servicios','Taller de inicio','Monitoreo, reportes y evaluaciones','Comunicaciones e identidad visual','Gestión de riesgos','Gestión del conocimiento','Cierre del proyecto','','Registro y validación de la ficha'][i]}`}</option>)}
+            </select>
+            <div className="execution-print-actions"><button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowPrintDialog(false)}>Cancelar</button><button type="submit" className="btn btn-primary btn-sm"><Printer size={14}/>Imprimir</button></div>
+          </form>
+        </div>
+      </div>}
 
       {/* Encabezado Interno de la Ficha de Ejecución (PERÚ | MINAM | OGCAI) */}
       <div
@@ -567,14 +581,14 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                         }}
                       >
                         <span>{record.governance.pfoParticipation}</span>
-                        <button
+                        {editing && <button
                           type="button"
                           className="btn btn-secondary btn-sm"
                           onClick={handleCyclePfoParticipation}
                           title="Alternar modalidad (Voz y voto / Solo voz / N/A)"
                         >
                           Cambiar modalidad
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -757,7 +771,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 ))
               )}
 
-              {!showNewChangeForm ? (
+              {editing && (!showNewChangeForm ? (
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
@@ -899,7 +913,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                     </button>
                   </div>
                 </form>
-              )}
+              ))}
             </td>
           </tr>
 
@@ -1022,7 +1036,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 ))
               )}
 
-              {!showNewUgpForm ? (
+              {editing && (!showNewUgpForm ? (
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
@@ -1159,7 +1173,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                     </button>
                   </div>
                 </form>
-              )}
+              ))}
             </td>
           </tr>
 
@@ -1368,7 +1382,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 ))
               )}
 
-              {!showNewServiceForm ? (
+              {editing && (!showNewServiceForm ? (
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
@@ -1526,7 +1540,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                     </button>
                   </div>
                 </form>
-              )}
+              ))}
             </td>
           </tr>
 
@@ -1879,7 +1893,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                   fontSize: "12px",
                 }}
               >
-                <strong>Resumen de Cierre:</strong> Informe fin. operativa:{" "}
+                Informe fin. operativa:{" "}
                 <span style={{ fontFamily: "var(--font-mono)" }}>
                   {documentLink(record.closure.operationalCompletionReport, "XIII. Cierre|informe")}
                 </span>{" "}
@@ -1936,7 +1950,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 </tbody>
               </table>
 
-              {!showNewAlertForm ? (
+              {editing && (!showNewAlertForm ? (
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
@@ -2020,7 +2034,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                     </button>
                   </div>
                 </form>
-              )}
+              ))}
             </td>
           </tr>
 
@@ -2068,7 +2082,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                           <strong>Firma / visto bueno:</strong>{" "}
                           {record.validation.approvalSignature}
                         </div>
-                        <button
+                        {editing && <button
                           type="button"
                           className="btn btn-secondary btn-sm"
                           onClick={() =>
@@ -2090,7 +2104,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                         >
                           <CheckCircle2 size={13} />
                           <span>Registrar V°B° Institucional</span>
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
