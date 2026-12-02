@@ -1,5 +1,6 @@
 import type { Project } from "../../projects/domain/Project";
 import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
+import { normalizeExecutionDates } from "./executionDates";
 import { createPirPeriods } from "./pirPeriods";
 import { migrateExecutionDocumentKeys } from "./executionDocumentKeys";
 
@@ -468,12 +469,12 @@ export function loadExecutionRecord(project: Project): ProjectExecutionRecord {
   try {
     const raw = localStorage.getItem(`${STORAGE_PREFIX}${project.id}`);
     if (raw) {
-      return migrateExecutionDocumentKeys(JSON.parse(raw) as ProjectExecutionRecord);
+      return normalizeExecutionDates(migrateExecutionDocumentKeys(JSON.parse(raw) as ProjectExecutionRecord));
     }
   } catch {
     // Fallback to default seed
   }
-  return buildDefaultExecutionRecord(project);
+  return normalizeExecutionDates(buildDefaultExecutionRecord(project));
 }
 
 export function saveExecutionRecord(record: ProjectExecutionRecord): void {

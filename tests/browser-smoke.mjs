@@ -79,6 +79,14 @@ try {
   await waitFor(()=>evaluate("!document.querySelector('.execution-section-dialog')"));
   await openSection("II");
   assert.equal(await evaluate("document.querySelector('.execution-date-control input[type=date]').value"),"2026-12-02");
+  assert.equal(await evaluate("document.querySelectorAll('.execution-date-control select').length"),0);
+  assert.equal(await evaluate(`(()=>{const input=document.querySelector('.execution-date-control input[type=date]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`),true);
+  await sleep(100);
+  assert.equal(await evaluate("document.querySelector('.execution-date-control .execution-date-pending').innerText"),"Pendiente");
+  assert.equal(await clickText("Guardar sección"),true);
+  await waitFor(()=>evaluate("!document.querySelector('.execution-section-dialog')"));
+  assert.equal(await evaluate(`(()=>{const key=Object.keys(localStorage).find(k=>k.startsWith('minam_execution_tracking_v1_'));return JSON.parse(localStorage.getItem(key)).baseDocuments[0].date;})()`),"Pendiente");
+  await openSection("II");
   await closeSection();
   console.log("PASS: calendario en documentos, selección y persistencia de fecha");
   await openSection("I");

@@ -1760,4 +1760,4 @@ button, input, select, textarea {
 
 .execution-date-control { display:grid; gap:6px; min-width:0; }
 .execution-date-control input[type=date] { cursor:pointer; min-height:38px; }
-.execution-date-control .execution-date-status { font-size:11px; color:var(--ink-secondary); }
+.execution-date-pending { font-size:11px; color:var(--ink-secondary); font-weight:400; }
