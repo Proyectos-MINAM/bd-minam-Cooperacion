@@ -37,6 +37,8 @@ export interface ExecutionGovernance {
   lastSessionDate: string;
   pfoParticipation: "Voz y voto" | "Solo voz" | "N/A";
   documents: ExecutionGovernanceDoc[];
+  sessions?: { id: string; effectiveDate: string; agenda: string; minutes: string; comments: string }[];
+  agreementAddendums?: { id: string; number: number; approvalDate: string; agreement: string; documentCode: string; comments: string }[];
 }
 
 export interface ExecutionPlanningInstrument {
@@ -122,6 +124,8 @@ export interface ExecutionGoodsServiceContract {
     | "Alojamiento"
     | "Pasajes, transporte"
     | "Producción de evento"
+    | "Contratación de bienes"
+    | "Equipos informáticos"
     | "Materiales comunicacionales (Merchandising)";
   serviceName: string;
   tdrDnpDate: string;
@@ -157,6 +161,8 @@ export interface ExecutionInceptionWorkshopRow {
 }
 
 export interface ExecutionPirSummary {
+  durationYears?: number;
+  archivedPirDocuments?: { label: string; date: string; summary: string }[];
   pirPeriod: string;
   actualExecutionStart: string;
   firstDisbursement: string;
@@ -200,6 +206,17 @@ export interface ExecutionRiskManagement {
   planApprovalDate: string;
   mainRisksSummary: string;
   riskResponsesSummary: string;
+  alertHistory?: { id: string; date: string; riskOrAlert: string; response: string; status: string }[];
+}
+
+export interface QuarterlyReportChecklistItem {
+  id: string;
+  level: "VM" | "DG" | "Proyecto";
+  unit: string;
+  period: string;
+  report: string;
+  received: boolean;
+  receivedDate?: string;
 }
 
 export interface ExecutionKnowledgeManagement {
@@ -255,6 +272,7 @@ export interface ExecutionValidation {
 }
 
 export interface ProjectExecutionRecord {
+  documentAttachments?: Record<string, { name: string; data: string }>;
   documentLinks?: Record<string, string>;
   projectId: string;
   coreIndicators: ExecutionCoreIndicator[];
@@ -269,6 +287,7 @@ export interface ProjectExecutionRecord {
     pir: ExecutionPirSummary;
     quarterlyFinancial: ExecutionQuarterlyFinancial[];
     quarterlyPhysicalFinancial: ExecutionQuarterlyPhysicalFinancial[];
+    quarterlyChecklist?: QuarterlyReportChecklistItem[];
     mtr: ExecutionMilestoneRow[];
     terminalEvaluation: ExecutionMilestoneRow[];
   };

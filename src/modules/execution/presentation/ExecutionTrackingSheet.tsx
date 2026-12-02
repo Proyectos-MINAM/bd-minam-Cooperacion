@@ -16,6 +16,8 @@ import type {
 } from "../domain/ExecutionRecord";
 import { printExecutionTrackingSheet, executionReportSections, type ExecutionReportSection } from "./ExecutionPrintSheet";
 import { ExecutionAddendumForm } from "./ExecutionAddendumForm";
+import { ExecutionRecordEditor } from "./ExecutionRecordEditor";
+import { createPirPeriods } from "../application/pirPeriods";
 import type { ContractAddendum } from "../domain/ExecutionRecord";
 
 interface ExecutionTrackingSheetProps {
@@ -44,6 +46,11 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [showBaseForm, setShowBaseForm] = useState(false);
+  const [showRecordEditor, setShowRecordEditor] = useState(false);
+  const [showSessionForm, setShowSessionForm] = useState(false);
+  const [showAgreementAddendumForm, setShowAgreementAddendumForm] = useState(false);
+  const [showRiskHistoryForm, setShowRiskHistoryForm] = useState(false);
+  const [showQuarterlyForm, setShowQuarterlyForm] = useState(false);
   const [reportSections, setReportSections] = useState<ExecutionReportSection[]>([...executionReportSections]);
   const [showPrintDialog, setShowPrintDialog] = useState(false);
   const [documentPreview, setDocumentPreview] = useState<{ label: string; name: string; data?: string; code?: string } | null>(null);
@@ -138,20 +145,72 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
     }
   };
 
+  const updatePirDuration = (durationYears: number) => {
+    if (!Number.isInteger(durationYears) || durationYears < 1 || durationYears > 30) return;
+    const startYear = Number((project.start || "").slice(0, 4)) || 2024;
+    persistUpdate(prev => {
+      const previous = prev.monitoring.pir.pirDocuments;
+      const allExisting = [...previous, ...(prev.monitoring.pir.archivedPirDocuments || [])];
+      const pirDocuments = createPirPeriods(startYear, durationYears).map((period,index) => {
+        const isFinal = index === durationYears - 1;
+        const existing = allExisting.find(p=>p.label===period.label) ||
+          (isFinal ? allExisting.find(p=>p.label.startsWith("Informe final")) : allExisting.find(p=>p.label.startsWith(`PIR ${index + 1} `)));
+        return { ...period, date:existing?.date||period.date, summary:existing?.summary||period.summary };
+      });
+      const visibleLabels = new Set(pirDocuments.map(p=>p.label));
+      const archivedPirDocuments = allExisting.filter((p,index)=>!visibleLabels.has(p.label) && allExisting.findIndex(other=>other.label===p.label)===index);
+      return { ...prev, monitoring: { ...prev.monitoring, pir: { ...prev.monitoring.pir, durationYears, pirPeriod: pirDocuments[0]?.label || "", pirDocuments, archivedPirDocuments } } };
+    }, "IX. Monitoreo", `Se configuró el horizonte de ${durationYears} años (${Math.max(0, durationYears - 1)} PIR y un informe final).`);
+  };
+
+  const editableValue = (value: string, section: string, field: string, apply: (next: string) => void, kind: "date" | "text" | "multiline" = "text") => {
+    if (!editing) return value;
+    const commit = (next: string) => {
+      if (next === value) return;
+      apply(next);
+      // Cada campo deja una entrada de auditoría identificable cuando se confirma.
+      const stamp = nowTimestamp();
+      setRecord(prev => ({...prev, validation: {...prev.validation, auditTrail: [...prev.validation.auditTrail, {timestamp: stamp, user: currentUser?.name || "Equipo OGCAI", role: currentUser?.department || currentUser?.role || "OGCAI", section, action: `Se actualizó ${field}.`}]}}));
+      setDirty(true);
+    };
+    return kind === "multiline"
+      ? <textarea className="execution-field" defaultValue={value} key={`${section}|${field}|${value}`} rows={2} onBlur={e=>commit(e.target.value)}/>
+      : <input className="execution-field" type={kind === "date" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? "date" : "text"} defaultValue={value} key={`${section}|${field}|${value}`} onBlur={e=>commit(e.target.value)}/>;
+  };
+
+  const editIndicator = (index: number, field: "componentOrIndicator" | "targets" | "results", value: string) => {
+    setRecord(prev=>({...prev, coreIndicators:prev.coreIndicators.map((item,i)=>i===index?{...item,[field]:value}:item)}));
+  };
+
   const documentLink = (label: string, key: string, explicitUrl?: string) => {
     const matchingDoc = project.docs.find(doc => typeof doc !== "string" && (doc.name === label || doc.codeSGD === label || doc.type.toLowerCase() === label.toLowerCase()));
     const candidate = record.documentLinks?.[key] || explicitUrl || (typeof matchingDoc === "object" ? matchingDoc.downloadUrl : undefined);
     const url = candidate && /^https?:\/\//i.test(candidate) ? candidate : undefined;
+    const attachment = record.documentAttachments?.[key];
     return <span className="execution-document-link">
-      {url ? <a href={url} target="_blank" rel="noopener noreferrer">{label}</a> : typeof matchingDoc === "object" ? <a href="#" onClick={e => { e.preventDefault(); setDocumentPreview({ label, name: matchingDoc.name, code: matchingDoc.codeSGD }); }}>{label}</a> : <span>{label} <small>(sin enlace)</small></span>}
-      {editing && <button type="button" className="execution-link-button" onClick={() => {
-        const input = window.prompt(`Enlace del documento: ${label}`, url || "");
-        if (input === null) return;
-        const value = input.trim();
-        if (!/^https?:\/\//i.test(value)) { showToast("Ingrese una URL HTTP o HTTPS válida.", false); return; }
-        try { new URL(value); } catch { showToast("Enlace inválido.", false); return; }
-        persistUpdate(prev => ({ ...prev, documentLinks: { ...prev.documentLinks, [key]: value } }), key.split("|")[0], `Se vinculó el documento ${label}.`);
-      }}>{url ? "Cambiar enlace" : "Vincular"}</button>}
+      {attachment ? <a href="#" onClick={e => { e.preventDefault(); setDocumentPreview({label, ...attachment}); }}>{label} · {attachment.name}</a> : url ? <a href={url} target="_blank" rel="noopener noreferrer">{label}</a> : typeof matchingDoc === "object" ? <a href="#" onClick={e => { e.preventDefault(); setDocumentPreview({ label, name: matchingDoc.name, code: matchingDoc.codeSGD }); }}>{label}</a> : <span>{label} <small>(sin archivo)</small></span>}
+      {editing && <label className="execution-link-button" style={{cursor:"pointer"}}>{attachment ? "Reemplazar PDF" : "Adjuntar PDF"}<input type="file" accept="application/pdf" aria-label={`Adjuntar PDF: ${label}`} style={{position:"absolute",width:1,height:1,opacity:0}} onChange={async e => {
+        const file = e.target.files?.[0]; e.target.value = "";
+        if (!file) return;
+        if (file.type !== "application/pdf" || file.size > 1024 * 1024) { showToast("Seleccione un PDF de hasta 1 MB.", false); return; }
+        try {
+          const data = await new Promise<string>((resolve,reject)=>{const reader = new FileReader(); reader.onload=()=>resolve(String(reader.result)); reader.onerror=reject; reader.readAsDataURL(file);});
+          persistUpdate(prev=>({...prev, documentAttachments:{...prev.documentAttachments,[key]:{name:file.name,data}}}),key.split("|")[0],`Se adjuntó ${file.name} al documento ${label}.`);
+        } catch { showToast("No se pudo leer el PDF.",false); }
+      }}/></label>}
+      {editing && <details className="execution-inline-link-editor"><summary>Vincular enlace</summary>
+        <form onSubmit={e=>{
+          e.preventDefault();
+          const next=String(new FormData(e.currentTarget).get("url")||"").trim();
+          try {if (!/^https?:\/\//i.test(next)) throw new Error("scheme");new URL(next);}
+          catch {showToast("Ingrese una dirección HTTP o HTTPS válida.",false);return;}
+          persistUpdate(prev=>({...prev,documentLinks:{...prev.documentLinks,[key]:next}}),key.split("|")[0],`Se vinculó el documento ${label} con una dirección web.`);
+          e.currentTarget.closest("details")?.removeAttribute("open");
+        }}>
+          <label>Dirección del archivo<input className="execution-field" type="url" name="url" defaultValue={url||""} placeholder="https://..." required/></label>
+          <button type="submit" className="btn btn-primary btn-sm">Guardar enlace</button>
+        </form>
+      </details>}
     </span>;
   };
 
@@ -375,6 +434,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           setEditing(!editing);
         }}><Pencil size={13}/>{editing ? "Modo lectura" : "Habilitar edición"}</button>}
         {editing && <button type="button" className="apec-toolbar-link" disabled={!dirty} onClick={saveChanges}><Save size={13}/>Guardar cambios</button>}
+        {editing && <button type="button" className="apec-toolbar-link" onClick={()=>setShowRecordEditor(true)}><Pencil size={13}/>Editar todos los campos</button>}
         <span className="apec-toolbar-sep">|</span>
         <button
           type="button"
@@ -394,6 +454,14 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           <span>Volver</span>
         </button>
       </div>
+
+      {showRecordEditor && <ExecutionRecordEditor record={record} onClose={()=>setShowRecordEditor(false)} onSave={(updated,changes)=>{
+        const timestamp=nowTimestamp();
+        setRecord({...updated,validation:{...updated.validation,auditTrail:[...updated.validation.auditTrail,...changes.map(field=>({timestamp,user:currentUser?.name||"Equipo OGCAI",role:currentUser?.department||currentUser?.role||"OGCAI",section:field.split(".")[0],action:`Se modificó el campo ${field}.`}))]}});
+        setDirty(true);
+        setShowRecordEditor(false);
+        showToast(`${changes.length} campos actualizados. Guarde la ficha para conservarlos.`,true);
+      }}/ >}
 
       {showPrintDialog && <div className="modal-overlay" onClick={() => setShowPrintDialog(false)}>
         <div className="modal-content execution-print-dialog" role="dialog" aria-modal="true" aria-labelledby="execution-print-title" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") setShowPrintDialog(false); }}>
@@ -472,14 +540,14 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {record.coreIndicators.map((item) => (
+                  {record.coreIndicators.map((item, idx) => (
                     <tr key={item.code}>
                       <td>
                         <strong style={{ color: "var(--primary)" }}>{item.code}.</strong>{" "}
-                        {item.componentOrIndicator}
+                        {editableValue(item.componentOrIndicator, "I. Indicadores", `${item.code} · componente`, v=>editIndicator(idx,"componentOrIndicator",v), "multiline")}
                       </td>
-                      <td>{item.targets}</td>
-                      <td>{item.results}</td>
+                      <td>{editableValue(item.targets,"I. Indicadores",`${item.code} · metas`,v=>editIndicator(idx,"targets",v),"multiline")}{documentLink(`Evidencia ${item.code}`,`I. Indicadores|${item.code}|evidencia`)}</td>
+                      <td>{editableValue(item.results,"I. Indicadores",`${item.code} · resultados`,v=>editIndicator(idx,"results",v),"multiline")}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -502,7 +570,18 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.baseDocuments.map((doc, idx) => (
                     <tr key={idx}>
-                      <td>{doc.attachment ? <a className="execution-attachment" href="#" onClick={e=>{e.preventDefault(); setDocumentPreview({label:doc.document,name:doc.attachment!.name,data:doc.attachment!.data});}}>{doc.document} · {doc.attachment.name}</a> : documentLink(doc.document, `II. Documentos base|${idx}`, doc.documentUrl)}</td>
+                      <td>{doc.attachment ? <>
+                        <a className="execution-attachment" href="#" onClick={e=>{e.preventDefault(); setDocumentPreview({label:doc.document,name:doc.attachment!.name,data:doc.attachment!.data});}}>{doc.document} · {doc.attachment.name}</a>
+                        {editing && <label className="execution-link-button" style={{cursor:"pointer",marginLeft:"8px"}}>Reemplazar PDF
+                          <input type="file" accept="application/pdf" aria-label={`Reemplazar PDF: ${doc.document}`} style={{position:"absolute",width:1,height:1,opacity:0}} onChange={async e=>{
+                            const file=e.target.files?.[0];e.target.value="";if(!file)return;
+                            if(file.type!=="application/pdf"||file.size>1024*1024){showToast("Seleccione un PDF de hasta 1 MB.",false);return;}
+                            try {const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});
+                              persistUpdate(prev=>({...prev,baseDocuments:prev.baseDocuments.map((d,i)=>i===idx?{...d,attachment:{name:file.name,data}}:d)}),"II. Documentos base",`Se reemplazó el archivo de ${doc.document} por ${file.name}.`);
+                            }catch{showToast("No se pudo leer el PDF.",false);}
+                          }}/>
+                        </label>}
+                      </> : documentLink(doc.document, `II. Documentos base|${idx}`, doc.documentUrl)}</td>
                       <td
                         style={{
                           fontFamily: "var(--font-mono)",
@@ -510,9 +589,9 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                           whiteSpace: "nowrap",
                         }}
                       >
-                        {doc.date}
+                        {editableValue(doc.date,"II. Documentos base",`${idx + 1} · fecha`,v=>setRecord(prev=>({...prev,baseDocuments:prev.baseDocuments.map((d,i)=>i===idx?{...d,date:v}:d)})),"date")}
                       </td>
-                      <td>{doc.comments}</td>
+                      <td>{editableValue(doc.comments,"II. Documentos base",`${idx + 1} · comentarios`,v=>setRecord(prev=>({...prev,baseDocuments:prev.baseDocuments.map((d,i)=>i===idx?{...d,comments:v}:d)})),"multiline")}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -560,16 +639,16 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   <tr>
                     <td style={{ fontWeight: 600 }}>Miembros del Comité Directivo</td>
-                    <td>{record.governance.steeringCommitteeMembers}<div>{documentLink("Comunicaciones de designación institucional", "III. Gobernanza|designacion")}</div></td>
+                    <td>{editableValue(record.governance.steeringCommitteeMembers,"III. Gobernanza","miembros de comité",v=>setRecord(prev=>({...prev,governance:{...prev.governance,steeringCommitteeMembers:v}})),"multiline")}<div>{documentLink("Comunicaciones de designación institucional", "III. Gobernanza|designacion")}</div></td>
                   </tr>
                   <tr>
                     <td style={{ fontWeight: 600 }}>Presidente/a del Comité Directivo</td>
-                    <td>{record.governance.committeeChair}</td>
+                    <td>{editableValue(record.governance.committeeChair,"III. Gobernanza","presidencia de comité",v=>setRecord(prev=>({...prev,governance:{...prev.governance,committeeChair:v}})))}</td>
                   </tr>
                   <tr>
                     <td style={{ fontWeight: 600 }}>Fecha de última sesión</td>
                     <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                      {record.governance.lastSessionDate}
+                      {editableValue(record.governance.lastSessionDate,"III. Gobernanza","fecha efectiva de última sesión",v=>setRecord(prev=>({...prev,governance:{...prev.governance,lastSessionDate:v}})),"date")}
                     </td>
                   </tr>
                   <tr>
@@ -619,13 +698,58 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                           whiteSpace: "nowrap",
                         }}
                       >
-                        {doc.date}
+                        {editableValue(doc.date,"III. Gobernanza",`${idx + 1} · fecha`,v=>setRecord(prev=>({...prev,governance:{...prev.governance,documents:prev.governance.documents.map((d,i)=>i===idx?{...d,date:v}:d)}})),"date")}
                       </td>
-                      <td>{doc.comments}</td>
+                      <td>{editableValue(doc.comments,"III. Gobernanza",`${idx + 1} · comentarios`,v=>setRecord(prev=>({...prev,governance:{...prev.governance,documents:prev.governance.documents.map((d,i)=>i===idx?{...d,comments:v}:d)}})),"multiline")}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              <h4 className="execution-subsection">Historial de sesiones del Comité Directivo</h4>
+              <table className="apec-cell-table"><thead><tr><th>Fecha efectiva de sesión</th><th>Agenda</th><th>Acta</th><th>Comentarios</th></tr></thead><tbody>
+                {(record.governance.sessions || []).map((s,idx)=><tr key={s.id}>
+                  <td className="execution-mono">{editableValue(s.effectiveDate,"III. Gobernanza",`sesión ${idx + 1} · fecha efectiva`,v=>setRecord(prev=>({...prev,governance:{...prev.governance,sessions:prev.governance.sessions?.map(x=>x.id===s.id?{...x,effectiveDate:v}:x)}})),"date")}</td>
+                  <td>{documentLink(s.agenda,`III. Gobernanza|sesion|${s.id}|agenda`)}</td>
+                  <td>{documentLink(s.minutes,`III. Gobernanza|sesion|${s.id}|acta`)}</td>
+                  <td>{editableValue(s.comments,"III. Gobernanza",`sesión ${idx + 1} · comentarios`,v=>setRecord(prev=>({...prev,governance:{...prev.governance,sessions:prev.governance.sessions?.map(x=>x.id===s.id?{...x,comments:v}:x)}})),"multiline")}</td>
+                </tr>)}
+                {!(record.governance.sessions?.length) && <tr><td colSpan={4}>Sin sesiones anteriores registradas.</td></tr>}
+              </tbody></table>
+              {editing && !showSessionForm && <button type="button" className="btn btn-secondary btn-sm" onClick={()=>setShowSessionForm(true)}>+ Registrar sesión anterior</button>}
+              {editing && showSessionForm && <form className="execution-form" onSubmit={e=>{
+                e.preventDefault(); const values=new FormData(e.currentTarget);
+                const v=(name:string)=>String(values.get(name)||"").trim();
+                if (!v("date") || !v("agenda") || !v("minutes")) return;
+                persistUpdate(prev=>({...prev,governance:{...prev.governance,sessions:[...(prev.governance.sessions||[]),{id:crypto.randomUUID(),effectiveDate:v("date"),agenda:v("agenda"),minutes:v("minutes"),comments:v("comments")}]}}),"III. Gobernanza",`Se registró sesión del Comité Directivo del ${v("date")} con agenda y acta.`);
+                setShowSessionForm(false);
+              }}>
+                <label>Fecha efectiva de sesión<input className="execution-field" type="date" name="date" required/></label>
+                <label>Agenda / código del documento<input className="execution-field" name="agenda" required/></label>
+                <label>Acta / código del documento<input className="execution-field" name="minutes" required/></label>
+                <label>Comentarios<textarea className="execution-field" name="comments"/></label>
+                <div><button className="btn btn-primary btn-sm" type="submit">Registrar sesión</button><button className="btn btn-secondary btn-sm" type="button" onClick={()=>setShowSessionForm(false)}>Cancelar</button></div>
+              </form>}
+              <h4 className="execution-subsection">Historial de adendas a convenios</h4>
+              {(record.governance.agreementAddendums?.length || 0) > 0 && <table className="apec-cell-table"><thead><tr><th>N° / Fecha</th><th>Convenio</th><th>Adenda</th><th>Comentarios</th></tr></thead><tbody>
+                {record.governance.agreementAddendums?.map(a=><tr key={a.id}>
+                  <td>{a.number} · {a.approvalDate}</td><td>{a.agreement}</td>
+                  <td>{documentLink(a.documentCode,`III. Gobernanza|adenda-convenio|${a.id}`)}</td><td>{a.comments}</td>
+                </tr>)}
+              </tbody></table>}
+              {!record.governance.agreementAddendums?.length && <p>Sin adendas de convenios registradas.</p>}
+              {editing && !showAgreementAddendumForm && <button type="button" className="btn btn-secondary btn-sm" onClick={()=>setShowAgreementAddendumForm(true)}>+ Registrar adenda de convenio</button>}
+              {editing && showAgreementAddendumForm && <form className="execution-form" onSubmit={e=>{
+                e.preventDefault();const data=new FormData(e.currentTarget);const v=(key:string)=>String(data.get(key)||"").trim();
+                if (!v("date")||!v("agreement")||!v("document")) return;
+                persistUpdate(prev=>({...prev,governance:{...prev.governance,agreementAddendums:[...(prev.governance.agreementAddendums||[]),{id:crypto.randomUUID(),number:(prev.governance.agreementAddendums?.length||0)+1,approvalDate:v("date"),agreement:v("agreement"),documentCode:v("document"),comments:v("comments")}]}}),"III. Gobernanza",`Se registró adenda del convenio ${v("agreement")}: ${v("document")}.`);
+                setShowAgreementAddendumForm(false);
+              }}>
+                <label>Fecha de aprobación<input className="execution-field" name="date" type="date" required/></label>
+                <label>Convenio<input className="execution-field" name="agreement" required/></label>
+                <label>Código de adenda<input className="execution-field" name="document" required/></label>
+                <label>Comentarios<textarea className="execution-field" name="comments"/></label>
+                <div><button type="submit" className="btn btn-primary btn-sm">Registrar adenda</button><button type="button" className="btn btn-secondary btn-sm" onClick={()=>setShowAgreementAddendumForm(false)}>Cancelar</button></div>
+              </form>}
             </td>
           </tr>
 
@@ -771,6 +895,15 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                           </span></>}
                         </td>
                       </tr>
+                      <tr><td colSpan={2}>
+                        <strong>Trazabilidad individual — Control de cambio N° {cc.number}</strong>
+                        <table className="apec-cell-table"><thead><tr><th>Fecha y hora</th><th>Responsable</th><th>Acción registrada</th></tr></thead><tbody>
+                          {record.validation.auditTrail.filter(entry=>entry.section.includes("Control") && entry.action.includes(`Control de cambio N° ${cc.number}:`)).map((entry,index)=><tr key={`${entry.timestamp}-${index}`}>
+                            <td className="execution-mono">{entry.timestamp}</td><td>{entry.user} · {entry.role}</td><td>{entry.action}</td>
+                          </tr>)}
+                          {!record.validation.auditTrail.some(entry=>entry.section.includes("Control") && entry.action.includes(`Control de cambio N° ${cc.number}:`)) && <tr><td colSpan={3}>Sin movimientos individuales registrados en la bitácora.</td></tr>}
+                        </tbody></table>
+                      </td></tr>
                     </tbody>
                   </table>
                 ))
@@ -1035,7 +1168,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                           {staff.contractEndDate}
                         </td>
                       </tr>
-                      <tr><td colSpan={3}><ExecutionAddendumForm items={staff.addendums || []} editing={editing} onAdd={a => addContractAddendum("ugpStaff", staff.id, a)} renderLink={(label, url) => documentLink(label, `VI. Personal UGP|${staff.id}|adenda|${label}`, url)}/></td></tr>
+                      {(editing || Boolean(staff.addendums?.length)) && <tr><td colSpan={3}><ExecutionAddendumForm items={staff.addendums || []} editing={editing} onAdd={a => addContractAddendum("ugpStaff", staff.id, a)} renderLink={(label, url) => documentLink(label, `VI. Personal UGP|${staff.id}|adenda|${label}`, url)}/></td></tr>}
                     </tbody>
                   </table>
                 ))
@@ -1381,7 +1514,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                           )}
                         </td>
                       </tr>
-                      <tr><td colSpan={3}><ExecutionAddendumForm items={gs.addendums || []} editing={editing} onAdd={a => addContractAddendum("goodsAndServices", gs.id, a)} renderLink={(label, url) => documentLink(label, `VII. Bienes y servicios|${gs.id}|adenda|${label}`, url)}/></td></tr>
+                      {(editing || Boolean(gs.addendums?.length)) && <tr><td colSpan={3}><ExecutionAddendumForm items={gs.addendums || []} editing={editing} onAdd={a => addContractAddendum("goodsAndServices", gs.id, a)} renderLink={(label, url) => documentLink(label, `VII. Bienes y servicios|${gs.id}|adenda|${label}`, url)}/></td></tr>}
                     </tbody>
                   </table>
                 ))
@@ -1444,6 +1577,8 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                         }}
                       >
                         <option value="Consultoría">Consultoría</option>
+                        <option value="Contratación de bienes">Contratación de bienes</option>
+                        <option value="Equipos informáticos">Equipos informáticos</option>
                         <option value="Alimentación">Alimentación</option>
                         <option value="Alojamiento">Alojamiento</option>
                         <option value="Pasajes, transporte">Pasajes, transporte</option>
@@ -1585,6 +1720,12 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
               <div style={{ fontWeight: 700, color: "var(--primary)", marginBottom: "4px" }}>
                 A. Reportes anuales de ejecución (PIR)
               </div>
+              <label className="execution-subsection" style={{display:"block",marginBottom:"8px"}}>Duración del proyecto (años):{" "}
+                <select className="execution-field" disabled={!editing} value={record.monitoring.pir.durationYears || record.monitoring.pir.pirDocuments.length || 5} onChange={e=>updatePirDuration(Number(e.target.value))}>
+                  {Array.from({length:30},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"año":"años"}</option>)}
+                </select>
+                <small> {Math.max(0,(record.monitoring.pir.durationYears || record.monitoring.pir.pirDocuments.length || 5)-1)} PIR y un informe final</small>
+              </label>
               <table className="apec-cell-table" style={{ marginBottom: "10px" }}>
                 <tbody>
                   <tr>
@@ -1707,6 +1848,35 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 </tbody>
               </table>
 
+              <h4 className="execution-subsection">Checklist de reportes trimestrales por VM, DG y proyectos</h4>
+              {(["VM", "DG", "Proyecto"] as const).map(level => <div key={level}>
+                <strong>{level === "VM" ? "Viceministerios (VM)" : level === "DG" ? "Direcciones Generales (DG)" : "Proyectos"}</strong>
+                <table className="apec-cell-table"><thead><tr><th>Unidad responsable</th><th>Trimestre</th><th>Reporte / evidencia</th><th>Recepción</th></tr></thead><tbody>
+                  {(record.monitoring.quarterlyChecklist||[]).filter(item=>item.level===level).map(item=><tr key={item.id}>
+                    <td>{item.unit}</td><td className="execution-mono">{item.period}</td>
+                    <td>{documentLink(item.report,`IX. Monitoreo|checklist|${item.id}`)}</td>
+                    <td><label><input type="checkbox" checked={item.received} disabled={!editing} onChange={e=>{
+                      const received=e.target.checked;
+                      persistUpdate(prev=>({...prev,monitoring:{...prev.monitoring,quarterlyChecklist:(prev.monitoring.quarterlyChecklist||[]).map(r=>r.id===item.id?{...r,received,receivedDate:received?todayISO():undefined}:r)}}),"IX. Monitoreo",`Reporte ${item.report} (${item.unit}, ${item.period}): ${received?"recibido":"pendiente"}.`);
+                    }}/>{item.received?` Recibido ${item.receivedDate||""}`:" Pendiente"}</label></td>
+                  </tr>)}
+                  {!(record.monitoring.quarterlyChecklist||[]).some(item=>item.level===level) && <tr><td colSpan={4}>Sin reportes cargados.</td></tr>}
+                </tbody></table>
+              </div>)}
+              {editing && !showQuarterlyForm && <button type="button" className="btn btn-secondary btn-sm" onClick={()=>setShowQuarterlyForm(true)}>+ Añadir reporte al checklist</button>}
+              {editing && showQuarterlyForm && <form className="execution-form" onSubmit={e=>{
+                e.preventDefault();const data=new FormData(e.currentTarget);const v=(name:string)=>String(data.get(name)||"").trim();
+                if (!v("unit")||!v("period")||!v("report")) return;
+                persistUpdate(prev=>({...prev,monitoring:{...prev.monitoring,quarterlyChecklist:[...(prev.monitoring.quarterlyChecklist||[]),{id:crypto.randomUUID(),level:v("level") as "VM"|"DG"|"Proyecto",unit:v("unit"),period:v("period"),report:v("report"),received:false}]}}),"IX. Monitoreo",`Se incorporó al checklist el reporte de ${v("level")} ${v("unit")}, periodo ${v("period")}.`);
+                setShowQuarterlyForm(false);
+              }}>
+                <label>Organización<select name="level" className="execution-field"><option>VM</option><option>DG</option><option>Proyecto</option></select></label>
+                <label>Unidad responsable<input className="execution-field" name="unit" required/></label>
+                <label>Trimestre / año<input className="execution-field" name="period" placeholder="Ej. T3 2026" required/></label>
+                <label>Nombre del reporte<input className="execution-field" name="report" required/></label>
+                <div><button className="btn btn-primary btn-sm" type="submit">Añadir reporte</button><button className="btn btn-secondary btn-sm" type="button" onClick={()=>setShowQuarterlyForm(false)}>Cancelar</button></div>
+              </form>}
+
               <div style={{ fontWeight: 700, color: "var(--primary)", marginBottom: "4px" }}>
                 D. Revisión de Medio Término (MTR)
               </div>
@@ -1790,24 +1960,40 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                     <td style={{ width: "36%", fontWeight: 600 }}>
                       Plan de gestión de riesgos (Fecha aprobación)
                     </td>
-                    <td style={{ fontFamily: "var(--font-mono)" }}>
-                      {record.riskManagement.planApprovalDate}
-                    </td>
+                    <td style={{ fontFamily: "var(--font-mono)" }}>{editableValue(record.riskManagement.planApprovalDate,"XI. Gestión de riesgos","fecha de plan",v=>setRecord(prev=>({...prev,riskManagement:{...prev.riskManagement,planApprovalDate:v}})),"date")}</td>
                   </tr>
                   <tr>
                     <td style={{ fontWeight: 600 }}>
                       Sumilla de principales riesgos o alertas
                     </td>
-                    <td>{record.riskManagement.mainRisksSummary}</td>
+                    <td>{editableValue(record.riskManagement.mainRisksSummary,"XI. Gestión de riesgos","sumilla de riesgos",v=>setRecord(prev=>({...prev,riskManagement:{...prev.riskManagement,mainRisksSummary:v}})),"multiline")}</td>
                   </tr>
                   <tr>
                     <td style={{ fontWeight: 600 }}>
                       Sumilla de principales respuestas a los riesgos o alertas
                     </td>
-                    <td>{record.riskManagement.riskResponsesSummary}</td>
+                    <td>{editableValue(record.riskManagement.riskResponsesSummary,"XI. Gestión de riesgos","respuesta a riesgos",v=>setRecord(prev=>({...prev,riskManagement:{...prev.riskManagement,riskResponsesSummary:v}})),"multiline")}</td>
                   </tr>
                 </tbody>
               </table>
+              <h4 className="execution-subsection">Historial de riesgos y alertas</h4>
+              <table className="apec-cell-table"><thead><tr><th>Fecha</th><th>Riesgo o alerta</th><th>Respuesta y seguimiento</th><th>Estado</th></tr></thead><tbody>
+                {(record.riskManagement.alertHistory||[]).map(entry=><tr key={entry.id}><td className="execution-mono">{entry.date}</td><td>{entry.riskOrAlert}</td><td>{entry.response}</td><td>{entry.status}</td></tr>)}
+                {!(record.riskManagement.alertHistory?.length) && <tr><td colSpan={4}>No se registran alertas históricas.</td></tr>}
+              </tbody></table>
+              {editing && !showRiskHistoryForm && <button type="button" className="btn btn-secondary btn-sm" onClick={()=>setShowRiskHistoryForm(true)}>+ Registrar alerta histórica</button>}
+              {editing && showRiskHistoryForm && <form className="execution-form" onSubmit={e=>{
+                e.preventDefault();const form=new FormData(e.currentTarget);const v=(name:string)=>String(form.get(name)||"").trim();
+                if (!v("date")||!v("risk")) return;
+                persistUpdate(prev=>({...prev,riskManagement:{...prev.riskManagement,alertHistory:[...(prev.riskManagement.alertHistory||[]),{id:crypto.randomUUID(),date:v("date"),riskOrAlert:v("risk"),response:v("response"),status:v("status")}]}}),"XI. Gestión de riesgos",`Se registró alerta histórica de fecha ${v("date")}: ${v("risk")}.`);
+                setShowRiskHistoryForm(false);
+              }}>
+                <label>Fecha del evento<input className="execution-field" type="date" name="date" required/></label>
+                <label>Riesgo o alerta<textarea className="execution-field" name="risk" required/></label>
+                <label>Respuesta adoptada<textarea className="execution-field" name="response"/></label>
+                <label>Estado<select className="execution-field" name="status"><option>Pendiente</option><option>En proceso</option><option>Atendido</option></select></label>
+                <div><button type="submit" className="btn btn-primary btn-sm">Registrar alerta</button><button type="button" className="btn btn-secondary btn-sm" onClick={()=>setShowRiskHistoryForm(false)}>Cancelar</button></div>
+              </form>}
             </td>
           </tr>
 
@@ -1890,35 +2076,6 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                   ))}
                 </tbody>
               </table>
-              <div
-                style={{
-                  background: "var(--surface-alt)",
-                  padding: "8px 10px",
-                  border: "1px solid #bcdacb",
-                  fontSize: "12px",
-                }}
-              >
-                Informe fin. operativa:{" "}
-                <span style={{ fontFamily: "var(--font-mono)" }}>
-                  {documentLink(record.closure.operationalCompletionReport, "XIII. Cierre|informe")}
-                </span>{" "}
-                | Doc. aprobación:{" "}
-                <span style={{ fontFamily: "var(--font-mono)" }}>
-                  {documentLink(record.closure.operationalCompletionApprovalDoc, "XIII. Cierre|aprobacion")}
-                </span>{" "}
-                | Inicio cierre:{" "}
-                <span style={{ fontFamily: "var(--font-mono)" }}>
-                  {record.closure.closureStartApprovalDate}
-                </span>{" "}
-                | Comunicación FMAM:{" "}
-                <span style={{ fontFamily: "var(--font-mono)" }}>
-                  {record.closure.gefClosureNoticeDate}
-                </span>{" "}
-                | Cierre oficial FMAM:{" "}
-                <span style={{ fontFamily: "var(--font-mono)" }}>
-                  {record.closure.officialGefClosureDate}
-                </span>
-              </div>
             </td>
           </tr>
 

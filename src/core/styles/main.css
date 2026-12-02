@@ -32,6 +32,19 @@
 .execution-print-options input, .execution-print-selection input { accent-color: var(--primary); flex-shrink: 0; width: 16px; height: 16px; }
 .execution-print-count { font-size: 12px; color: var(--ink-secondary); }
 .execution-attachment { color: var(--primary); text-decoration: underline; }
+.execution-inline-link-editor { display: inline-block; position: relative; margin-left: 8px; vertical-align: middle; font-size: 11px; }
+.execution-inline-link-editor summary { cursor: pointer; color: var(--primary); text-decoration: underline; }
+.execution-inline-link-editor[open] { display: block; max-width: 440px; margin: 8px 0; }
+.execution-inline-link-editor form { display: flex; align-items: end; gap: 8px; background: var(--surface-alt); border: 1px solid var(--border); padding: 10px; }
+.execution-inline-link-editor form label { flex: 1; min-width: 0; }
+.execution-record-editor-list { overflow-y: auto; max-height: 56vh; border: 1px solid var(--border); padding: 12px; margin: 10px 0; }
+.execution-record-editor-list > div + div { border-top: 1px solid var(--border); padding-top: 6px; }
+.execution-record-editor-field { display: grid; grid-template-columns: minmax(130px, 35%) minmax(0, 1fr); gap: 12px; align-items: center; margin: 6px 0; font-size: 12px; }
+.execution-record-editor-field > span { overflow-wrap: anywhere; color: var(--ink-secondary); }
+.execution-record-editor-subheading { display: block; margin: 12px 0 4px; color: var(--primary); font-size: 12px; }
+.execution-record-editor-group { margin: 10px 0; padding: 10px; background: var(--surface-alt); border: 1px solid var(--border); }
+.execution-record-editor-group > strong { font-size: 12px; color: var(--primary); }
+@media (max-width: 620px) { .execution-record-editor-field { grid-template-columns: 1fr; gap: 4px; } .execution-inline-link-editor form { flex-direction: column; align-items: stretch; } }
 /* ==========================================================================
    MINAM Plataforma de Proyectos - Modern Design System (Vanilla CSS)
    Typography: Plus Jakarta Sans & JetBrains Mono

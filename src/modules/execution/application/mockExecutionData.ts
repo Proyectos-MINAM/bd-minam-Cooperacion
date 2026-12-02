@@ -1,5 +1,6 @@
 import type { Project } from "../../projects/domain/Project";
 import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
+import { createPirPeriods } from "./pirPeriods";
 
 const STORAGE_PREFIX = "minam_execution_tracking_v1_";
 
@@ -14,6 +15,9 @@ export function buildDefaultExecutionRecord(project: Project): ProjectExecutionR
       : String(project.governance?.nationalDirector || "Director General MINAM");
   const direction = project.governance?.minamDirection || "Dirección General de Diversidad Biológica (DGDB)";
   const startYear = Number((project.start || "2024").slice(0, 4)) || 2024;
+  const endYear = Number((project.end || "").slice(0, 4));
+  const durationYears = Number.isFinite(endYear) && endYear >= startYear
+    ? Math.min(30, Math.max(1, endYear - startYear + 1)) : 5;
 
   return {
     projectId: project.id,
@@ -305,7 +309,8 @@ export function buildDefaultExecutionRecord(project: Project): ProjectExecutionR
     ],
     monitoring: {
       pir: {
-        pirPeriod: `Julio ${startYear} – Junio ${startYear + 1}`,
+        durationYears,
+        pirPeriod: `Julio ${startYear - 1} – Junio ${startYear}`,
         actualExecutionStart: isDesign ? "Pendiente" : `${startYear}-06-01`,
         firstDisbursement: isDesign ? "Pendiente" : `${startYear}-06-18 (Transferencia confirmada)`,
         mtrPlannedDate: `${startYear + 2}-06-30`,
@@ -315,13 +320,11 @@ export function buildDefaultExecutionRecord(project: Project): ProjectExecutionR
         closurePlanned: `${startYear + 4}-12-30`,
         closureReport: isClosure ? "Informe final de cierre en revisión" : "Pendiente de cierre",
         terminalEvaluation: isClosure ? `${startYear + 4}-10-15 (Documento TE final)` : "Programada al finalizar ejecución operativa",
-        pirDocuments: [
-          { label: "PIR 1", date: isDesign ? "Pendiente" : `${startYear + 1}-07-20`, summary: "Calificación general: Satisfactorio (S)" },
-          { label: "PIR 2", date: isClosure ? `${startYear + 2}-07-22` : "Programado", summary: isClosure ? "Calificación general: Satisfactorio (S)" : "En preparación" },
-          { label: "PIR 3", date: "Programado", summary: "Corresponde al año fiscal siguiente" },
-          { label: "PIR 4", date: "N/A", summary: "Pendiente de periodo" },
-          { label: "PIR 5", date: "N/A", summary: "Pendiente de periodo" },
-        ],
+        pirDocuments: createPirPeriods(startYear, durationYears).map((p, index) => index === 0 && durationYears > 1
+          ? { ...p, date: isDesign ? "Pendiente" : `${startYear}-07-20`, summary: "Calificación general: Satisfactorio (S)" }
+          : index === 1 && durationYears > 2
+            ? { ...p, date: isClosure ? `${startYear + 1}-07-22` : "Programado", summary: isClosure ? "Calificación general: Satisfactorio (S)" : "En preparación" }
+            : p),
       },
       quarterlyFinancial: [
         { reportLabel: "Reporte financiero 1", periodReported: `Q3 ${startYear}`, agencySubmissionDate: isDesign ? "Pendiente" : `${startYear}-10-15`, submissionDoc: `OF-MINAM-OGCAI-312-${startYear}` },

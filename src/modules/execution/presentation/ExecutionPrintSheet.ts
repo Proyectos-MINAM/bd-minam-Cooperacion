@@ -71,6 +71,9 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
                   <strong>Verificación:</strong> ${cc.verifiedBy} (${cc.verifierRole}) · Doc.: <span class="mono">${cc.verificationDoc}</span>
                 </td>
               </tr>
+              <tr><td colspan="2"><strong>Historial individual de cambios</strong><br>
+                ${record.validation.auditTrail.filter(entry=>entry.section.includes("Control") && entry.action.includes(`Control de cambio N° ${cc.number}:`)).map(entry=>`<div><span class="mono">${entry.timestamp}</span> · ${entry.user} (${entry.role}) — ${entry.action}</div>`).join("") || "Sin movimientos específicos registrados"}
+              </td></tr>
             </tbody>
           </table>`
           )
@@ -312,6 +315,14 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
                   ${record.governance.documents.map((g) => `<tr><td>${g.document}</td><td class="mono">${g.date}</td><td>${g.comments}</td></tr>`).join("")}
                 </tbody>
               </table>
+              <h4>Historial de sesiones del Comité Directivo</h4>
+              <table class="apec-cell-table"><thead><tr><th>Fecha efectiva</th><th>Agenda</th><th>Acta</th><th>Comentarios</th></tr></thead><tbody>
+                ${(record.governance.sessions || []).map(s=>`<tr><td class="mono">${s.effectiveDate}</td><td>${s.agenda}</td><td>${s.minutes}</td><td>${s.comments}</td></tr>`).join("") || '<tr><td colspan="4">Sin sesiones anteriores registradas.</td></tr>'}
+              </tbody></table>
+              <h4>Adendas a convenios</h4>
+              <table class="apec-cell-table"><thead><tr><th>N°</th><th>Fecha</th><th>Convenio</th><th>Documento</th><th>Comentarios</th></tr></thead><tbody>
+                ${(record.governance.agreementAddendums || []).map(a=>`<tr><td>${a.number}</td><td class="mono">${a.approvalDate}</td><td>${a.agreement}</td><td>${a.documentCode}</td><td>${a.comments}</td></tr>`).join("") || '<tr><td colspan="5">Sin adendas de convenio</td></tr>'}
+              </tbody></table>
             </td>
           </tr>
           <tr>
@@ -379,6 +390,10 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
                   ${record.monitoring.quarterlyPhysicalFinancial.map((q) => `<tr><td>${q.reportLabel}</td><td class="mono">${q.periodReported}</td><td>${q.issuesAndActions}</td><td>${q.alertsRequiringAttention}</td></tr>`).join("")}
                 </tbody>
               </table>
+              <strong>Checklist de reportes por VM, DG y proyectos</strong>
+              <table class="apec-cell-table" style="margin-bottom:6px;"><thead><tr><th>Nivel</th><th>Unidad</th><th>Periodo</th><th>Reporte</th><th>Recepción</th></tr></thead><tbody>
+                ${(record.monitoring.quarterlyChecklist||[]).map(item=>`<tr><td>${item.level}</td><td>${item.unit}</td><td class="mono">${item.period}</td><td>${item.report}</td><td>${item.received ? `Recibido ${item.receivedDate||""}` : "Pendiente"}</td></tr>`).join("") || '<tr><td colspan="5">Sin registros de checklist</td></tr>'}
+              </tbody></table>
               <strong>D. Revisión de Medio Término (MTR)</strong>
               <table class="apec-cell-table" style="margin-bottom:6px;">
                 <thead><tr><th>Hito / actividad</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
@@ -412,6 +427,10 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               <div><strong>Plan de gestión de riesgos — Fecha de aprobación:</strong> <span class="mono">${record.riskManagement.planApprovalDate}</span></div>
               <div style="margin-top:4px;"><strong>Sumilla de principales riesgos o alertas:</strong> ${record.riskManagement.mainRisksSummary}</div>
               <div style="margin-top:4px;"><strong>Sumilla de principales respuestas:</strong> ${record.riskManagement.riskResponsesSummary}</div>
+              <h4>Historial de alertas y riesgos</h4>
+              <table class="apec-cell-table"><thead><tr><th>Fecha</th><th>Alerta</th><th>Respuesta</th><th>Estado</th></tr></thead><tbody>
+                ${(record.riskManagement.alertHistory||[]).map(item=>`<tr><td class="mono">${item.date}</td><td>${item.riskOrAlert}</td><td>${item.response}</td><td>${item.status}</td></tr>`).join("") || '<tr><td colspan="4">Sin historial de alertas</td></tr>'}
+              </tbody></table>
             </td>
           </tr>
           <tr>
@@ -434,12 +453,6 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
                   ${record.closure.items.map((i) => `<tr><td>${i.aspect}</td><td>${i.comments}</td></tr>`).join("")}
                 </tbody>
               </table>
-              <div>
-                Informe fin. operativa: <span class="mono">${record.closure.operationalCompletionReport}</span> |
-                Aprobación: <span class="mono">${record.closure.operationalCompletionApprovalDoc}</span> |
-                Inicio cierre: <span class="mono">${record.closure.closureStartApprovalDate}</span> |
-                Cierre FMAM: <span class="mono">${record.closure.officialGefClosureDate}</span>
-              </div>
             </td>
           </tr>
           <tr>
@@ -472,6 +485,13 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
                 </tbody>
               </table>
               <table class="apec-cell-table"><thead><tr><th>Fecha y hora</th><th>Usuario / cargo</th><th>Sección</th><th>Acción</th></tr></thead><tbody>${record.validation.auditTrail.map(a=>`<tr><td class="mono">${a.timestamp}</td><td>${a.user} — ${a.role}</td><td>${a.section}</td><td>${a.action}</td></tr>`).join("")}</tbody></table>
+              <h4>Índice de evidencia documental adjunta (PDF)</h4>
+              <table class="apec-cell-table"><thead><tr><th>Referencia</th><th>Archivo</th></tr></thead><tbody>
+                ${[
+                  ...Object.entries(record.documentAttachments || {}).map(([key, attachment]) => `<tr><td>${escapeHtml(key)}</td><td>${attachment.name}</td></tr>`),
+                  ...record.baseDocuments.filter(d=>d.attachment).map(d=>`<tr><td>${d.document}</td><td>${d.attachment?.name || ""}</td></tr>`)
+                ].join("") || '<tr><td colspan="2">Sin archivos PDF adjuntos.</td></tr>'}
+              </tbody></table>
               <p style="font-size:10px; color:#475569; margin:0;">
                 <strong>Nota:</strong> La ficha se actualiza conforme avance la ejecución conservando el historial cronológico sin eliminar registros previos. Cada registro cuenta con trazabilidad de responsable, cargo, fecha y evidencia documental.
               </p>
