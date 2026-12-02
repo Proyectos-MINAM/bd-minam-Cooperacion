@@ -1,0 +1,187 @@
+import { useEffect, useRef, useState } from "react";
+import { FileText, Plus, X } from "lucide-react";
+import type { ProjectExecutionRecord, ExecutionChangeControl } from "../domain/ExecutionRecord";
+import { createPirPeriods } from "../application/pirPeriods";
+import { pirDocumentKey, addendumDocumentKey } from "../application/executionDocumentKeys";
+
+export const sectionTitles = {
+  I:"Elementos para el seguimiento", II:"Documentos base", III:"Gobernanza y organización",
+  IV:"Instrumentos de planificación y gestión", V:"Control integrado de cambios", VI:"Contratación del personal UGP",
+  VII:"Contratación de bienes y servicios", VIII:"Taller de inicio", IX:"Monitoreo, reportes y evaluaciones",
+  X:"Comunicaciones e identidad visual", XI:"Gestión de riesgos", XII:"Gestión del conocimiento",
+  XIII:"Cierre del proyecto", Alertas:"Alertas o asuntos pendientes", XIV:"Registro y validación de la ficha",
+} as const;
+export type SectionId = keyof typeof sectionTitles;
+type Path = (string | number)[];
+type Field = { key:string; label:string; kind?:"text"|"date"|"multiline"|"select"; options?:string[]; required?:boolean };
+type Doc = { key:string; label:string; url?:string; baseIndex?:number; legacyPath?:Path };
+type Row = Record<string,unknown>;
+type Attachment = {name:string;data:string};
+type Props = { section:SectionId; record:ProjectExecutionRecord; startYear:number; actor:string; today:string; onClose:()=>void; onSave:(record:ProjectExecutionRecord,actions:string[])=>boolean };
+const f=(key:string,label:string,kind:Field["kind"]="text",required=false):Field=>({key,label,kind,required});
+const sel=(key:string,label:string,options:string[]):Field=>({key,label,kind:"select",options});
+const t=(key:string,label:string)=>f(key,label,"multiline");
+const d=(key:string,label:string)=>f(key,label,"date");
+const statuses: Record<ExecutionChangeControl["currentStatus"],ExecutionChangeControl["currentStatus"][]> = {
+  Solicitado:["En evaluación"],"En evaluación":["Aprobado","Rechazado"],Aprobado:["En implementación"],Rechazado:[],"En implementación":["Implementado"],Implementado:[],
+};
+const statusOptions=["Pendiente","En proceso","Atendido","N/A"];
+const staffFields=[f("positionTitle","Cargo","text",true),f("contractedPerson","Persona contratada"),f("contractingEntity","Entidad contratante"),f("contractNumberAndDate","Número y fecha de contrato"),d("contractStartDate","Inicio del contrato"),d("contractEndDate","Término del contrato"),
+  d("tdrDnpDate","Fecha TDR DNP"),t("tdrDnpComments","Comentarios TDR DNP"),d("tdrPfoValidationDate","Fecha validación PFO"),t("tdrPfoComments","Comentarios PFO"),d("evalCommitteeDate","Fecha comité evaluador"),t("evalCommitteeComments","Comentarios comité"),d("basesApprovedDate","Fecha aprobación de bases"),t("basesApprovedComments","Comentarios bases"),d("callPublishedDate","Fecha convocatoria"),t("callPublishedComments","Comentarios convocatoria"),d("evalReportDate","Fecha informe de evaluación"),t("evalReportComments","Comentarios evaluación"),d("resultsPublishedDate","Fecha publicación de resultados"),t("resultsPublishedComments","Comentarios resultados"),t("comments","Comentarios del contrato")];
+const goodsFields=[f("serviceName","Nombre de la contratación","text",true),sel("serviceType","Tipo",["Consultoría","Alimentación","Alojamiento","Pasajes, transporte","Producción de evento","Contratación de bienes","Equipos informáticos","Materiales comunicacionales (Merchandising)"]),f("contractingEntity","Entidad contratante"),f("contractDoc","Contrato / orden de servicio"),f("contractedSupplier","Proveedor"),d("contractStartDate","Inicio"),d("contractEndDate","Término"),f("serviceLocation","Lugar"),sel("modality","Modalidad",["Presencial","Virtual","Híbrido"]),d("tdrDnpDate","Fecha TDR DNP"),sel("tdrViceministry","Viceministerio",["VMDERN","VMGA","N/A"]),d("tdrViceministryDate","Fecha validación VM"),d("tdrOgcaiDate","Fecha registro OGCAI"),f("supervisionUnit","Unidad de supervisión"),f("supervisorName","Supervisor"),f("supervisorRole","Cargo del supervisor"),d("evalCommitteeDate","Fecha comité evaluador"),d("basesApprovedDate","Fecha aprobación bases"),d("callPublishedDate","Fecha convocatoria"),d("evalReportDate","Fecha informe"),d("resultsPublishedDate","Fecha resultados"),sel("receiptType","Comprobante",["Recibo por honorarios","Factura","N/A"]),f("sunatValidation","Validación SUNAT"),f("custodyUnit","Unidad de custodia"),t("comments","Comentarios")];
+const addendumFields=[sel("type","Tipo",["Plazo","Monto","Obligaciones/Alcance","Mixta"]),d("approvalDate","Fecha de aprobación"),f("documentCode","Código de adenda","text",true),t("description","Descripción"),d("newEndDate","Nueva fecha de término"),f("additionalAmount","Monto adicional")];
+const deliverableFields=[f("description","Entregable","text",true),d("deadline","Plazo"),f("approvedBy","Aprobado por"),d("approvalDate","Fecha de aprobación"),f("approvalDoc","Documento de aprobación"),f("digitalSignatureVerification","Verificación de firma"),f("paymentRequestedBy","Solicitante del pago"),d("paymentRequestDate","Fecha solicitud de pago"),f("paymentRequestDoc","Documento de pago"),f("amount","Monto"),f("paymentSignatureVerification","Verificación firma de pago"),sel("paymentStatus","Situación",["Pagado","Pendiente","N/A"])];
+const indicatorFields=[f("componentOrIndicator","Componente o indicador","multiline",true),t("targets","Indicadores y metas"),t("results","Resultados alcanzados")];
+const baseFields=[f("document","Documento","text",true),d("date","Fecha"),t("comments","Comentarios")];
+const milestoneFields=[f("milestone","Hito / actividad","text",true),f("dateOrStatus","Fecha o estado"),t("comments","Comentarios")];
+const get=(root:unknown,path:Path):unknown=>path.reduce<unknown>((obj,key)=>obj==null?undefined:(obj as Record<string|number,unknown>)[key],root);
+const asRow=(root:unknown,path:Path)=>get(root,path) as Row|undefined;
+const asRows=(root:unknown,path:Path)=>(get(root,path) as Row[]|undefined)||[];
+const put=(root:unknown,path:Path,value:unknown)=>{const parent=get(root,path.slice(0,-1)) as Record<string|number,unknown>;parent[path[path.length-1]]=value;};
+const txt=(v:unknown)=>String(v??"");
+const blank=(fields:Field[],defaults:Row={}):Row=>({...Object.fromEntries(fields.map(x=>[x.key,x.options?.[0]??""])),...defaults});
+const nextNumber=(rows:Row[],key="number")=>Math.max(0,...rows.map(row=>Number(row[key])||0))+1;
+const uuid=()=>crypto.randomUUID();
+const fileData=(file:File)=>new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});
+
+export function ExecutionSectionEditor({section,record,startYear,actor,today,onClose,onSave}:Props) {
+  const [draft,setDraft]=useState(()=>structuredClone(record));
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [previewKey,setPreviewKey]=useState<string|null>(null);
+  const [confirmClose,setConfirmClose]=useState(false);
+  const [changes,setChanges]=useState<Record<string,{path?:Path;label:string}>>({});
+  const dialog=useRef<HTMLDivElement>(null);
+  const changed=JSON.stringify(draft)!==JSON.stringify(record);
+  useEffect(()=>{const last=document.activeElement as HTMLElement|null;const previousOverflow=document.body.style.overflow;document.body.style.overflow="hidden";dialog.current?.focus();return()=>{document.body.style.overflow=previousOverflow;last?.focus();};},[]);
+  const update=(path:Path,value:unknown,label?:string)=>{setDraft(prev=>{const next=structuredClone(prev);put(next,path,value);return next;});if(label)setChanges(prev=>({...prev,[JSON.stringify(path)]:{path,label}}));setError("");};
+  const add=(path:Path,row:Row,label="Nuevo registro")=>update(path,[...asRows(draft,path),row],label);
+  const close=()=>{if(busy)return;changed?setConfirmClose(true):onClose();};
+  const fields=(path:Path,items:Field[],recordName:string=sectionTitles[section])=>{
+    const row=asRow(draft,path)||{};
+    return <div className="execution-section-fields">{items.map(item=>{
+      const value=txt(row[item.key]);
+      const onChange=(value:string)=>update([...path,item.key],value,recordName+" · "+item.label);
+      return <label key={item.key} className={item.kind==="multiline"?"execution-section-wide":""}><span>{item.label}{item.required?" *":""}</span>
+        {item.kind==="select"?<select value={value} onChange={e=>onChange(e.target.value)} className="execution-field">{Array.from(new Set([value,...(item.options||[])])).map(v=><option key={v} value={v}>{v||"Seleccione"}</option>)}</select>:item.kind==="multiline"?<textarea className="execution-field" rows={3} value={value} required={item.required} onChange={e=>onChange(e.target.value)}/>:<input className="execution-field" value={value} required={item.required} type={item.kind==="date"&&(!value||/^\d{4}-\d{2}-\d{2}$/.test(value))?"date":"text"} onChange={e=>onChange(e.target.value)}/>}
+      </label>;
+    })}</div>;
+  };
+  const doc=(item:Doc)=>{
+    const base=item.baseIndex===undefined?undefined:draft.baseDocuments[item.baseIndex];
+    const attachment=base?.attachment||draft.documentAttachments?.[item.key];
+    const fallback=base?.documentUrl??item.url??"";
+    const url=draft.documentLinks?.[item.key]??(/^https?:\/\//i.test(fallback)?fallback:"");
+    const changeDoc=(next:{attachment?:Attachment;url?:string})=>{
+      setDraft(prev=>{const copy=structuredClone(prev);if(next.attachment){
+        if(item.baseIndex!==undefined){
+          copy.baseDocuments[item.baseIndex].attachment=next.attachment;
+          if(copy.documentAttachments)delete copy.documentAttachments[item.key];
+        }else copy.documentAttachments={...copy.documentAttachments,[item.key]:next.attachment};
+      }
+      if(next.url!==undefined){copy.documentLinks={...copy.documentLinks,[item.key]:next.url};
+        if(item.baseIndex!==undefined)copy.baseDocuments[item.baseIndex].documentUrl=next.url;
+        if(item.legacyPath)put(copy,item.legacyPath,next.url);
+      }return copy;});
+      setChanges(prev=>({...prev,["doc:"+item.key]:{label:"Documento: "+item.label}}));setError("");
+    };
+    return <div className="execution-section-document" key={item.key}>
+      <div className="execution-section-document-title"><FileText size={16}/><strong>{item.label}</strong></div>
+      {attachment?<><div className="execution-section-file-actions"><span>{attachment.name}</span><button type="button" className="execution-link-button" onClick={()=>setPreviewKey(previewKey===item.key?null:item.key)}>{previewKey===item.key?"Ocultar PDF":"Ver PDF"}</button><a href={attachment.data} download={attachment.name}>Descargar</a></div>{previewKey===item.key&&<iframe className="execution-section-pdf" title={attachment.name} src={attachment.data}/>}</>:url&&/^https?:\/\//i.test(url)?<a href={url} target="_blank" rel="noopener noreferrer">Abrir documento vinculado</a>:<small>Sin archivo adjunto</small>}
+      <div className="execution-section-fields"><label><span>{attachment?"Reemplazar PDF":"Adjuntar PDF"}</span><input className="execution-field" type="file" accept="application/pdf" aria-label={`Adjuntar PDF: ${item.label}`} disabled={busy} onChange={async e=>{
+        const file=e.target.files?.[0];e.target.value="";if(!file)return;
+        if(file.type!=="application/pdf"||file.size>1024*1024){setError("Seleccione un archivo PDF de hasta 1 MB.");return;}
+        setBusy(true);try{changeDoc({attachment:{name:file.name,data:await fileData(file)}});}catch{setError("No se pudo leer el archivo PDF.");}finally{setBusy(false);}
+      }}/><small>Hasta 1 MB</small></label><label><span>Enlace al documento</span><input type="url" className="execution-field" value={url} placeholder="https://" onChange={e=>changeDoc({url:e.target.value})}/></label></div>
+    </div>;
+  };
+  const card=(title:string,body:React.ReactNode,key:string,compact=false)=><section className="execution-section-card" key={key}>{compact?<details className="execution-section-details"><summary>{title}</summary><div className="execution-section-details-body">{body}</div></details>:<><h4>{title}</h4>{body}</>}</section>;
+  const list=(title:string,path:Path,items:Field[],name:(row:Row,index:number)=>string,documents?:(row:Row,index:number)=>Doc[],newRow?:(rows:Row[])=>Row,extra?:(row:Row,index:number)=>React.ReactNode,compact=false)=>{
+    const rows=asRows(draft,path);
+    return <div className="execution-section-list"><h3>{title}</h3>{rows.length===0&&<p className="execution-section-empty">No hay registros.</p>}
+      {rows.map((row,i)=>card(name(row,i),<>{fields([...path,i],items,name(row,i))}{documents?.(row,i).map(doc)}{extra?.(row,i)}{i>=asRows(record,path).length&&i===rows.length-1&&<button type="button" disabled={busy} className="btn btn-secondary btn-sm execution-section-remove" onClick={()=>{
+        const keys=new Set((documents?.(row,i)||[]).map(x=>x.key));
+        const prefix=path[0]==="ugpStaff"&&path.length===1?"VI. Personal UGP|"+row.id+"|":path[0]==="goodsAndServices"&&path.length===1?"VII. Bienes y servicios|"+row.id+"|":null;
+        setDraft(prev=>{const next=structuredClone(prev);put(next,path,rows.slice(0,-1));for(const key of Object.keys({...next.documentLinks,...next.documentAttachments})){if(!keys.has(key)&&!(prefix&&key.startsWith(prefix)))continue;if(next.documentLinks){if(record.documentLinks?.[key]!==undefined)next.documentLinks[key]=record.documentLinks[key];else delete next.documentLinks[key];}if(next.documentAttachments){if(record.documentAttachments?.[key])next.documentAttachments[key]=record.documentAttachments[key];else delete next.documentAttachments[key];}}return next;});
+      }}>Quitar nuevo registro</button>}</>,path.join(".")+":"+i,compact&&i<asRows(record,path).length))}
+      {newRow&&<button type="button" className="btn btn-secondary btn-sm execution-section-add" onClick={()=>add(path,newRow(rows),title)}><Plus size={14}/>{path.at(-1)==="coreIndicators"?"Añadir indicador":path.at(-1)==="sessions"?"Añadir sesión":path.at(-1)==="addendums"||path.at(-1)==="agreementAddendums"?"Añadir adenda":path.at(-1)==="deliverables"?"Añadir entregable":path.at(-1)==="baseDocuments"||path.at(-1)==="documents"?"Añadir documento":"Añadir registro"}</button>}
+    </div>;
+  };
+  const docAt=(key:string,label:string):Doc=>({key,label});
+  const addenda=(path:Path,prefix:string)=>list("Adendas contractuales",path,addendumFields,(r,i)=>`Adenda N.° ${r.number??i+1}`,(r,i)=>[{key:addendumDocumentKey(prefix,txt(r.id)),label:"Documento de adenda",url:txt(r.documentUrl),legacyPath:[...path,i,"documentUrl"]}],rows=>blank(addendumFields,{id:uuid(),number:nextNumber(rows),approvalDate:today}));
+  const milestoneList=(title:string,path:Path,prefix:string)=>list(title,path,milestoneFields,(r,i)=>txt(r.milestone)||`Hito ${i+1}`,(_,i)=>[docAt(prefix+"|"+i,"Documento de respaldo")],()=>blank(milestoneFields));
+  const content=()=>{
+    switch(section){
+      case "I":return list("Indicadores y metas",["coreIndicators"],indicatorFields,(r,i)=>`Indicador ${r.code||i+1}`,r=>[docAt("I. Indicadores|"+r.code+"|evidencia",`Evidencia ${r.code}`)],rows=>blank(indicatorFields,{code:String(nextNumber(rows,"code"))}));
+      case "II":return list("Documentos registrados",["baseDocuments"],baseFields,(r,i)=>txt(r.document)||`Documento ${i+1}`,(r,i)=>[{key:`II. Documentos base|${i}`,label:"Archivo del documento",url:txt(r.documentUrl),baseIndex:i}],()=>blank(baseFields));
+      case "III":return <>
+        {card("Comité Directivo",<>{fields(["governance"],[t("steeringCommitteeMembers","Miembros del Comité Directivo"),f("committeeChair","Presidencia"),d("lastSessionDate","Fecha de última sesión"),sel("pfoParticipation","Participación PFO",["Voz y voto","Solo voz","N/A"])])}{doc(docAt("III. Gobernanza|designacion","Comunicaciones de designación institucional"))}</>,"committee")}
+        {list("Documentos de gobernanza",["governance","documents"],baseFields,(r,i)=>txt(r.document)||`Documento ${i+1}`,(_,i)=>[docAt("III. Gobernanza|"+i,"Documento de respaldo")],()=>blank(baseFields))}
+        {list("Historial de sesiones",["governance","sessions"],[d("effectiveDate","Fecha efectiva"),f("agenda","Agenda / código","text",true),f("minutes","Acta / código","text",true),t("comments","Comentarios")],(r,i)=>`Sesión ${i+1} · ${r.effectiveDate||"Sin fecha"}`,r=>[docAt(`III. Gobernanza|sesion|${r.id}|agenda`,"Agenda"),docAt(`III. Gobernanza|sesion|${r.id}|acta`,"Acta")],()=>({id:uuid(),effectiveDate:today,agenda:"",minutes:"",comments:""}))}
+        {list("Adendas a convenios",["governance","agreementAddendums"],[d("approvalDate","Fecha de aprobación"),f("agreement","Convenio","text",true),f("documentCode","Código de adenda","text",true),t("comments","Comentarios")],(r,i)=>`Adenda N.° ${r.number??i+1}`,r=>[docAt(`III. Gobernanza|adenda-convenio|${r.id}`,"Documento de adenda")],rows=>({id:uuid(),number:nextNumber(rows),approvalDate:today,agreement:"",documentCode:"",comments:""}))}
+      </>;
+      case "IV":return list("Instrumentos de gestión",["planningInstruments"],[f("instrument","Instrumento","text",true),d("approvalDate","Fecha de aprobación"),t("comments","Comentarios")],(r,i)=>txt(r.instrument)||`Instrumento ${i+1}`,(_,i)=>[docAt("IV. Planificación|"+i,"Documento de respaldo")],()=>({instrument:"",approvalDate:"",comments:""}));
+      case "V":return <div className="execution-section-list"><h3>Solicitudes de cambio</h3>{draft.changeControls.map((row,i)=>{
+        const original=record.changeControls.find(x=>x.id===row.id);
+        const initial=original?.currentStatus??"Solicitado";
+        const closed=initial==="Implementado"||initial==="Rechazado";
+        const prefix=`V. Control integrado de cambios|${row.id}`;
+        return card(`Control de cambio N.° ${row.number} · ${row.currentStatus}`,<>{closed?<p>Solicitud cerrada. Los datos históricos se conservan.</p>:fields(["changeControls",i],[f("descriptionAndJustification","Descripción y justificación","multiline",true),t("impact","Impacto"),f("requesterName","Solicitante"),f("requesterRole","Cargo del solicitante"),d("requestDate","Fecha de solicitud"),f("requestDoc","Documento de solicitud"),f("approverName","Aprobado por"),f("approverRole","Cargo de quien aprueba"),d("approvalDate","Fecha de aprobación"),f("approvalDoc","Documento de aprobación"),f("verifiedBy","Verificado por"),f("verifierRole","Cargo de verificación"),f("verificationDoc","Documento de verificación"),sel("currentStatus","Estado",[initial,...statuses[initial]])])}{doc(docAt(prefix+"|solicitud","Solicitud"))}{doc(docAt(prefix+"|aprobacion","Aprobación"))}{doc(docAt(prefix+"|verificacion","Verificación"))}</>,row.id);
+      })}<button type="button" className="btn btn-secondary btn-sm execution-section-add" onClick={()=>add(["changeControls"],{id:uuid(),number:nextNumber(asRows(draft,["changeControls"])),descriptionAndJustification:"",impact:"",requesterName:actor,requesterRole:"",requestDate:today,requestDoc:"",approverName:"Pendiente",approverRole:"",approvalDate:"Pendiente",approvalDoc:"Pendiente",currentStatus:"Solicitado",statusDate:today,verifiedBy:"Pendiente",verifierRole:"",verificationDoc:"Pendiente"})}><Plus size={14}/>Nueva solicitud</button></div>;
+      case "VI":return list("Contratos de personal",["ugpStaff"],staffFields,(r,i)=>txt(r.positionTitle)||`Contrato ${i+1}`,r=>[["tdr","TDR DNP"],["tdr-pfo","TDR PFO"],["comite","Comité evaluador"],["bases","Bases aprobadas"],["convocatoria","Convocatoria"],["informe","Informe de evaluación"],["resultados","Resultados"],["contrato","Contrato"]].map(([k,l])=>docAt(`VI. Personal UGP|${r.id}|${k}`,l)),()=>blank(staffFields,{id:uuid(),addendums:[]}),(r,i)=>addenda(["ugpStaff",i,"addendums"],`VI. Personal UGP|${r.id}`),true);
+      case "VII":return list("Contrataciones",["goodsAndServices"],goodsFields,(r,i)=>txt(r.serviceName)||`Proceso ${i+1}`,r=>[docAt(`VII. Bienes y servicios|${r.id}|tdr`,"TDR / especificación"),docAt(`VII. Bienes y servicios|${r.id}|contrato`,"Contrato")],()=>blank(goodsFields,{id:uuid(),deliverables:[],addendums:[]}),(r,i)=><>{list("Entregables",["goodsAndServices",i,"deliverables"],deliverableFields,(del,j)=>`Entregable ${del.number??j+1}`,del=>[["entregable","Entregable"],["aprobacion","Aprobación"],["pago","Conformidad de pago"]].map(([k,l])=>docAt(`VII. Bienes y servicios|${r.id}|${del.number}|${k}`,l)),rows=>blank(deliverableFields,{number:nextNumber(rows),paymentStatus:"Pendiente"}))}{addenda(["goodsAndServices",i,"addendums"],`VII. Bienes y servicios|${r.id}`)}</>,true);
+      case "VIII":return list("Documentos y aspectos del taller",["inceptionWorkshop"],[f("aspect","Documento o aspecto","text",true),d("date","Fecha"),t("comment","Comentario")],(r,i)=>txt(r.aspect)||`Registro ${i+1}`,(_,i)=>[docAt("VIII. Taller de inicio|"+i,"Documento")],()=>({aspect:"",date:"",comment:""}));
+      case "IX":return <>
+        {card("A. Reportes anuales de ejecución (PIR)",<><label className="execution-section-duration">Duración del proyecto (años)<select className="execution-field" value={draft.monitoring.pir.durationYears||draft.monitoring.pir.pirDocuments.length||5} onChange={e=>{
+          const duration=Number(e.target.value);
+          setDraft(prev=>{const copy=structuredClone(prev);const pir=copy.monitoring.pir;const all=[...pir.pirDocuments,...(pir.archivedPirDocuments||[])];const next=createPirPeriods(startYear,duration).map(p=>{const old=all.find(a=>a.label===p.label);return old?{...p,date:old.date,summary:old.summary}:p;});
+            pir.archivedPirDocuments=all.filter((p,i)=>!next.some(n=>n.label===p.label)&&all.findIndex(x=>x.label===p.label)===i);pir.durationYears=duration;pir.pirPeriod=next[0]?.label||"";pir.pirDocuments=next;return copy;});
+        }}>{Array.from({length:30},(_,i)=>i+1).map(n=><option key={n}>{n}</option>)}</select><small>{Math.max(0,(draft.monitoring.pir.durationYears||draft.monitoring.pir.pirDocuments.length||5)-1)} PIR y un informe final</small></label>
+        {fields(["monitoring","pir"],[d("actualExecutionStart","Inicio real de ejecución"),f("firstDisbursement","Primer desembolso"),d("mtrPlannedDate","MTR prevista"),f("mtrActualDateAndReport","MTR efectiva / informe"),d("operationalCompletionPlanned","Finalización operativa prevista"),d("operationalCompletionActual","Finalización operativa real"),d("closurePlanned","Cierre previsto"),f("closureReport","Informe de cierre"),f("terminalEvaluation","Evaluación final")])}{doc(docAt("IX. Monitoreo|mtr-informe","Informe MTR"))}{doc(docAt("IX. Monitoreo|evaluacion-final","Evaluación final"))}</>,"pir")}
+        {list("Periodos PIR",["monitoring","pir","pirDocuments"],[d("date","Fecha"),t("summary","Observaciones / calificación")],r=>txt(r.label),r=>[docAt(pirDocumentKey(txt(r.label)),"Reporte PIR")])}
+        {list("B. Reportes financieros trimestrales",["monitoring","quarterlyFinancial"],[f("reportLabel","Reporte","text",true),f("periodReported","Periodo"),d("agencySubmissionDate","Fecha de remisión GEF"),f("submissionDoc","Documento de remisión")],(r,i)=>txt(r.reportLabel)||`Reporte ${i+1}`,(_,i)=>[docAt("IX. Monitoreo|financiero|"+i,"Reporte financiero"),docAt("IX. Monitoreo|remision|"+i,"Documento de remisión")],()=>({reportLabel:"",periodReported:"",agencySubmissionDate:"",submissionDoc:""}))}
+        {list("C. Reportes físicos y financieros",["monitoring","quarterlyPhysicalFinancial"],[f("reportLabel","Reporte","text",true),f("periodReported","Periodo"),sel("source","Origen",["UO","OGCAI"]),t("issuesAndActions","Asuntos y acciones"),t("alertsRequiringAttention","Alertas")],(r,i)=>txt(r.reportLabel)||`Reporte ${i+1}`,(_,i)=>[docAt("IX. Monitoreo|fisico|"+i,"Reporte")],()=>({reportLabel:"",periodReported:"",source:"UO",issuesAndActions:"",alertsRequiringAttention:""}))}
+        {list("Checklist trimestral",["monitoring","quarterlyChecklist"],[sel("level","Organización",["VM","DG","Proyecto"]),f("unit","Unidad responsable","text",true),f("period","Trimestre / año","text",true),f("report","Reporte","text",true)],(r,i)=>txt(r.report)||`Reporte ${i+1}`,r=>[docAt("IX. Monitoreo|checklist|"+r.id,"Evidencia")],()=>({id:uuid(),level:"VM",unit:"",period:"",report:"",received:false}),(r,i)=><label className="execution-section-check"><input type="checkbox" checked={Boolean(r.received)} onChange={e=>{const next=structuredClone(draft);const item=next.monitoring.quarterlyChecklist![i];item.received=e.target.checked;item.receivedDate=e.target.checked?today:undefined;setDraft(next);}}/>Reporte recibido {r.receivedDate?txt(r.receivedDate):""}</label>)}
+        {milestoneList("D. Revisión de Medio Término",["monitoring","mtr"],"IX. Monitoreo|mtr")}
+        {milestoneList("E. Evaluación final",["monitoring","terminalEvaluation"],"IX. Monitoreo|te")}
+      </>;
+      case "X":return list("Documentos de comunicaciones",["communications"],[f("document","Documento","text",true),t("comments","Comentarios")],(r,i)=>txt(r.document)||`Documento ${i+1}`,(_,i)=>[docAt("X. Comunicaciones|"+i,"Documento")],()=>({document:"",comments:""}));
+      case "XI":return <>{card("Plan de gestión de riesgos",fields(["riskManagement"],[d("planApprovalDate","Fecha de aprobación"),t("mainRisksSummary","Principales riesgos"),t("riskResponsesSummary","Respuestas a riesgos")]),"risk")}{list("Historial de riesgos y alertas",["riskManagement","alertHistory"],[d("date","Fecha"),f("riskOrAlert","Riesgo o alerta","multiline",true),t("response","Respuesta y seguimiento"),sel("status","Estado",statusOptions)],(r,i)=>`Registro ${i+1} · ${r.date||"Sin fecha"}`,undefined,()=>({id:uuid(),date:today,riskOrAlert:"",response:"",status:"Pendiente"}))}</>;
+      case "XII":return card("Gestión del conocimiento",<>{fields(["knowledgeManagement"],[d("planApprovalDate","Fecha de aprobación"),t("lessonsLearnedSummary","Lecciones aprendidas"),f("systematizationDoc","Documento de sistematización"),t("exitStrategy","Estrategia de salida"),t("minamSustainabilityCommitments","Compromisos MINAM"),f("siniaLink","Enlace SINIA")])}{doc(docAt("XII. Gestión del conocimiento|sistematizacion","Sistematización"))}{doc(docAt("XII. Gestión del conocimiento|salida","Estrategia de salida"))}</>,"knowledge");
+      case "XIII":return <>{list("Documentos de cierre",["closure","items"],[f("aspect","Documento o aspecto","text",true),t("comments","Comentarios")],(r,i)=>txt(r.aspect)||`Documento ${i+1}`,(_,i)=>[docAt("XIII. Cierre|"+i,"Documento de respaldo")],()=>({aspect:"",comments:""}))}{card("Fechas y documentos de cierre",fields(["closure"],[f("operationalCompletionReport","Informe de finalización operativa"),f("operationalCompletionApprovalDoc","Documento de aprobación"),d("closureStartApprovalDate","Fecha de aprobación de inicio de cierre"),d("gefClosureNoticeDate","Fecha de aviso de cierre GEF"),d("officialGefClosureDate","Fecha de cierre oficial GEF")]),"closure")}</>;
+      case "Alertas":return list("Alertas y asuntos pendientes",["alerts"],[f("alertDescription","Alerta","multiline",true),t("requiredAction","Acción requerida"),f("responsible","Responsable"),d("deadline","Plazo"),sel("status","Estado",statusOptions)],r=>`Alerta N.° ${r.number}`,undefined,rows=>({id:uuid(),number:nextNumber(rows),alertDescription:"",requiredAction:"",responsible:"",deadline:"",status:"Pendiente"}));
+      case "XIV":return card("Registro y validación",<>{fields(["validation"],[f("preparedBy","Elaborado por"),f("preparedRole","Cargo de elaboración"),d("preparedDate","Fecha de elaboración"),f("reviewedBy","Revisado por"),f("reviewedRole","Cargo de revisión"),d("reviewedDate","Fecha de revisión")])}<p>Visto bueno: {draft.validation.approvalSignature}</p><button className="btn btn-secondary btn-sm" type="button" onClick={()=>{setDraft(prev=>({...prev,validation:{...prev.validation,reviewedDate:today,reviewedBy:actor,approvalSignature:`V°B° institucional: ${actor} (${today})`}}));}}>Registrar visto bueno</button><p className="execution-section-empty">La bitácora de trazabilidad se genera automáticamente y no es editable.</p></>,"validation");
+    }
+  };
+  const submit=(e:React.FormEvent)=>{
+    e.preventDefault();if(busy)return;setError("");
+    const next=structuredClone(draft);const actions:string[]=[];
+    for(const [key,url] of Object.entries(next.documentLinks||{})){if(url&&url!==(record.documentLinks||{})[key]&&!/^https?:\/\//i.test(url)){setError("Los enlaces deben comenzar con http:// o https://.");return;}}
+    if(section==="II")for(let i=record.baseDocuments.length;i<next.baseDocuments.length;i++){const item=next.baseDocuments[i];if(!/^\d{4}-\d{2}-\d{2}$/.test(item.date)||(!item.attachment&&!item.documentUrl&&!next.documentAttachments?.["II. Documentos base|"+i])){setError("Cada documento nuevo requiere fecha y un PDF o enlace.");return;}}
+    if(section==="V"){
+      for(const cc of next.changeControls){
+        const old=record.changeControls.find(x=>x.id===cc.id);
+        const initial=old?.currentStatus??"Solicitado";
+        if(!cc.descriptionAndJustification.trim()){setError("Complete la descripción de cada solicitud.");return;}
+        if(cc.currentStatus!==initial){
+          if(!old||!statuses[initial].includes(cc.currentStatus)){setError("El cambio de estado no está permitido.");return;}
+          if(cc.currentStatus==="Implementado"&&[cc.verifiedBy,cc.verifierRole,cc.verificationDoc].some(v=>!v.trim()||/^(pendiente|n\/a|—)$/i.test(v.trim()))){setError("Complete los tres datos de verificación antes de marcar como Implementado.");return;}
+          cc.statusDate=today;actions.push(`Control de cambio N° ${cc.number}: ${initial} → ${cc.currentStatus}.`);
+        }else if(!old||JSON.stringify(old)!==JSON.stringify(cc))actions.push(`Control de cambio N° ${cc.number}: ${old?"se actualizaron los datos":"se registró la solicitud"}.`);
+      }
+    }
+    if(section==="III"){const dates=(next.governance.sessions||[]).map(s=>s.effectiveDate).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));if(dates.length)next.governance.lastSessionDate=[next.governance.lastSessionDate,...dates].filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort().at(-1)||next.governance.lastSessionDate;}
+    actions.push(`Se actualizó la sección ${section}. ${sectionTitles[section]}.`);
+    for(const {path,label} of Object.values(changes))if(!path||JSON.stringify(get(record,path))!==JSON.stringify(get(next,path)))actions.push(`Se actualizó: ${label}.`);
+    if(onSave(next,actions))onClose();else setError("No se pudo guardar. Compruebe el espacio disponible y vuelva a intentar.");
+  };
+  return <div className="modal-overlay execution-section-overlay"><div ref={dialog} tabIndex={-1} className="modal-content execution-section-dialog" role="dialog" aria-modal="true" aria-labelledby="execution-section-title" onKeyDown={e=>{
+    if(e.key==="Escape"){e.stopPropagation();close();}
+    if(e.key==="Tab"){const nodes=Array.from(dialog.current?.querySelectorAll<HTMLElement>("button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],summary")||[]).filter(n=>n.getClientRects().length);const first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}
+  }}><header className="execution-section-header"><div><small>Seguimiento de ejecución · Nivel 2</small><h3 id="execution-section-title">{section==="Alertas"?"":section+". "}{sectionTitles[section]}</h3></div><button type="button" className="preview-close-btn" aria-label="Cerrar edición" onClick={close}><X size={20}/></button></header>
+    <form className="execution-section-form" onSubmit={submit} onInvalid={e=>{let parent=(e.target as HTMLElement).parentElement;while(parent){if(parent.tagName==="DETAILS")(parent as HTMLDetailsElement).open=true;parent=parent.parentElement;}}}>
+      <div className="execution-section-body">{content()}</div>
+      <footer className="execution-section-footer">{error&&<p role="alert" className="execution-section-error">{error}</p>}{confirmClose?<div className="execution-section-confirm"><strong>¿Descartar los cambios de esta sección?</strong><button type="button" className="btn btn-secondary" onClick={()=>setConfirmClose(false)}>Continuar editando</button><button type="button" className="btn btn-primary" onClick={onClose}>Descartar</button></div>:<div className="execution-section-footer-row"><small>{busy?"Procesando PDF…":changed?"Cambios pendientes de guardar":"Sin cambios pendientes"}</small><button type="button" className="btn btn-secondary" onClick={close}>Cancelar</button><button type="submit" className="btn btn-primary" disabled={!changed||busy}>Guardar sección</button></div>}</footer>
+    </form>
+  </div></div>;
+}

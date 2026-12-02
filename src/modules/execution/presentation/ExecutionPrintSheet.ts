@@ -1,6 +1,7 @@
 import type { Project } from "../../projects/domain/Project";
 import { formatGefCycleWithPeriod } from "../../projects/domain/GefPhases";
 import type { ProjectExecutionRecord, ContractAddendum } from "../domain/ExecutionRecord";
+import { addendumDocumentKey } from "../application/executionDocumentKeys";
 
 export const executionReportSections = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "Alertas", "XIV"] as const;
 export type ExecutionReportSection = typeof executionReportSections[number];
@@ -12,7 +13,7 @@ function escapeValues<T>(value: T): T {
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k,v]) => [k, escapeValues(v)])) as T;
   return value;
 }
-const addendumRows = (items: ContractAddendum[] | undefined, links: Record<string,string> | undefined, prefix: string) => (items || []).map(a => `<tr><td colspan="3"><strong>Adenda N° ${a.number} — ${a.type}</strong> · ${a.approvalDate}<br>Documento: ${a.documentCode}<br>${a.description}${a.newEndDate ? `<br>Nueva fecha de término: ${a.newEndDate}` : ""}${a.additionalAmount ? `<br>Monto adicional: ${a.additionalAmount}` : ""}${links?.[`${prefix}|adenda|${a.documentCode}`] || a.documentUrl ? `<br>Enlace: ${links?.[`${prefix}|adenda|${a.documentCode}`] || a.documentUrl}` : ""}</td></tr>`).join("");
+const addendumRows = (items: ContractAddendum[] | undefined, links: Record<string,string> | undefined, prefix: string) => (items || []).map(a => `<tr><td colspan="3"><strong>Adenda N° ${a.number} — ${a.type}</strong> · ${a.approvalDate}<br>Documento: ${a.documentCode}<br>${a.description}${a.newEndDate ? `<br>Nueva fecha de término: ${a.newEndDate}` : ""}${a.additionalAmount ? `<br>Monto adicional: ${a.additionalAmount}` : ""}${links?.[addendumDocumentKey(prefix,a.id)] || a.documentUrl ? `<br>Enlace: ${links?.[addendumDocumentKey(prefix,a.id)] || a.documentUrl}` : ""}</td></tr>`).join("");
 
 export function printExecutionTrackingSheet(project: Project, record: ProjectExecutionRecord, sections: readonly ExecutionReportSection[] = executionReportSections): boolean {
   if (!sections.length) return false;

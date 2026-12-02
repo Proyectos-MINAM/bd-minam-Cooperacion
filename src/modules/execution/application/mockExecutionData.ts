@@ -1,6 +1,7 @@
 import type { Project } from "../../projects/domain/Project";
 import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
 import { createPirPeriods } from "./pirPeriods";
+import { migrateExecutionDocumentKeys } from "./executionDocumentKeys";
 
 const STORAGE_PREFIX = "minam_execution_tracking_v1_";
 
@@ -467,7 +468,7 @@ export function loadExecutionRecord(project: Project): ProjectExecutionRecord {
   try {
     const raw = localStorage.getItem(`${STORAGE_PREFIX}${project.id}`);
     if (raw) {
-      return JSON.parse(raw) as ProjectExecutionRecord;
+      return migrateExecutionDocumentKeys(JSON.parse(raw) as ProjectExecutionRecord);
     }
   } catch {
     // Fallback to default seed

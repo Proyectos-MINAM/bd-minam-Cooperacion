@@ -54,30 +54,51 @@ try {
   await sleep(250);
   assert.equal(await clickText("SEGUIMIENTO DE EJECUCIÓN"), true);
   await waitFor(async () => evaluate("document.body.innerText.includes('REGISTRO Y SEGUIMIENTO DE LA EJECUCIÓN')"));
-  assert.equal(await clickText("Habilitar edición"), true);
-  await sleep(200);
-  assert.equal(await evaluate("!document.body.innerText.includes('Editar todos los campos')"), true);
-  assert.equal(await evaluate("document.querySelector('.execution-context-action').click(); true"), true);
-  await sleep(250);
-  assert.equal(await evaluate("document.querySelectorAll('.execution-context-fields textarea').length === 3"), true);
+  const openSection = async id => {
+    assert.equal(await evaluate(`(()=>{const b=Array.from(document.querySelectorAll('.execution-section-pencil')).find(b=>b.getAttribute('aria-label').startsWith('Editar sección '+${JSON.stringify(id)}+':'));if(!b)return false;b.click();return true;})()`),true);
+    await waitFor(()=>evaluate("!!document.querySelector('.execution-section-dialog')"));
+  };
+  const closeSection = async () => {
+    await evaluate("document.querySelector('.execution-section-dialog button[aria-label=\"Cerrar edición\"]').click()");
+    await waitFor(()=>evaluate("!document.querySelector('.execution-section-dialog')"));
+  };
+  assert.equal(await evaluate("document.querySelectorAll('.execution-section-pencil').length"),15);
+  assert.equal(await evaluate("document.querySelectorAll('.execution-context-action').length"),0);
+  assert.equal(await evaluate("!document.body.innerText.includes('Gestionar archivo') && !document.body.innerText.includes('Editar todos los campos')"),true);
+  for(const id of ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","Alertas","XIV"]){
+    await openSection(id);
+    assert.equal(await evaluate("!!document.querySelector('.execution-section-form') && !!document.querySelector('.execution-section-dialog input, .execution-section-dialog textarea, .execution-section-dialog select')"),true);
+    await closeSection();
+  }
+  console.log("PASS: 15 secciones con un lápiz y formulario propio; sin controles individuales");
+  await openSection("I");
+  assert.equal(await evaluate("document.querySelectorAll('.execution-section-fields textarea').length >= 3"),true);
 
   // Modificar un campo de la ficha a través del formulario institucional.
   assert.equal(await evaluate(`(()=>{
-    const input=document.querySelectorAll('.execution-context-fields textarea')[1];
+    const input=document.querySelectorAll('.execution-section-fields textarea')[1];
     const setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;
     setter.call(input,'EVIDENCIA FUNCIONAL MINAM 2026');input.dispatchEvent(new Event('input',{bubbles:true}));
     return input.value==='EVIDENCIA FUNCIONAL MINAM 2026';
   })()`), true);
   await sleep(200);
-  assert.equal(await clickText("Aceptar"), true);
-  await sleep(250);
-  assert.equal(await clickText("Guardar cambios"), true);
+  assert.equal(await evaluate(`(()=>{
+    const input=document.querySelector('input[aria-label="Adjuntar PDF: Evidencia 1"]');
+    if(!input)return false;
+    const pdf=new File(['%PDF-1.4\\n1 0 obj<</Type/Catalog>>endobj\\n%%EOF'],'evidencia-qa.pdf',{type:'application/pdf'});
+    const transfer=new DataTransfer();transfer.items.add(pdf);input.files=transfer.files;
+    input.dispatchEvent(new Event('change',{bubbles:true}));return true;
+  })()`),true);
+  await waitFor(()=>evaluate("document.querySelector('.execution-section-dialog').innerText.includes('evidencia-qa.pdf')"));
+  assert.equal(await clickText("Guardar sección"), true);
   await sleep(300);
+  assert.equal(await evaluate("!document.querySelector('.execution-section-dialog')"),true);
   assert.equal(await evaluate(`(()=>{
     const keys=Object.keys(localStorage).filter(k=>k.startsWith('minam_execution_tracking_v1_'));
-    return keys.length===1 && JSON.parse(localStorage.getItem(keys[0])).coreIndicators[0].targets==='EVIDENCIA FUNCIONAL MINAM 2026';
+    const r=JSON.parse(localStorage.getItem(keys[0]));
+    return keys.length===1 && r.coreIndicators[0].targets==='EVIDENCIA FUNCIONAL MINAM 2026' && r.documentAttachments['I. Indicadores|1|evidencia'].name==='evidencia-qa.pdf';
   })()`), true);
-  console.log("PASS: login simulado, ficha nivel 2, edición contextual, guardar en localStorage");
+  console.log("PASS: edición y PDF en el mismo formulario; guardado único");
 
   // Reabrir la página y verificar que no se pierde el dato persistido.
   await send("Page.reload", { ignoreCache: true });
@@ -89,40 +110,36 @@ try {
   assert.equal(await evaluate("document.body.innerText.includes('EVIDENCIA FUNCIONAL MINAM 2026')"), true);
   console.log("PASS: persistencia después de recarga");
 
-  assert.equal(await clickText("Habilitar edición"), true);
-  await sleep(200);
+  await openSection("IX");
   // Control PIR: cinco años -> tres -> cinco, sin perder el total de periodos.
   assert.equal(await evaluate(`(()=>{
-    const select=Array.from(document.querySelectorAll('select')).find(s=>s.parentElement?.textContent.includes('Duración del proyecto (años)'));
+    const select=document.querySelector('.execution-section-duration select');
     if(!select)return false;select.value='3';select.dispatchEvent(new Event('change',{bubbles:true}));return true;
   })()`), true);
   await sleep(230);
   assert.equal(await evaluate("document.body.innerText.includes('2 PIR y un informe final')"), true);
   assert.equal(await evaluate(`(()=>{
-    const select=Array.from(document.querySelectorAll('select')).find(s=>s.parentElement?.textContent.includes('Duración del proyecto (años)'));
+    const select=document.querySelector('.execution-section-duration select');
     if(!select)return false;select.value='5';select.dispatchEvent(new Event('change',{bubbles:true}));return true;
   })()`), true);
   await sleep(230);
   assert.equal(await evaluate("document.body.innerText.includes('4 PIR y un informe final')"), true);
   console.log("PASS: configuración PIR 3/5 años");
 
-  // Adjunto PDF sintético (aislado en navegador de prueba; no se sube a ningún servidor).
-  assert.equal(await evaluate("document.querySelector('[aria-label=\"Gestionar archivo: Evidencia 1\"]').click();true"), true);
-  await sleep(180);
-  assert.equal(await evaluate(`(()=>{
-    const input=Array.from(document.querySelectorAll('input[type=file]')).find(e=>e.getAttribute('aria-label')?.includes('Evidencia 1'));
-    if(!input)return false;
-    const pdf=new File(['%PDF-1.4\\n1 0 obj<</Type/Catalog>>endobj\\n%%EOF'],'evidencia-qa.pdf',{type:'application/pdf'});
-    const transfer=new DataTransfer();transfer.items.add(pdf);input.files=transfer.files;
-    input.dispatchEvent(new Event('change',{bubbles:true}));return true;
-  })()`), true);
-  assert.equal(await clickText("Aceptar archivo"), true);
-  await sleep(450);
-  assert.equal(await evaluate("document.body.innerText.includes('evidencia-qa.pdf')"), true);
-  assert.equal(await clickText("Guardar cambios"), true);
-  await sleep(250);
-  assert.equal(await evaluate(`(()=>{const key=Object.keys(localStorage).find(k=>k.startsWith('minam_execution_tracking_v1_'));const r=JSON.parse(localStorage.getItem(key));return Object.values(r.documentAttachments||{}).some(a=>a.name==='evidencia-qa.pdf' && a.data.startsWith('data:application/pdf;base64,'));})()`), true);
-  console.log("PASS: adjuntar PDF a indicador y guardar metadatos/data URL");
+  assert.equal(await clickText("Guardar sección"),true);
+  await sleep(300);
+  assert.equal(await evaluate("!document.querySelector('.execution-section-dialog')"),true);
+  await openSection("I");
+  assert.equal(await clickText("Añadir indicador"),true);
+  await sleep(100);
+  assert.equal(await evaluate("document.querySelectorAll('.execution-section-dialog .execution-section-card').length >= 5"),true);
+  assert.equal(await evaluate("document.querySelector('.execution-section-dialog button[aria-label=\"Cerrar edición\"]').click();true"),true);
+  await sleep(100);
+  assert.equal(await evaluate("document.querySelector('.execution-section-confirm') !== null"),true);
+  assert.equal(await clickText("Descartar"),true);
+  await sleep(100);
+  assert.equal(await evaluate("!document.querySelector('.execution-section-dialog')"),true);
+  console.log("PASS: alta de indicador y confirmación de descarte");
   console.log("PASS: smoke funcional (navegador Chrome aislado)");
 } finally {
   socket?.close();
