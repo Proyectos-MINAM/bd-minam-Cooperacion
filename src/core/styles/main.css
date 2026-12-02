@@ -37,14 +37,22 @@
 .execution-inline-link-editor[open] { display: block; max-width: 440px; margin: 8px 0; }
 .execution-inline-link-editor form { display: flex; align-items: end; gap: 8px; background: var(--surface-alt); border: 1px solid var(--border); padding: 10px; }
 .execution-inline-link-editor form label { flex: 1; min-width: 0; }
-.execution-record-editor-list { overflow-y: auto; max-height: 56vh; border: 1px solid var(--border); padding: 12px; margin: 10px 0; }
-.execution-record-editor-list > div + div { border-top: 1px solid var(--border); padding-top: 6px; }
-.execution-record-editor-field { display: grid; grid-template-columns: minmax(130px, 35%) minmax(0, 1fr); gap: 12px; align-items: center; margin: 6px 0; font-size: 12px; }
-.execution-record-editor-field > span { overflow-wrap: anywhere; color: var(--ink-secondary); }
-.execution-record-editor-subheading { display: block; margin: 12px 0 4px; color: var(--primary); font-size: 12px; }
-.execution-record-editor-group { margin: 10px 0; padding: 10px; background: var(--surface-alt); border: 1px solid var(--border); }
-.execution-record-editor-group > strong { font-size: 12px; color: var(--primary); }
-@media (max-width: 620px) { .execution-record-editor-field { grid-template-columns: 1fr; gap: 4px; } .execution-inline-link-editor form { flex-direction: column; align-items: stretch; } }
+.execution-context-action { display:inline-flex; align-items:center; gap:4px; margin:4px 0 4px 8px; padding:4px 7px; border:1px solid var(--primary-border); border-radius:4px; background:white; color:var(--primary); font:inherit; font-size:11px; cursor:pointer; white-space:nowrap; }
+.execution-context-action:hover { background:var(--primary-light); }
+.execution-context-dialog { width:min(680px,94vw); max-width:680px; max-height:90vh; overflow:auto; }
+.execution-context-kicker { color:var(--ink-secondary); font-size:11px; font-weight:500; }
+.execution-context-body { padding:20px; }
+.execution-context-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.execution-context-fields label { display:grid; gap:6px; align-content:start; font-size:13px; font-weight:600; }
+.execution-context-wide,.execution-context-fields label:only-child { grid-column:1/-1; }
+.execution-context-fields .execution-field { border-radius:6px; padding:10px; font-weight:400; min-width:0; }
+.execution-context-footer { display:flex; justify-content:flex-end; align-items:center; gap:8px; padding-top:16px; margin-top:20px; border-top:1px solid var(--border); flex-wrap:wrap; }
+.execution-context-footer small { margin-right:auto; color:var(--ink-secondary); }
+.execution-save-bar { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:40; width:min(740px,94vw); display:flex; align-items:center; gap:12px; padding:12px 16px; border:1px solid var(--primary-border); border-radius:8px; background:white; box-shadow:0 6px 24px #0f172a26; }
+.execution-save-bar>span { flex:1; display:grid; gap:3px; color:var(--primary); font-size:13px; }
+.execution-save-bar small { color:var(--ink-secondary); font-size:11px; }
+@media(max-width:620px){ .execution-context-fields { grid-template-columns:1fr; } .execution-save-bar { flex-wrap:wrap; } .execution-inline-link-editor form { flex-direction:column; align-items:stretch; } }
+@media print { .execution-save-bar,.execution-context-action { display:none!important; } }
 /* ==========================================================================
    MINAM Plataforma de Proyectos - Modern Design System (Vanilla CSS)
    Typography: Plus Jakarta Sans & JetBrains Mono

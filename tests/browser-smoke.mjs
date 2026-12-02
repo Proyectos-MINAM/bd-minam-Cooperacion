@@ -56,19 +56,20 @@ try {
   await waitFor(async () => evaluate("document.body.innerText.includes('REGISTRO Y SEGUIMIENTO DE LA EJECUCIÓN')"));
   assert.equal(await clickText("Habilitar edición"), true);
   await sleep(200);
-  assert.equal(await clickText("Editar todos los campos"), true);
+  assert.equal(await evaluate("!document.body.innerText.includes('Editar todos los campos')"), true);
+  assert.equal(await evaluate("document.querySelector('.execution-context-action').click(); true"), true);
   await sleep(250);
-  assert.equal(await evaluate("document.querySelectorAll('.execution-record-editor-field').length > 8"), true);
+  assert.equal(await evaluate("document.querySelectorAll('.execution-context-fields textarea').length === 3"), true);
 
   // Modificar un campo de la ficha a través del formulario institucional.
   assert.equal(await evaluate(`(()=>{
-    const input=document.querySelectorAll('.execution-record-editor-field input,.execution-record-editor-field textarea')[1];
+    const input=document.querySelectorAll('.execution-context-fields textarea')[1];
     const setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;
     setter.call(input,'EVIDENCIA FUNCIONAL MINAM 2026');input.dispatchEvent(new Event('input',{bubbles:true}));
     return input.value==='EVIDENCIA FUNCIONAL MINAM 2026';
   })()`), true);
   await sleep(200);
-  assert.equal(await clickText("Aplicar cambios"), true);
+  assert.equal(await clickText("Aceptar"), true);
   await sleep(250);
   assert.equal(await clickText("Guardar cambios"), true);
   await sleep(300);
@@ -76,7 +77,7 @@ try {
     const keys=Object.keys(localStorage).filter(k=>k.startsWith('minam_execution_tracking_v1_'));
     return keys.length===1 && JSON.parse(localStorage.getItem(keys[0])).coreIndicators[0].targets==='EVIDENCIA FUNCIONAL MINAM 2026';
   })()`), true);
-  console.log("PASS: login simulado, ficha nivel 2, editor completo, guardar en localStorage");
+  console.log("PASS: login simulado, ficha nivel 2, edición contextual, guardar en localStorage");
 
   // Reabrir la página y verificar que no se pierde el dato persistido.
   await send("Page.reload", { ignoreCache: true });
@@ -106,6 +107,8 @@ try {
   console.log("PASS: configuración PIR 3/5 años");
 
   // Adjunto PDF sintético (aislado en navegador de prueba; no se sube a ningún servidor).
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"Gestionar archivo: Evidencia 1\"]').click();true"), true);
+  await sleep(180);
   assert.equal(await evaluate(`(()=>{
     const input=Array.from(document.querySelectorAll('input[type=file]')).find(e=>e.getAttribute('aria-label')?.includes('Evidencia 1'));
     if(!input)return false;
@@ -113,6 +116,7 @@ try {
     const transfer=new DataTransfer();transfer.items.add(pdf);input.files=transfer.files;
     input.dispatchEvent(new Event('change',{bubbles:true}));return true;
   })()`), true);
+  assert.equal(await clickText("Aceptar archivo"), true);
   await sleep(450);
   assert.equal(await evaluate("document.body.innerText.includes('evidencia-qa.pdf')"), true);
   assert.equal(await clickText("Guardar cambios"), true);
