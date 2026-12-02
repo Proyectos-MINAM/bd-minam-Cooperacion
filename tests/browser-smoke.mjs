@@ -71,6 +71,16 @@ try {
     await closeSection();
   }
   console.log("PASS: 15 secciones con un lápiz y formulario propio; sin controles individuales");
+  await openSection("II");
+  assert.equal(await evaluate("document.querySelectorAll('.execution-date-control input[type=date]').length === document.querySelectorAll('.execution-section-card').length"),true);
+  assert.equal(await evaluate(`(()=>{const input=document.querySelector('.execution-date-control input[type=date]');const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(input,'2026-12-02');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return input.value==='2026-12-02';})()`),true);
+  await sleep(100);
+  assert.equal(await clickText("Guardar sección"),true);
+  await waitFor(()=>evaluate("!document.querySelector('.execution-section-dialog')"));
+  await openSection("II");
+  assert.equal(await evaluate("document.querySelector('.execution-date-control input[type=date]').value"),"2026-12-02");
+  await closeSection();
+  console.log("PASS: calendario en documentos, selección y persistencia de fecha");
   await openSection("I");
   assert.equal(await evaluate("document.querySelectorAll('.execution-section-fields textarea').length >= 3"),true);
 
