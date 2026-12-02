@@ -404,9 +404,9 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               </table>
               <strong>E. Evaluación final (Terminal Evaluation)</strong>
               <table class="apec-cell-table">
-                <thead><tr><th>Hito / actividad</th><th style="width:95px;">Estado / fecha</th><th>Comentarios</th></tr></thead>
+                <thead><tr><th>Hito / actividad</th><th style="width:95px;">Estado</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
                 <tbody>
-                  ${record.monitoring.terminalEvaluation.map((m) => `<tr><td>${m.milestone}</td><td class="mono">${m.dateOrStatus}</td><td>${m.comments}</td></tr>`).join("")}
+                  ${record.monitoring.terminalEvaluation.map((m) => `<tr><td>${m.milestone}</td><td>${m.status || "Pendiente"}</td><td class="mono">${m.dateOrStatus}</td><td>${m.comments}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>

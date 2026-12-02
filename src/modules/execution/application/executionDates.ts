@@ -17,6 +17,9 @@ export function normalizeExecutionDates(record:ProjectExecutionRecord):ProjectEx
       }else visit(value);
     }
   };
+  for(const row of record.monitoring.terminalEvaluation){
+    if(!row.status)row.status=/^\d{4}-\d{2}-\d{2}$/.test(row.dateOrStatus)?"Pendiente":row.dateOrStatus||"Pendiente";
+  }
   visit(record);
   return record;
 }

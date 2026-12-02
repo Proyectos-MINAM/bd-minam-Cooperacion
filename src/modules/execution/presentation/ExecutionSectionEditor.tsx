@@ -111,7 +111,7 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
   };
   const docAt=(key:string,label:string):Doc=>({key,label});
   const addenda=(path:Path,prefix:string)=>list("Adendas contractuales",path,addendumFields,(r,i)=>`Adenda N.° ${r.number??i+1}`,(r,i)=>[{key:addendumDocumentKey(prefix,txt(r.id)),label:"Documento de adenda",url:txt(r.documentUrl),legacyPath:[...path,i,"documentUrl"]}],rows=>blank(addendumFields,{id:uuid(),number:nextNumber(rows),approvalDate:"Pendiente"}));
-  const milestoneList=(title:string,path:Path,prefix:string)=>list(title,path,milestoneFields,(r,i)=>txt(r.milestone)||`Hito ${i+1}`,(_,i)=>[docAt(prefix+"|"+i,"Documento de respaldo")],()=>blank(milestoneFields));
+  const milestoneList=(title:string,path:Path,prefix:string)=>list(title,path,path.at(-1)==="terminalEvaluation"?[milestoneFields[0],sel("status","Estado",["Pendiente","En proceso","Completado","N/A"]),...milestoneFields.slice(1)]:milestoneFields,(r,i)=>txt(r.milestone)||`Hito ${i+1}`,(_,i)=>[docAt(prefix+"|"+i,"Documento de respaldo")],()=>blank(milestoneFields,path.at(-1)==="terminalEvaluation"?{status:"Pendiente"}:{}));
   const content=()=>{
     switch(section){
       case "I":return list("Indicadores y metas",["coreIndicators"],indicatorFields,(r,i)=>`Indicador ${r.code||i+1}`,r=>[docAt("I. Indicadores|"+r.code+"|evidencia",`Evidencia ${r.code}`)],rows=>blank(indicatorFields,{code:String(nextNumber(rows,"code"))}));

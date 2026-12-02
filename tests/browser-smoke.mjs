@@ -129,6 +129,9 @@ try {
   console.log("PASS: persistencia después de recarga");
 
   await openSection("IX");
+  assert.equal(await evaluate(`(()=>{const section=Array.from(document.querySelectorAll('.execution-section-list')).find(x=>x.querySelector('h3')?.textContent==='E. Evaluación final');if(!section)return false;const card=section.querySelector('.execution-section-card');const status=card.querySelector('select');const date=card.querySelector('input[type=date]');if(!status||!date)return false;status.value='En proceso';status.dispatchEvent(new Event('change',{bubbles:true}));return date.value===''||!!date.value;})()`),true);
+  await sleep(100);
+  assert.equal(await evaluate(`(()=>{const section=Array.from(document.querySelectorAll('.execution-section-list')).find(x=>x.querySelector('h3')?.textContent==='E. Evaluación final');return section.querySelector('select').value==='En proceso';})()`),true);
   // Control PIR: cinco años -> tres -> cinco, sin perder el total de periodos.
   assert.equal(await evaluate(`(()=>{
     const select=document.querySelector('.execution-section-duration select');

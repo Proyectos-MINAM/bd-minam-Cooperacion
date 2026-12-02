@@ -194,6 +194,7 @@ export interface ExecutionQuarterlyPhysicalFinancial {
 export interface ExecutionMilestoneRow {
   milestone: string;
   dateOrStatus: string;
+  status?: string;
   comments: string;
 }
 

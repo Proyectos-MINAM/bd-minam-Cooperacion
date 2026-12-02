@@ -980,7 +980,8 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <thead>
                   <tr>
                     <th style={{ width: "44%" }}>Hito / actividad</th>
-                    <th style={{ width: "115px" }}>Estado / fecha</th>
+                    <th style={{ width: "115px" }}>Estado</th>
+                    <th style={{ width: "115px" }}>Fecha</th>
                     <th>Comentarios</th>
                   </tr>
                 </thead>
@@ -988,6 +989,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                   {record.monitoring.terminalEvaluation.map((te, idx) => (
                     <tr key={idx}>
                       <td>{documentLink(te.milestone, `IX. Monitoreo|te|${idx}`)}</td>
+                      <td>{te.status || "Pendiente"}</td>
                       <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
                         {te.dateOrStatus}
                       </td>
