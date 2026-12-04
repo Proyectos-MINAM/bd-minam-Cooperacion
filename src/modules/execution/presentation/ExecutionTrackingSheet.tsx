@@ -9,9 +9,9 @@ import {
 } from "../application/mockExecutionData";
 import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
 import { printExecutionTrackingSheet, executionReportSections, type ExecutionReportSection } from "./ExecutionPrintSheet";
-import { ExecutionAddendumList } from "./ExecutionAddendumList";
 import { ExecutionSectionEditor, sectionTitles, type SectionId } from "./ExecutionSectionEditor";
-import { pirDocumentKey, addendumDocumentKey } from "../application/executionDocumentKeys";
+import { pirDocumentKey } from "../application/executionDocumentKeys";
+import { visibleSectionLabel } from "../application/visibleSections";
 import { ExecutionGovernanceView } from "./ExecutionGovernanceView";
 interface ExecutionTrackingSheetProps {
   project: Project;
@@ -58,7 +58,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   const saveSection = (next: ProjectExecutionRecord, actions: string[]) => {
     if (!currentUser || !activeSection || next.projectId !== project.id) return false;
     const timestamp = nowTimestamp();
-    const section = activeSection === "Alertas" ? sectionTitles[activeSection] : activeSection + ". " + sectionTitles[activeSection];
+    const section = visibleSectionLabel(activeSection);
     const updated = { ...next, validation: { ...next.validation, auditTrail: [...record.validation.auditTrail, ...actions.map(action => ({ timestamp, user: currentUser.name, role: currentUser.department || currentUser.role, section, action }))] } };
     try { saveExecutionRecord(updated); setRecord(updated); showToast("Sección guardada correctamente", true); return true; }
     catch { showToast("No se pudo guardar la sección. Revise el espacio disponible.", false); return false; }
@@ -99,7 +99,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
               <button type="button" className="execution-link-button" onClick={() => setReportSections([])}>Limpiar selección</button>
             </div>
             <fieldset className="execution-print-options" aria-label="Secciones del reporte">
-              {executionReportSections.map((section,i) => <label key={section}><input type="checkbox" value={section} checked={reportSections.includes(section)} onChange={e => { const checked = e.target.checked; setReportSections(prev => checked ? [...prev, section] : prev.filter(s => s !== section)); }}/>{section === "Alertas" ? "Alertas o asuntos pendientes" : `${section}. ${['Elementos para el seguimiento','Documentos base','Gobernanza y organización','Instrumentos de planificación y gestión','Control integrado de cambios','Contratación del personal UGP','Contratación de bienes y servicios','Taller de inicio','Monitoreo, reportes y evaluaciones','Comunicaciones e identidad visual','Gestión de riesgos','Gestión del conocimiento','Cierre del proyecto','','Registro y validación de la ficha'][i]}`}</label>)}
+              {executionReportSections.map(section => <label key={section}><input type="checkbox" value={section} checked={reportSections.includes(section)} onChange={e => { const checked = e.target.checked; setReportSections(prev => checked ? [...prev, section] : prev.filter(s => s !== section)); }}/>{visibleSectionLabel(section)}</label>)}
             </fieldset>
             <div className="execution-print-count" aria-live="polite">{reportSections.length} de {executionReportSections.length} secciones seleccionadas</div>
             <div className="execution-print-actions"><button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowPrintDialog(false)}>Cancelar</button><button type="submit" className="btn btn-primary btn-sm" disabled={!reportSections.length}><Printer size={14}/>Imprimir</button></div>
@@ -154,7 +154,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           {/* I. ELEMENTOS PARA EL SEGUIMIENTO */}
           <tr>
             <td colSpan={2} className="apec-form-val execution-full-section">
-              <div className="execution-horizontal-heading"><h3>Elementos para el seguimiento</h3>{sectionEdit("I")}</div>
+              <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("I")}</h3>{sectionEdit("I")}</div>
               <table className="apec-cell-table">
                 <thead>
                   <tr>
@@ -189,7 +189,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
               <table className="apec-cell-table execution-base-documents">
                 <thead>
                   <tr>
-                    <th style={{ width: "48%" }}>Documentos base</th>
+                    <th style={{ width: "48%" }}>{visibleSectionLabel("II")}</th>
                     <th style={{ width: "115px" }}>Fecha</th>
                     <th><div className="execution-base-heading">Comentarios{sectionEdit("II")}</div></th>
                   </tr>
@@ -220,7 +220,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
               <table className="apec-cell-table execution-planning-documents">
                 <thead>
                   <tr>
-                    <th style={{ width: "37%" }} rowSpan={2}>Documentos de planificación y gestión</th>
+                    <th style={{ width: "37%" }} rowSpan={2}>{visibleSectionLabel("IV")}</th>
                     <th colSpan={2}>Fecha de aprobación</th>
                     <th rowSpan={2}><div className="execution-base-heading">Sumilla{sectionEdit("IV")}</div></th>
                   </tr>
@@ -242,482 +242,28 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
               </table>
             </td>
           </tr>
-          {/* V. CONTROL INTEGRADO DE CAMBIOS */}
+          {/* Hitos: conservar identificadores y evidencia del taller original */}
           <tr>
-            <td className="apec-form-label">{sectionEdit("V")}
-              V. Control integrado de cambios
-              <div
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 400,
-                  color: "var(--ink-secondary)",
-                  marginTop: "6px",
-                  lineHeight: 1.4,
-                }}
-              >
-                Formulario independiente por cada solicitud. Se conserva el historial
-                cronológico.
-              </div>
-            </td>
-            <td className="apec-form-val">
-              {record.changeControls.length === 0 ? (
-                <div style={{ color: "var(--ink-muted)", marginBottom: "10px" }}>
-                  No se han registrado solicitudes de control de cambio para este proyecto.
-                </div>
-              ) : (
-                record.changeControls.map((cc) => (
-                  <table
-                    key={cc.id}
-                    className="apec-cell-table"
-                    style={{ marginBottom: "12px" }}
-                  >
-                    <thead>
-                      <tr>
-                        <th colSpan={2}>
-                          Control de cambio {cc.number} — Estado actual: {cc.currentStatus} (
-                          <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {cc.statusDate}
-                          </span>
-                          )
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td style={{ width: "50%" }}>
-                          <strong>Descripción y justificación:</strong>
-                          <div style={{ marginTop: "3px" }}>
-                            {cc.descriptionAndJustification}
-                          </div>
-                        </td>
-                        <td style={{ width: "50%" }}>
-                          <strong>
-                            Impacto del cambio (documentos, actividades, metas, cronograma,
-                            presupuesto, duración):
-                          </strong>
-                          <div style={{ marginTop: "3px" }}>{cc.impact}</div>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <strong>Solicitud de cambio</strong>
-                          <div>Solicitante: {cc.requesterName}</div>
-                          <div>Cargo: {cc.requesterRole}</div>
-                          <div>
-                            Fecha:{" "}
-                            <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {cc.requestDate}
-                            </span>{" "}
-                            · Doc.:{" "}
-                            <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {documentLink(cc.requestDoc, `V. Control integrado de cambios|${cc.id}|solicitud`)}
-                            </span>
-                          </div>
-                        </td>
-                        <td>
-                          <strong>Aprobación del cambio</strong>
-                          <div>Aprobado por: {cc.approverName}</div>
-                          <div>Cargo: {cc.approverRole}</div>
-                          <div>
-                            Fecha:{" "}
-                            <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {cc.approvalDate}
-                            </span>{" "}
-                            · Doc. aprobación:{" "}
-                            <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {documentLink(cc.approvalDoc, `V. Control integrado de cambios|${cc.id}|aprobacion`)}
-                            </span>
-                          </div>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <strong>Estado de la solicitud:</strong>{" "}
-                          {cc.currentStatus}
-                        </td>
-                        <td>
-                          <><strong>Verificado por:</strong> {cc.verifiedBy} ({cc.verifierRole}) ·
-                          Doc.:{" "}
-                          <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {documentLink(cc.verificationDoc, `V. Control integrado de cambios|${cc.id}|verificacion`)}
-                          </span></>
-                        </td>
-                      </tr>
-                      <tr><td colSpan={2}>
-                        <strong>Trazabilidad individual — Control de cambio N° {cc.number}</strong>
-                        <table className="apec-cell-table"><thead><tr><th>Fecha y hora</th><th>Responsable</th><th>Acción registrada</th></tr></thead><tbody>
-                          {record.validation.auditTrail.filter(entry=>entry.section.includes("Control") && entry.action.includes(`Control de cambio N° ${cc.number}:`)).map((entry,index)=><tr key={`${entry.timestamp}-${index}`}>
-                            <td className="execution-mono">{entry.timestamp}</td><td>{entry.user} · {entry.role}</td><td>{entry.action}</td>
-                          </tr>)}
-                          {!record.validation.auditTrail.some(entry=>entry.section.includes("Control") && entry.action.includes(`Control de cambio N° ${cc.number}:`)) && <tr><td colSpan={3}>Sin movimientos individuales registrados en la bitácora.</td></tr>}
-                        </tbody></table>
-                      </td></tr>
-                    </tbody>
-                  </table>
-                ))
-              )}
-            </td>
-          </tr>
-          {/* VI. CONTRATACIÓN DEL PERSONAL DE LA UGP */}
-          <tr>
-            <td className="apec-form-label">{sectionEdit("VI")}
-              VI. Contratación del personal de la Unidad de Gestión del Proyecto (UGP)
-              <div
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 400,
-                  color: "var(--ink-secondary)",
-                  marginTop: "6px",
-                  lineHeight: 1.4,
-                }}
-              >
-                Formulario independiente por persona contratada.
-              </div>
-            </td>
-            <td className="apec-form-val">
-              {record.ugpStaff.length === 0 ? (
-                <div style={{ color: "var(--ink-muted)", marginBottom: "10px" }}>
-                  No hay contrataciones de personal UGP registradas.
-                </div>
-              ) : (
-                record.ugpStaff.map((staff, idx) => (
-                  <table
-                    key={staff.id}
-                    className="apec-cell-table"
-                    style={{ marginBottom: "12px" }}
-                  >
-                    <thead>
-                      <tr>
-                        <th style={{ width: "44%" }}>
-                          Etapa — Personal UGP N° {idx + 1}: {staff.positionTitle}
-
-                        </th>
-                        <th style={{ width: "16%" }}>Fecha</th>
-                        <th>Comentarios</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>{documentLink("TDR aprobados por Director Nacional del Proyecto (DNP)", `VI. Personal UGP|${staff.id}|tdr`)}</td>
-                        <td style={{ fontFamily: "var(--font-mono)" }}>
-                          {staff.tdrDnpDate}
-                        </td>
-                        <td>{staff.tdrDnpComments}</td>
-                      </tr>
-                      <tr>
-                        <td>{documentLink("TDR validado por Punto Focal Operativo GEF (PFO GEF)", `VI. Personal UGP|${staff.id}|tdr-pfo`)}</td>
-                        <td style={{ fontFamily: "var(--font-mono)" }}>
-                          {staff.tdrPfoValidationDate}
-                        </td>
-                        <td>{staff.tdrPfoComments}</td>
-                      </tr>
-                      <tr>
-                        <td>{documentLink("Designación del Comité evaluador", `VI. Personal UGP|${staff.id}|comite`)}</td>
-                        <td style={{ fontFamily: "var(--font-mono)" }}>
-                          {staff.evalCommitteeDate}
-                        </td>
-                        <td>{staff.evalCommitteeComments}</td>
-                      </tr>
-                      <tr>
-                        <td>{documentLink("Bases aprobadas", `VI. Personal UGP|${staff.id}|bases`)}</td>
-                        <td style={{ fontFamily: "var(--font-mono)" }}>
-                          {staff.basesApprovedDate}
-                        </td>
-                        <td>{staff.basesApprovedComments}</td>
-                      </tr>
-                      <tr>
-                        <td>{documentLink("Publicación de la convocatoria", `VI. Personal UGP|${staff.id}|convocatoria`)}</td>
-                        <td style={{ fontFamily: "var(--font-mono)" }}>
-                          {staff.callPublishedDate}
-                        </td>
-                        <td>{staff.callPublishedComments}</td>
-                      </tr>
-                      <tr>
-                        <td>{documentLink("Evaluación y resultado final (Informe)", `VI. Personal UGP|${staff.id}|informe`)}</td>
-                        <td style={{ fontFamily: "var(--font-mono)" }}>
-                          {staff.evalReportDate}
-                        </td>
-                        <td>{staff.evalReportComments}</td>
-                      </tr>
-                      <tr>
-                        <td>{documentLink("Publicación de resultados", `VI. Personal UGP|${staff.id}|resultados`)}</td>
-                        <td style={{ fontFamily: "var(--font-mono)" }}>
-                          {staff.resultsPublishedDate}
-                        </td>
-                        <td>{staff.resultsPublishedComments}</td>
-                      </tr>
-                      <tr>
-                        <td>Contratante</td>
-                        <td colSpan={2}>{staff.contractingEntity}</td>
-                      </tr>
-                      <tr>
-                        <td>Contrato</td>
-                        <td colSpan={2} style={{ fontFamily: "var(--font-mono)" }}>
-                          {documentLink(staff.contractNumberAndDate, `VI. Personal UGP|${staff.id}|contrato`)}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>Contratado</td>
-                        <td colSpan={2}>
-                          <strong>{staff.contractedPerson}</strong>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>Vigencia del contrato (Inicio / Terminación)</td>
-                        <td
-                          colSpan={2}
-                          style={{ fontFamily: "var(--font-mono)" }}
-                        >
-                          Inicio: {staff.contractStartDate} — Término:{" "}
-                          {staff.contractEndDate}
-                        </td>
-                      </tr>
-                      {(Boolean(staff.addendums?.length)) && <tr><td colSpan={3}><ExecutionAddendumList items={staff.addendums || []} renderLink={(label, url, id) => documentLink(label, addendumDocumentKey(`VI. Personal UGP|${staff.id}`, id), url)}/></td></tr>}
-                    </tbody>
-                  </table>
-                ))
-              )}
-            </td>
-          </tr>
-          {/* VII. CONTRATACIÓN DE BIENES Y SERVICIOS */}
-          <tr>
-            <td className="apec-form-label">{sectionEdit("VII")}
-              VII. Contratación de bienes y servicios (consultorías, servicios generales)
-            </td>
-            <td className="apec-form-val">
-              {record.goodsAndServices.length === 0 ? (
-                <div style={{ color: "var(--ink-muted)", marginBottom: "10px" }}>
-                  No hay contrataciones de bienes y servicios registradas.
-                </div>
-              ) : (
-                record.goodsAndServices.map((gs, idx) => (
-                  <table
-                    key={gs.id}
-                    className="apec-cell-table"
-                    style={{ marginBottom: "12px" }}
-                  >
-                    <thead>
-                      <tr>
-                        <th colSpan={3}>
-                          Proceso N° {idx + 1} · {gs.serviceType}: {gs.serviceName}
-
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td style={{ width: "36%" }}>
-                          <strong>{documentLink("TDR / Especificación aprobada DNP", `VII. Bienes y servicios|${gs.id}|tdr`)}:</strong>{" "}
-                          <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {gs.tdrDnpDate}
-                          </span>
-                        </td>
-                        <td style={{ width: "34%" }}>
-                          <strong>Validado por {gs.tdrViceministry}:</strong>{" "}
-                          <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {gs.tdrViceministryDate}
-                          </span>
-                        </td>
-                        <td>
-                          <strong>Registro TDR OGCAI:</strong>{" "}
-                          <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {gs.tdrOgcaiDate}
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <strong>Supervisión:</strong> {gs.supervisionUnit}
-                          <div>
-                            {gs.supervisorName} ({gs.supervisorRole})
-                          </div>
-                        </td>
-                        <td>
-                          <strong>Convocatoria / Evaluación:</strong>
-                          <div>
-                            Comité:{" "}
-                            <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {gs.evalCommitteeDate}
-                            </span>{" "}
-                            · Bases:{" "}
-                            <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {gs.basesApprovedDate}
-                            </span>
-                          </div>
-                          <div>
-                            Publicación:{" "}
-                            <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {gs.callPublishedDate}
-                            </span>{" "}
-                            · Informe:{" "}
-                            <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {gs.evalReportDate}
-                            </span>
-                          </div>
-                        </td>
-                        <td>
-                          <strong>Contratante:</strong> {gs.contractingEntity}
-                          <div>
-                            Contrato:{" "}
-                            <span style={{ fontFamily: "var(--font-mono)" }}>
-                              {documentLink(gs.contractDoc, `VII. Bienes y servicios|${gs.id}|contrato`)}
-                            </span>
-                          </div>
-                          <div>
-                            Contratado: <strong>{gs.contractedSupplier}</strong>
-                          </div>
-                          <div style={{ fontFamily: "var(--font-mono)", fontSize: "11px" }}>
-                            {gs.contractStartDate} al {gs.contractEndDate}
-                          </div>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <strong>Lugar y Modalidad:</strong> {gs.serviceLocation} (
-                          {gs.modality})
-                        </td>
-                        <td>
-                          <strong>Comprobantes SUNAT:</strong> {gs.receiptType} —{" "}
-                          {gs.sunatValidation}
-                        </td>
-                        <td>
-                          <strong>Custodia de entregables:</strong> {gs.custodyUnit}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td colSpan={3} style={{ padding: "6px" }}>
-                          <div
-                            style={{
-                              fontWeight: 700,
-                              marginBottom: "4px",
-                              color: "var(--primary)",
-                            }}
-                          >
-                            Entregables aprobados, verificación de firma digital y
-                            conformidad de pago:
-                          </div>
-                          {gs.deliverables.length === 0 ? (
-                            <div style={{ color: "var(--ink-muted)" }}>
-                              Sin entregables cargados todavía.
-                            </div>
-                          ) : (
-                            <table className="apec-cell-table">
-                              <thead>
-                                <tr>
-                                  <th style={{ width: "32px" }}>#</th>
-                                  <th>Entregable y plazo</th>
-                                  <th>Aprobación y firma digital (nombre, fecha, h:m:s)</th>
-                                  <th>Conformidad de pago</th>
-                                  <th style={{ width: "85px" }}>Situación</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {gs.deliverables.map((del) => (
-                                  <tr key={del.number}>
-                                    <td style={{ fontFamily: "var(--font-mono)" }}>
-                                      {del.number}
-                                    </td>
-                                    <td>
-                                      <div>{documentLink(del.description, `VII. Bienes y servicios|${gs.id}|${del.number}|entregable`)}</div>
-                                      <div
-                                        style={{
-                                          fontFamily: "var(--font-mono)",
-                                          fontSize: "11px",
-                                          color: "var(--ink-secondary)",
-                                        }}
-                                      >
-                                        Plazo: {del.deadline}
-                                      </div>
-                                    </td>
-                                    <td>
-                                      <div>
-                                        {del.approvedBy} (
-                                        <span style={{ fontFamily: "var(--font-mono)" }}>
-                                          {documentLink(del.approvalDoc, `VII. Bienes y servicios|${gs.id}|${del.number}|aprobacion`)}
-                                        </span>
-                                        )
-                                      </div>
-                                      <div
-                                        style={{
-                                          fontFamily: "var(--font-mono)",
-                                          fontSize: "11px",
-                                          color: "var(--primary)",
-                                        }}
-                                      >
-                                        Firma: {del.digitalSignatureVerification}
-                                      </div>
-                                    </td>
-                                    <td>
-                                      <div>
-                                        Solicitó: {del.paymentRequestedBy} (
-                                        <span style={{ fontFamily: "var(--font-mono)" }}>
-                                          {documentLink(del.paymentRequestDoc, `VII. Bienes y servicios|${gs.id}|${del.number}|pago`)}
-                                        </span>
-                                        )
-                                      </div>
-                                      <div>
-                                        Monto:{" "}
-                                        <strong style={{ fontFamily: "var(--font-mono)" }}>
-                                          {del.amount}
-                                        </strong>{" "}
-                                        · Firma:{" "}
-                                        <span
-                                          style={{
-                                            fontFamily: "var(--font-mono)",
-                                            fontSize: "11px",
-                                          }}
-                                        >
-                                          {del.paymentSignatureVerification}
-                                        </span>
-                                      </div>
-                                    </td>
-                                    <td>{del.paymentStatus}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          )}
-                        </td>
-                      </tr>
-                      {(Boolean(gs.addendums?.length)) && <tr><td colSpan={3}><ExecutionAddendumList items={gs.addendums || []} renderLink={(label, url, id) => documentLink(label, addendumDocumentKey(`VII. Bienes y servicios|${gs.id}`, id), url)}/></td></tr>}
-                    </tbody>
-                  </table>
-                ))
-              )}
-            </td>
-          </tr>
-          {/* VIII. TALLER DE INICIO O DE INCEPCIÓN */}
-          <tr>
-            <td className="apec-form-label">{sectionEdit("VIII")}
-              VIII. Taller de inicio o de incepción (Inception Workshop)
-            </td>
-            <td className="apec-form-val">
-              <table className="apec-cell-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: "44%" }}>Documento / Aspecto</th>
-                    <th style={{ width: "115px" }}>Fecha</th>
-                    <th>Comentario</th>
+            <td colSpan={2} className="apec-form-val execution-full-section">
+              <table className="apec-cell-table execution-project-milestones">
+                <thead><tr>
+                  <th style={{width:"48%"}}>{visibleSectionLabel("VIII")}</th>
+                  <th style={{width:"115px"}}>Fecha</th>
+                  <th><div className="execution-base-heading">Comentarios{sectionEdit("VIII")}</div></th>
+                </tr></thead>
+                <tbody>{record.inceptionWorkshop.map((row, idx) => (
+                  <tr key={idx}>
+                    <td><strong>{idx+1}. </strong>{documentLink(row.aspect, `VIII. Taller de inicio|${idx}`)}</td>
+                    <td className="execution-mono">{row.date}</td>
+                    <td>{row.comment}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {record.inceptionWorkshop.map((row, idx) => (
-                    <tr key={idx}>
-                      <td>{documentLink(row.aspect, `VIII. Taller de inicio|${idx}`)}</td>
-                      <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                        {row.date}
-
-                      </td>
-                      <td>{row.comment}</td>
-                    </tr>
-                  ))}
-                </tbody>
+                ))}</tbody>
               </table>
             </td>
           </tr>
           {/* IX. MONITOREO, REPORTES Y EVALUACIONES */}
           <tr>
-            <td className="apec-form-label">{sectionEdit("IX")}IX. Monitoreo, reportes y evaluaciones</td>
+            <td className="apec-form-label">{sectionEdit("IX")}VI. Monitoreo, reportes y evaluaciones</td>
             <td className="apec-form-val">
               <div style={{ fontWeight: 700, color: "var(--primary)", marginBottom: "4px" }}>
                 A. Reportes anuales de ejecución (PIR)
@@ -909,7 +455,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           </tr>
           {/* X. COMUNICACIONES E IDENTIDAD VISUAL */}
           <tr>
-            <td className="apec-form-label">{sectionEdit("X")}X. Comunicaciones e identidad visual</td>
+            <td className="apec-form-label">{sectionEdit("X")}VII. Comunicaciones e identidad visual</td>
             <td className="apec-form-val">
               <table className="apec-cell-table">
                 <thead>
@@ -931,7 +477,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           </tr>
           {/* XI. GESTIÓN DE RIESGOS */}
           <tr>
-            <td className="apec-form-label">{sectionEdit("XI")}XI. Gestión de riesgos</td>
+            <td className="apec-form-label">{sectionEdit("XI")}VIII. Gestión de riesgos</td>
             <td className="apec-form-val">
               <table className="apec-cell-table">
                 <tbody>
@@ -964,7 +510,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           </tr>
           {/* XII. GESTIÓN DEL CONOCIMIENTO */}
           <tr>
-            <td className="apec-form-label">{sectionEdit("XII")}XII. Gestión del conocimiento</td>
+            <td className="apec-form-label">{sectionEdit("XII")}IX. Gestión del conocimiento</td>
             <td className="apec-form-val">
               <table className="apec-cell-table">
                 <tbody>
@@ -1013,7 +559,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           </tr>
           {/* XIII. CIERRE DEL PROYECTO */}
           <tr>
-            <td className="apec-form-label">{sectionEdit("XIII")}XIII. Cierre del proyecto</td>
+            <td className="apec-form-label">{sectionEdit("XIII")}X. Cierre del proyecto</td>
             <td className="apec-form-val">
               <div
                 style={{
@@ -1045,7 +591,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           </tr>
           {/* ALERTAS O ASUNTOS PENDIENTES */}
           <tr>
-            <td className="apec-form-label">{sectionEdit("Alertas")}Alertas o asuntos pendientes</td>
+            <td className="apec-form-label">{sectionEdit("Alertas")}XI. Alertas o asuntos pendientes</td>
             <td className="apec-form-val">
               <table className="apec-cell-table" style={{ marginBottom: "8px" }}>
                 <thead>
@@ -1079,7 +625,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           </tr>
           {/* XIV. REGISTRO Y VALIDACIÓN DE LA FICHA + TRAZABILIDAD */}
           <tr>
-            <td className="apec-form-label">{sectionEdit("XIV")}XIV. Registro y validación de la ficha</td>
+            <td className="apec-form-label">{sectionEdit("XIV")}XII. Registro y validación de la ficha</td>
             <td className="apec-form-val">
               <table className="apec-cell-table" style={{ marginBottom: "10px" }}>
                 <tbody>

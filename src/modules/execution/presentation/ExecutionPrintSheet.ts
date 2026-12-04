@@ -1,9 +1,10 @@
 import type { Project } from "../../projects/domain/Project";
 import { formatGefCycleWithPeriod } from "../../projects/domain/GefPhases";
-import type { ProjectExecutionRecord, ContractAddendum } from "../domain/ExecutionRecord";
-import { addendumDocumentKey } from "../application/executionDocumentKeys";
+import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
+import { visibleSections, visibleSectionLabel } from "../application/visibleSections";
+import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
 
-export const executionReportSections = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "Alertas", "XIV"] as const;
+export const executionReportSections = visibleSections;
 export type ExecutionReportSection = typeof executionReportSections[number];
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c] || c));
@@ -13,7 +14,7 @@ function escapeValues<T>(value: T): T {
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k,v]) => [k, escapeValues(v)])) as T;
   return value;
 }
-const addendumRows = (items: ContractAddendum[] | undefined, links: Record<string,string> | undefined, prefix: string) => (items || []).map(a => `<tr><td colspan="3"><strong>Adenda N° ${a.number} — ${a.type}</strong> · ${a.approvalDate}<br>Documento: ${a.documentCode}<br>${a.description}${a.newEndDate ? `<br>Nueva fecha de término: ${a.newEndDate}` : ""}${a.additionalAmount ? `<br>Monto adicional: ${a.additionalAmount}` : ""}${links?.[addendumDocumentKey(prefix,a.id)] || a.documentUrl ? `<br>Enlace: ${links?.[addendumDocumentKey(prefix,a.id)] || a.documentUrl}` : ""}</td></tr>`).join("");
+
 
 export function printExecutionTrackingSheet(project: Project, record: ProjectExecutionRecord, sections: readonly ExecutionReportSection[] = executionReportSections): boolean {
   if (!sections.length) return false;
@@ -38,142 +39,22 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
   }
   printWindow.opener = null;
 
-  const changeControlsHtml =
-    record.changeControls.length === 0
-      ? `<p style="margin:0; color:#64748b;">Sin solicitudes de control de cambio registradas hasta la fecha.</p>`
-      : record.changeControls
-          .map(
-            (cc) => `
-          <table class="apec-cell-table" style="margin-bottom: 8px;">
-            <thead>
-              <tr>
-                <th colspan="2">Control de cambio ${cc.number} — Estado actual: ${cc.currentStatus} (${cc.statusDate})</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td style="width:50%;"><strong>Descripción y justificación:</strong><br>${cc.descriptionAndJustification}</td>
-                <td style="width:50%;"><strong>Impacto del cambio:</strong><br>${cc.impact}</td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>Solicitud de cambio:</strong><br>
-                  Solicitante: ${cc.requesterName} (${cc.requesterRole})<br>
-                  Fecha: <span class="mono">${cc.requestDate}</span> · Doc.: <span class="mono">${cc.requestDoc}</span>
-                </td>
-                <td>
-                  <strong>Aprobación del cambio:</strong><br>
-                  Aprobado por: ${cc.approverName} (${cc.approverRole})<br>
-                  Fecha: <span class="mono">${cc.approvalDate}</span> · Doc.: <span class="mono">${cc.approvalDoc}</span>
-                </td>
-              </tr>
-              <tr>
-                <td colspan="2">
-                  <strong>Verificación:</strong> ${cc.verifiedBy} (${cc.verifierRole}) · Doc.: <span class="mono">${cc.verificationDoc}</span>
-                </td>
-              </tr>
-              <tr><td colspan="2"><strong>Historial individual de cambios</strong><br>
-                ${record.validation.auditTrail.filter(entry=>entry.section.includes("Control") && entry.action.includes(`Control de cambio N° ${cc.number}:`)).map(entry=>`<div><span class="mono">${entry.timestamp}</span> · ${entry.user} (${entry.role}) — ${entry.action}</div>`).join("") || "Sin movimientos específicos registrados"}
-              </td></tr>
-            </tbody>
-          </table>`
-          )
-          .join("");
-
-  const ugpHtml =
-    record.ugpStaff.length === 0
-      ? `<p style="margin:0; color:#64748b;">Sin contrataciones de personal UGP registradas aún.</p>`
-      : record.ugpStaff
-          .map(
-            (s, i) => `
-          <table class="apec-cell-table" style="margin-bottom: 8px;">
-            <thead>
-              <tr>
-                <th style="width:45%;">Personal UGP N° ${i + 1}: ${s.positionTitle}</th>
-                <th style="width:18%;">Fecha</th>
-                <th>Comentarios</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>TDR aprobados por DNP</td><td class="mono">${s.tdrDnpDate}</td><td>${s.tdrDnpComments}</td></tr>
-              <tr><td>TDR validado por PFO GEF</td><td class="mono">${s.tdrPfoValidationDate}</td><td>${s.tdrPfoComments}</td></tr>
-              <tr><td>Designación del Comité evaluador</td><td class="mono">${s.evalCommitteeDate}</td><td>${s.evalCommitteeComments}</td></tr>
-              <tr><td>Bases aprobadas</td><td class="mono">${s.basesApprovedDate}</td><td>${s.basesApprovedComments}</td></tr>
-              <tr><td>Publicación de la convocatoria</td><td class="mono">${s.callPublishedDate}</td><td>${s.callPublishedComments}</td></tr>
-              <tr><td>Evaluación y resultado final (Informe)</td><td class="mono">${s.evalReportDate}</td><td>${s.evalReportComments}</td></tr>
-              <tr><td>Publicación de resultados</td><td class="mono">${s.resultsPublishedDate}</td><td>${s.resultsPublishedComments}</td></tr>
-              <tr><td>Contratante / Contrato</td><td class="mono">${s.contractNumberAndDate}</td><td>${s.contractingEntity}</td></tr>
-              <tr><td>Contratado</td><td class="mono">${s.contractStartDate} al ${s.contractEndDate}</td><td><strong>${s.contractedPerson}</strong> — ${s.comments}</td></tr>
-              ${addendumRows(s.addendums, record.documentLinks, `VI. Personal UGP|${s.id}`)}
-            </tbody>
-          </table>`
-          )
-          .join("");
-
-  const goodsHtml =
-    record.goodsAndServices.length === 0
-      ? `<p style="margin:0; color:#64748b;">Sin contrataciones de bienes o servicios registradas aún.</p>`
-      : record.goodsAndServices
-          .map(
-            (g, i) => `
-          <table class="apec-cell-table" style="margin-bottom: 8px;">
-            <thead>
-              <tr>
-                <th colspan="3">Contratación N° ${i + 1} (${g.serviceType}): ${g.serviceName}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td style="width:36%;"><strong>TDR aprobado por DNP:</strong> <span class="mono">${g.tdrDnpDate}</span></td>
-                <td style="width:32%;"><strong>Validado por ${g.tdrViceministry}:</strong> <span class="mono">${g.tdrViceministryDate}</span></td>
-                <td><strong>Registro OGCAI:</strong> <span class="mono">${g.tdrOgcaiDate}</span></td>
-              </tr>
-              <tr>
-                <td><strong>Supervisión:</strong> ${g.supervisionUnit} (${g.supervisorName} — ${g.supervisorRole})</td>
-                <td><strong>Contratante / Contrato:</strong> ${g.contractingEntity} · <span class="mono">${g.contractDoc}</span></td>
-                <td><strong>Contratado:</strong> ${g.contractedSupplier} (<span class="mono">${g.contractStartDate}</span> – <span class="mono">${g.contractEndDate}</span>)</td>
-              </tr>
-              <tr>
-                <td><strong>Lugar y Modalidad:</strong> ${g.serviceLocation} — ${g.modality}</td>
-                <td><strong>Comprobantes SUNAT:</strong> ${g.receiptType} (${g.sunatValidation})</td>
-                <td><strong>Custodia:</strong> ${g.custodyUnit}</td>
-              </tr>
-              <tr>
-                <td colspan="3">
-                  <strong>Entregables, Firmas Digitales y Conformidad de Pago:</strong>
-                  <table class="apec-cell-table" style="margin-top:4px;">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th>Entregable y Plazo</th>
-                        <th>Aprobación y Firma Digital</th>
-                        <th>Conformidad / Pago</th>
-                        <th>Estado</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      ${g.deliverables
-                        .map(
-                          (d) => `
-                        <tr>
-                          <td class="mono">${d.number}</td>
-                          <td>${d.description}<br><span class="mono">${d.deadline}</span></td>
-                          <td>${d.approvedBy} (<span class="mono">${d.approvalDoc}</span>)<br><span class="mono">${d.digitalSignatureVerification}</span></td>
-                          <td>${d.paymentRequestedBy} (<span class="mono">${d.paymentRequestDoc}</span>) — <strong class="mono">${d.amount}</strong><br><span class="mono">${d.paymentSignatureVerification}</span></td>
-                          <td>${d.paymentStatus}</td>
-                        </tr>`
-                        )
-                        .join("")}
-                    </tbody>
-                  </table>
-                </td>
-              </tr>
-              ${addendumRows(g.addendums, record.documentLinks, `VII. Bienes y servicios|${g.id}`)}
-            </tbody>
-          </table>`
-          )
-          .join("");
-
+  const evidence = (key:string) => {
+    const link = record.documentLinks?.[key];
+    const file = record.documentAttachments?.[key]?.name;
+    return [link ? "Enlace: "+link : "", file ? "Archivo: "+file : ""].filter(Boolean).join("<br>");
+  };
+  const governanceHtml = (["directivo","tecnico","consultivo"] as const).map((kind,i)=>{
+    const name = ["Comité Directivo","Comité Técnico","Comité Consultivo"][i];
+    const committee = record.governance.committees?.[kind];
+    return `<h4>${name}</h4><table class="apec-cell-table"><thead><tr><th>N.°</th><th>Datos generales</th><th>Información</th></tr></thead><tbody>
+    <tr><td>1</td><td>Miembros</td><td>${committee?.members || "Pendiente"}</td></tr>
+    <tr><td>2</td><td>Documentos de designación</td><td>${committee?.designationDocuments.map(d=>d.title+"<br>"+evidence(governanceDesignationKey(kind,d.id))).join("<br>") || "Pendiente"}</td></tr>
+    <tr><td>3</td><td>${kind==="directivo"?"Presidente":"Coordinador"}</td><td>${committee?.leader || "Pendiente"}</td></tr>
+    ${kind==="directivo"?'<tr><td>4</td><td>Participación del Punto Focal Operativo</td><td>'+record.governance.pfoParticipation+'</td></tr>':""}
+    </tbody></table><h4>Sesiones</h4><table class="apec-cell-table"><thead><tr><th>N.°</th><th>Sesión</th><th>Fecha</th><th>Documentos</th><th>Sumilla</th></tr></thead><tbody>
+    ${committee?.sessions.map((session,j)=>`<tr><td>${j+1}</td><td>${session.name}</td><td>${session.date}</td><td>${evidenceKinds.map(e=>e.label+": "+(evidence(governanceSessionKey(kind,session.id,e.key))||"Pendiente")).join("<br>")}${session.legacyAgenda?"<br>"+session.legacyAgenda+" "+evidence("III. Gobernanza|sesion|"+session.id+"|agenda"):""}${session.legacyMinutes?"<br>"+session.legacyMinutes+" "+evidence("III. Gobernanza|sesion|"+session.id+"|acta"):""}${session.id.startsWith("legacy-document-")?"<br>"+evidence("III. Gobernanza|"+session.id.split("-").at(-1)):""}</td><td>${session.summary}</td></tr>`).join("") || '<tr><td colspan="5">Pendiente</td></tr>'}</tbody></table>`;
+  }).join("");
   const html = `
     <!DOCTYPE html>
     <html lang="es">
@@ -277,9 +158,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
 
       <table class="apec-form-table">
         <tbody>
-          <tr>
-            <td class="apec-form-label">I. Elementos para el seguimiento</td>
-            <td class="apec-form-val">
+          <tr data-section="I"><td colspan="2" class="apec-form-val"><h3>I. Elementos para el seguimiento</h3>
               <table class="apec-cell-table">
                 <thead><tr><th>Componente / Indicador Core FMAM</th><th>Indicadores y metas</th><th>Resultados</th></tr></thead>
                 <tbody>
@@ -288,80 +167,36 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               </table>
             </td>
           </tr>
-          <tr>
-            <td class="apec-form-label">II. Documentos base</td>
-            <td class="apec-form-val">
+          <tr data-section="III"><td colspan="2" class="apec-form-val"><h3>II. Gobernanza</h3>${governanceHtml}</td></tr>
+          <tr data-section="II"><td colspan="2" class="apec-form-val">
               <table class="apec-cell-table">
-                <thead><tr><th>Documentos base</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
+                <thead><tr><th>III. Documentos base</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
                 <tbody>
                   ${record.baseDocuments.map((d,i) => `<tr><td>${i+1}. ${d.document}${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl ? `<br>Enlace: ${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl}` : ""}${d.attachment ? `<br>Archivo: ${d.attachment.name}` : ""}</td><td class="mono">${d.date}</td><td>${d.comments}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
           </tr>
-          <tr>
-            <td class="apec-form-label">III. Gobernanza y organización</td>
-            <td class="apec-form-val">
-              <table class="apec-cell-table" style="margin-bottom:6px;">
-                <tbody>
-                  <tr><th style="width:30%;">Miembros del Comité Directivo</th><td>${record.governance.steeringCommitteeMembers}</td></tr>
-                  <tr><th>Presidente/a del Comité</th><td>${record.governance.committeeChair}</td></tr>
-                  <tr><th>Fecha de última sesión</th><td class="mono">${record.governance.lastSessionDate}</td></tr>
-                  <tr><th>Participación del Punto Focal Operativo</th><td>${record.governance.pfoParticipation}</td></tr>
-                </tbody>
-              </table>
+          <tr data-section="IV"><td colspan="2" class="apec-form-val">
               <table class="apec-cell-table">
-                <thead><tr><th>Documento / Sesión</th><th style="width:95px;">Fecha</th><th>Comentarios / Sumilla</th></tr></thead>
-                <tbody>
-                  ${record.governance.documents.map((g) => `<tr><td>${g.document}</td><td class="mono">${g.date}</td><td>${g.comments}</td></tr>`).join("")}
-                </tbody>
-              </table>
-              <h4>Historial de sesiones del Comité Directivo</h4>
-              <table class="apec-cell-table"><thead><tr><th>Fecha efectiva</th><th>Agenda</th><th>Acta</th><th>Comentarios</th></tr></thead><tbody>
-                ${(record.governance.sessions || []).map(s=>`<tr><td class="mono">${s.effectiveDate}</td><td>${s.agenda}</td><td>${s.minutes}</td><td>${s.comments}</td></tr>`).join("") || '<tr><td colspan="4">Sin sesiones anteriores registradas.</td></tr>'}
-              </tbody></table>
-              <h4>Adendas a convenios</h4>
-              <table class="apec-cell-table"><thead><tr><th>N°</th><th>Fecha</th><th>Convenio</th><th>Documento</th><th>Comentarios</th></tr></thead><tbody>
-                ${(record.governance.agreementAddendums || []).map(a=>`<tr><td>${a.number}</td><td class="mono">${a.approvalDate}</td><td>${a.agreement}</td><td>${a.documentCode}</td><td>${a.comments}</td></tr>`).join("") || '<tr><td colspan="5">Sin adendas de convenio</td></tr>'}
-              </tbody></table>
-            </td>
-          </tr>
-          <tr>
-            <td class="apec-form-label">IV. Documentos de planificación y gestión</td>
-            <td class="apec-form-val">
-              <table class="apec-cell-table">
-                <thead><tr><th rowspan="2">Documento</th><th colspan="2">Fecha de aprobación</th><th rowspan="2">Sumilla</th></tr><tr><th>Por Director Nacional del Proyecto</th><th>Por Comité Directivo</th></tr></thead>
+                <thead><tr><th rowspan="2">IV. Documentos de planificación y gestión</th><th colspan="2">Fecha de aprobación</th><th rowspan="2">Sumilla</th></tr><tr><th>Por Director Nacional del Proyecto</th><th>Por Comité Directivo</th></tr></thead>
                 <tbody>
                   ${record.planningInstruments.map((p,i) => `<tr><td>${i+1}. ${p.instrument}</td><td class="mono">${p.directorApprovalDate || "Pendiente"}</td><td class="mono">${p.committeeApprovalDate || "Pendiente"}</td><td>${p.comments}${record.documentLinks?.[`IV. Planificación|${i}`] ? `<br>Enlace: ${record.documentLinks[`IV. Planificación|${i}`]}` : ""}${record.documentAttachments?.[`IV. Planificación|${i}`] ? `<br>Archivo: ${record.documentAttachments[`IV. Planificación|${i}`].name}` : ""}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
           </tr>
-          <tr>
-            <td class="apec-form-label">V. Control integrado de cambios</td>
-            <td class="apec-form-val">${changeControlsHtml}</td>
-          </tr>
-          <tr>
-            <td class="apec-form-label">VI. Contratación del personal de la UGP</td>
-            <td class="apec-form-val">${ugpHtml}</td>
-          </tr>
-          <tr>
-            <td class="apec-form-label">VII. Contratación de bienes y servicios</td>
-            <td class="apec-form-val">${goodsHtml}</td>
-          </tr>
-          <tr>
-            <td class="apec-form-label">VIII. Taller de inicio o de incepción</td>
-            <td class="apec-form-val">
+          <tr data-section="VIII"><td colspan="2" class="apec-form-val">
               <table class="apec-cell-table">
-                <thead><tr><th>Documento / Aspecto</th><th style="width:95px;">Fecha</th><th>Comentario</th></tr></thead>
+                <thead><tr><th>V. Hitos del proyecto</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
                 <tbody>
-                  ${record.inceptionWorkshop.map((w) => `<tr><td>${w.aspect}</td><td class="mono">${w.date}</td><td>${w.comment}</td></tr>`).join("")}
+                  ${record.inceptionWorkshop.map((w,i) => `<tr><td>${i+1}. ${w.aspect}${evidence("VIII. Taller de inicio|"+i)?"<br>"+evidence("VIII. Taller de inicio|"+i):""}</td><td class="mono">${w.date}</td><td>${w.comment}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
           </tr>
-          <tr>
-            <td class="apec-form-label">IX. Monitoreo, reportes y evaluaciones</td>
+          <tr data-section="IX">
+            <td class="apec-form-label">VI. Monitoreo, reportes y evaluaciones</td>
             <td class="apec-form-val">
               <strong>A. Reportes anuales de ejecución (PIR)</strong>
               <table class="apec-cell-table" style="margin-bottom:6px;">
@@ -411,8 +246,8 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               </table>
             </td>
           </tr>
-          <tr>
-            <td class="apec-form-label">X. Comunicaciones e identidad visual</td>
+          <tr data-section="X">
+            <td class="apec-form-label">VII. Comunicaciones e identidad visual</td>
             <td class="apec-form-val">
               <table class="apec-cell-table">
                 <thead><tr><th>Documento</th><th>Comentarios</th></tr></thead>
@@ -422,8 +257,8 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               </table>
             </td>
           </tr>
-          <tr>
-            <td class="apec-form-label">XI. Gestión de riesgos</td>
+          <tr data-section="XI">
+            <td class="apec-form-label">VIII. Gestión de riesgos</td>
             <td class="apec-form-val">
               <div><strong>Plan de gestión de riesgos — Fecha de aprobación:</strong> <span class="mono">${record.riskManagement.planApprovalDate}</span></div>
               <div style="margin-top:4px;"><strong>Sumilla de principales riesgos o alertas:</strong> ${record.riskManagement.mainRisksSummary}</div>
@@ -434,8 +269,8 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               </tbody></table>
             </td>
           </tr>
-          <tr>
-            <td class="apec-form-label">XII. Gestión del conocimiento</td>
+          <tr data-section="XII">
+            <td class="apec-form-label">IX. Gestión del conocimiento</td>
             <td class="apec-form-val">
               <div><strong>Plan de gestión de conocimiento — Fecha aprobación:</strong> <span class="mono">${record.knowledgeManagement.planApprovalDate}</span></div>
               <div style="margin-top:3px;"><strong>Lecciones aprendidas y capacidades:</strong> ${record.knowledgeManagement.lessonsLearnedSummary}</div>
@@ -445,8 +280,8 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               <div style="margin-top:3px;"><strong>Enlace SINIA:</strong> <span class="mono">${record.knowledgeManagement.siniaLink}</span></div>
             </td>
           </tr>
-          <tr>
-            <td class="apec-form-label">XIII. Cierre del proyecto</td>
+          <tr data-section="XIII">
+            <td class="apec-form-label">X. Cierre del proyecto</td>
             <td class="apec-form-val">
               <table class="apec-cell-table" style="margin-bottom:6px;">
                 <thead><tr><th>Documento / aspecto</th><th>Comentarios</th></tr></thead>
@@ -456,8 +291,8 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               </table>
             </td>
           </tr>
-          <tr>
-            <td class="apec-form-label">Alertas o asuntos pendientes</td>
+          <tr data-section="Alertas">
+            <td class="apec-form-label">XI. Alertas o asuntos pendientes</td>
             <td class="apec-form-val">
               <table class="apec-cell-table">
                 <thead><tr><th>N.°</th><th>Alerta / Asunto pendiente</th><th>Decisión o acción requerida</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead>
@@ -467,8 +302,8 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               </table>
             </td>
           </tr>
-          <tr>
-            <td class="apec-form-label">XIV. Registro y validación de la ficha</td>
+          <tr data-section="XIV">
+            <td class="apec-form-label">XII. Registro y validación de la ficha</td>
             <td class="apec-form-val">
               <table class="apec-cell-table" style="margin-bottom:6px;">
                 <tbody>
@@ -489,7 +324,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               <h4>Índice de evidencia documental adjunta (PDF)</h4>
               <table class="apec-cell-table"><thead><tr><th>Referencia</th><th>Archivo</th></tr></thead><tbody>
                 ${[
-                  ...Object.entries(record.documentAttachments || {}).map(([key, attachment]) => `<tr><td>${escapeHtml(key)}</td><td>${attachment.name}</td></tr>`),
+                  ...Object.entries(record.documentAttachments || {}).filter(([key])=>!/^(V\.|VI\.|VII\.)/.test(key)).map(([key, attachment]) => `<tr><td>${escapeHtml(key)}</td><td>${attachment.name}</td></tr>`),
                   ...record.baseDocuments.filter(d=>d.attachment).map(d=>`<tr><td>${d.document}</td><td>${d.attachment?.name || ""}</td></tr>`)
                 ].join("") || '<tr><td colspan="2">Sin archivos PDF adjuntos.</td></tr>'}
               </tbody></table>
@@ -507,10 +342,10 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
   const parsed = new DOMParser().parseFromString(html, "text/html");
   if (sections.length !== executionReportSections.length) {
     for (const row of parsed.querySelectorAll(".apec-form-table > tbody > tr")) {
-      const label = row.querySelector(".apec-form-label")?.textContent?.trim() || "";
-      if (!sections.some(section => section === "Alertas" ? label.startsWith("Alertas") : label.startsWith(`${section}.`))) row.remove();
+      const id = row.getAttribute("data-section");
+      if (!sections.some(section => section === id)) row.remove();
     }
-    parsed.title += ` — ${executionReportSections.filter(section => sections.includes(section)).join(", ")}`;
+    parsed.title += ` — ${executionReportSections.filter(section => sections.includes(section)).map(visibleSectionLabel).join(", ")}`;
   }
   printWindow.document.write("<!DOCTYPE html>" + parsed.documentElement.outerHTML);
   printWindow.document.close();

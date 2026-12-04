@@ -1,5 +1,6 @@
 import type { ExecutionGovernance, GovernanceCommitteeKind } from "../domain/ExecutionRecord";
 import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
+import { visibleSectionLabel } from "../application/visibleSections";
 
 const kinds: { key: GovernanceCommitteeKind; name: string; leader: string }[] = [
   { key: "directivo", name: "Comité Directivo", leader: "Presidente del Comité Directivo" },
@@ -20,7 +21,7 @@ const membersList = (value?: string) => {
 };
 export function ExecutionGovernanceView({ governance, edit, document }: Props) {
   return <section className="execution-governance">
-    <div className="execution-horizontal-heading"><h3>Gobernanza</h3>{edit}</div>
+    <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("III")}</h3>{edit}</div>
     {kinds.map(({ key, name, leader }) => {
       const committee = governance.committees?.[key];
       return <div className="execution-committee" key={key}>

@@ -63,15 +63,53 @@ try {
     await evaluate("document.querySelector('.execution-section-dialog button[aria-label=\"Cerrar edición\"]').click()");
     await waitFor(()=>evaluate("!document.querySelector('.execution-section-dialog')"));
   };
-  assert.equal(await evaluate("document.querySelectorAll('.execution-section-pencil').length"),15);
+  assert.equal(await evaluate("document.querySelectorAll('.execution-section-pencil').length"),12);
   assert.equal(await evaluate("document.querySelectorAll('.execution-context-action').length"),0);
   assert.equal(await evaluate("!document.body.innerText.includes('Gestionar archivo') && !document.body.innerText.includes('Editar todos los campos')"),true);
-  for(const id of ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","Alertas","XIV"]){
+  for(const id of ["I","III","II","IV","VIII","IX","X","XI","XII","XIII","Alertas","XIV"]){
     await openSection(id);
     assert.equal(await evaluate("!!document.querySelector('.execution-section-form') && !!document.querySelector('.execution-section-dialog input, .execution-section-dialog textarea, .execution-section-dialog select')"),true);
     await closeSection();
   }
-  console.log("PASS: 15 secciones con un lápiz y formulario propio; sin controles individuales");
+  console.log("PASS: 12 secciones con un lápiz y formulario propio; sin controles individuales");
+  assert.equal(await evaluate("!Array.from(document.querySelectorAll('.execution-section-pencil')).some(b=>/^Editar sección (V|VI|VII):/.test(b.getAttribute('aria-label')))"),true);
+  assert.equal(await evaluate("Boolean(document.querySelector('.execution-planning-documents').compareDocumentPosition(document.querySelector('.execution-project-milestones')) & Node.DOCUMENT_POSITION_FOLLOWING)"),true);
+  assert.equal(await evaluate("document.querySelector('.execution-project-milestones tbody tr').cells[0].textContent.startsWith('1. ')"),true);
+  await openSection("VIII");
+  assert.equal(await clickText("Añadir hito"),true);
+  await sleep(100);
+  assert.equal(await evaluate(`(()=>{
+    const card=Array.from(document.querySelectorAll('.execution-section-list > .execution-section-card')).at(-1);
+    const name=card.querySelector('input[type=text]');const date=card.querySelector('input[type=date]');
+    const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+    setter.call(name,'Hito QA 2026');name.dispatchEvent(new Event('input',{bubbles:true}));
+    setter.call(date,'2026-12-04');date.dispatchEvent(new Event('input',{bubbles:true}));date.dispatchEvent(new Event('change',{bubbles:true}));
+    const pdf=card.querySelector('input[type=file]');
+    const file=new File(['%PDF-1.4\\n%%EOF'],'hito-qa.pdf',{type:'application/pdf'});
+    const data=new DataTransfer();data.items.add(file);pdf.files=data.files;pdf.dispatchEvent(new Event('change',{bubbles:true}));return true;
+  })()`),true);
+  await waitFor(()=>evaluate("document.querySelector('.execution-section-dialog')?.innerText.includes('hito-qa.pdf')"));
+  assert.equal(await clickText("Guardar sección"),true);
+  await waitFor(()=>evaluate("!document.querySelector('.execution-section-dialog')"));
+  assert.equal(await evaluate(`(()=>{const r=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('minam_execution_tracking_v1_'))));return r.inceptionWorkshop.at(-1).aspect==='Hito QA 2026'&&r.inceptionWorkshop.at(-1).date==='2026-12-04'&&r.documentAttachments['VIII. Taller de inicio|'+(r.inceptionWorkshop.length-1)]?.name==='hito-qa.pdf'&&Array.isArray(r.changeControls)&&Array.isArray(r.ugpStaff)&&Array.isArray(r.goodsAndServices);})()`),true);
+  console.log("PASS: Hitos numerados, alta y persistencia; apartados retirados conservados internamente");
+  // Capturar el HTML real de impresión sin abrir una segunda ventana.
+  assert.equal(await evaluate(`(()=>{window.__printed="";window.open=()=>({opener:null,document:{write:html=>window.__printed=html,close:()=>{}}});return true;})()`),true);
+  assert.equal(await clickText("Imprimir ficha"),true);
+  await waitFor(()=>evaluate("!!document.querySelector('.execution-print-options')"));
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-print-options input')).map(x=>x.value)"),["I","III","II","IV","VIII","IX","X","XI","XII","XIII","Alertas","XIV"]);
+  assert.equal(await evaluate("document.querySelector('.execution-print-form button[type=submit]').click();true"),true);
+  await waitFor(()=>evaluate("window.__printed.length>0"));
+  assert.deepEqual(await evaluate("Array.from(new DOMParser().parseFromString(window.__printed,'text/html').querySelectorAll('.apec-form-table > tbody > tr[data-section]')).map(r=>r.dataset.section)"),["I","III","II","IV","VIII","IX","X","XI","XII","XIII","Alertas","XIV"]);
+  assert.equal(await evaluate("window.__printed.includes('Comité Técnico')&&window.__printed.includes('Comité Consultivo')&&window.__printed.includes('Hito QA 2026')"),true);
+  assert.equal(await clickText("Imprimir ficha"),true);
+  await waitFor(()=>evaluate("!!document.querySelector('.execution-print-options')"));
+  assert.equal(await clickText("Limpiar selección"),true);
+  assert.equal(await evaluate("document.querySelector('.execution-print-options input[value=VIII]').click();true"),true);
+  assert.equal(await evaluate("document.querySelector('.execution-print-form button[type=submit]').click();true"),true);
+  await waitFor(()=>evaluate("!document.querySelector('.execution-print-options')"));
+  assert.deepEqual(await evaluate("Array.from(new DOMParser().parseFromString(window.__printed,'text/html').querySelectorAll('.apec-form-table > tbody > tr[data-section]')).map(r=>r.dataset.section)"),["VIII"]);
+  console.log("PASS: impresión completa y selectiva con orden y secciones correctas");
   await openSection("II");
   assert.equal(await evaluate("document.querySelectorAll('.execution-date-control input[type=date]').length"),10);
   assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-section-list > .execution-section-card > h4')).map(e=>e.textContent)"),baseDocumentCatalog.map((title,i)=>`${i+1}. ${title}`));
@@ -166,6 +204,7 @@ try {
   assert.equal(await clickText("SEGUIMIENTO DE EJECUCIÓN"), true);
   await sleep(250);
   assert.equal(await evaluate("document.body.innerText.includes('EVIDENCIA FUNCIONAL MINAM 2026')"), true);
+  assert.equal(await evaluate("document.querySelector('.execution-project-milestones tbody tr:last-child').textContent.includes('Hito QA 2026')&&document.querySelector('.execution-project-milestones tbody tr:last-child').textContent.includes('hito-qa.pdf')"),true);
   assert.equal(await evaluate("document.querySelector('.execution-planning-documents tbody tr').cells[1].textContent==='2026-11-01'&&document.querySelector('.execution-planning-documents tbody tr').cells[2].textContent==='2026-11-02'&&document.querySelector('.execution-planning-documents tbody tr').cells[3].textContent.includes('plan-qa.pdf')"),true);
   console.log("PASS: persistencia después de recarga");
 

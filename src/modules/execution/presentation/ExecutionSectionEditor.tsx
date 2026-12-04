@@ -6,13 +6,14 @@ import { pirDocumentKey, addendumDocumentKey } from "../application/executionDoc
 import { normalizeExecutionDates } from "../application/executionDates";
 import { ExecutionDateField } from "./ExecutionDateField";
 import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
+import { visibleSectionLabel } from "../application/visibleSections";
 import { countWords } from "../application/documentCatalog";
 import type { GovernanceCommitteeKind } from "../domain/ExecutionRecord";
 
 export const sectionTitles = {
   I:"Elementos para el seguimiento", II:"Documentos base", III:"Gobernanza y organización",
   IV:"Documentos de planificación y gestión", V:"Control integrado de cambios", VI:"Contratación del personal UGP",
-  VII:"Contratación de bienes y servicios", VIII:"Taller de inicio", IX:"Monitoreo, reportes y evaluaciones",
+  VII:"Contratación de bienes y servicios", VIII:"Hitos del proyecto", IX:"Monitoreo, reportes y evaluaciones",
   X:"Comunicaciones e identidad visual", XI:"Gestión de riesgos", XII:"Gestión del conocimiento",
   XIII:"Cierre del proyecto", Alertas:"Alertas o asuntos pendientes", XIV:"Registro y validación de la ficha",
 } as const;
@@ -110,7 +111,7 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
         const prefix=path[0]==="ugpStaff"&&path.length===1?"VI. Personal UGP|"+row.id+"|":path[0]==="goodsAndServices"&&path.length===1?"VII. Bienes y servicios|"+row.id+"|":null;
         setDraft(prev=>{const next=structuredClone(prev);put(next,path,rows.slice(0,-1));for(const key of Object.keys({...next.documentLinks,...next.documentAttachments})){if(!keys.has(key)&&!(prefix&&key.startsWith(prefix)))continue;if(next.documentLinks){if(record.documentLinks?.[key]!==undefined)next.documentLinks[key]=record.documentLinks[key];else delete next.documentLinks[key];}if(next.documentAttachments){if(record.documentAttachments?.[key])next.documentAttachments[key]=record.documentAttachments[key];else delete next.documentAttachments[key];}}return next;});
       }}>Quitar nuevo registro</button>}</>,path.join(".")+":"+i,compact&&i<asRows(record,path).length))}
-      {newRow&&<button type="button" className="btn btn-secondary btn-sm execution-section-add" onClick={()=>add(path,newRow(rows),title)}><Plus size={14}/>{path.at(-1)==="coreIndicators"?"Añadir indicador":path.at(-1)==="sessions"?"Añadir sesión":path.at(-1)==="addendums"||path.at(-1)==="agreementAddendums"?"Añadir adenda":path.at(-1)==="deliverables"?"Añadir entregable":path.at(-1)==="baseDocuments"||path.at(-1)==="documents"?"Añadir documento":"Añadir registro"}</button>}
+      {newRow&&<button type="button" className="btn btn-secondary btn-sm execution-section-add" onClick={()=>add(path,newRow(rows),title)}><Plus size={14}/>{path.at(-1)==="inceptionWorkshop"?"Añadir hito":path.at(-1)==="coreIndicators"?"Añadir indicador":path.at(-1)==="sessions"?"Añadir sesión":path.at(-1)==="addendums"||path.at(-1)==="agreementAddendums"?"Añadir adenda":path.at(-1)==="deliverables"?"Añadir entregable":path.at(-1)==="baseDocuments"||path.at(-1)==="documents"?"Añadir documento":"Añadir registro"}</button>}
     </div>;
   };
   const docAt=(key:string,label:string):Doc=>({key,label});
@@ -147,7 +148,7 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
       })}<button type="button" className="btn btn-secondary btn-sm execution-section-add" onClick={()=>add(["changeControls"],{id:uuid(),number:nextNumber(asRows(draft,["changeControls"])),descriptionAndJustification:"",impact:"",requesterName:actor,requesterRole:"",requestDate:"Pendiente",requestDoc:"",approverName:"Pendiente",approverRole:"",approvalDate:"Pendiente",approvalDoc:"Pendiente",currentStatus:"Solicitado",statusDate:today,verifiedBy:"Pendiente",verifierRole:"",verificationDoc:"Pendiente"})}><Plus size={14}/>Nueva solicitud</button></div>;
       case "VI":return list("Contratos de personal",["ugpStaff"],staffFields,(r,i)=>txt(r.positionTitle)||`Contrato ${i+1}`,r=>[["tdr","TDR DNP"],["tdr-pfo","TDR PFO"],["comite","Comité evaluador"],["bases","Bases aprobadas"],["convocatoria","Convocatoria"],["informe","Informe de evaluación"],["resultados","Resultados"],["contrato","Contrato"]].map(([k,l])=>docAt(`VI. Personal UGP|${r.id}|${k}`,l)),()=>blank(staffFields,{id:uuid(),addendums:[]}),(r,i)=>addenda(["ugpStaff",i,"addendums"],`VI. Personal UGP|${r.id}`),true);
       case "VII":return list("Contrataciones",["goodsAndServices"],goodsFields,(r,i)=>txt(r.serviceName)||`Proceso ${i+1}`,r=>[docAt(`VII. Bienes y servicios|${r.id}|tdr`,"TDR / especificación"),docAt(`VII. Bienes y servicios|${r.id}|contrato`,"Contrato")],()=>blank(goodsFields,{id:uuid(),deliverables:[],addendums:[]}),(r,i)=><>{list("Entregables",["goodsAndServices",i,"deliverables"],deliverableFields,(del,j)=>`Entregable ${del.number??j+1}`,del=>[["entregable","Entregable"],["aprobacion","Aprobación"],["pago","Conformidad de pago"]].map(([k,l])=>docAt(`VII. Bienes y servicios|${r.id}|${del.number}|${k}`,l)),rows=>blank(deliverableFields,{number:nextNumber(rows),paymentStatus:"Pendiente"}))}{addenda(["goodsAndServices",i,"addendums"],`VII. Bienes y servicios|${r.id}`)}</>,true);
-      case "VIII":return list("Documentos y aspectos del taller",["inceptionWorkshop"],[f("aspect","Documento o aspecto","text",true),d("date","Fecha"),t("comment","Comentario")],(r,i)=>txt(r.aspect)||`Registro ${i+1}`,(_,i)=>[docAt("VIII. Taller de inicio|"+i,"Documento")],()=>({aspect:"",date:"",comment:""}));
+      case "VIII":return list("Hitos del proyecto",["inceptionWorkshop"],[f("aspect","Documento o aspecto","text",true),d("date","Fecha"),t("comment","Comentario")],(r,i)=>`${i+1}. ${txt(r.aspect)||"Hito"}`,(_,i)=>[docAt("VIII. Taller de inicio|"+i,"Documento")],()=>({aspect:"",date:"",comment:""}));
       case "IX":return <>
         {card("A. Reportes anuales de ejecución (PIR)",<><label className="execution-section-duration">Duración del proyecto (años)<select className="execution-field" value={draft.monitoring.pir.durationYears||draft.monitoring.pir.pirDocuments.length||5} onChange={e=>{
           const duration=Number(e.target.value);
@@ -189,14 +190,14 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
       }
     }
     if(section==="III"){const dates=(next.governance.sessions||[]).map(s=>s.effectiveDate).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));if(dates.length)next.governance.lastSessionDate=[next.governance.lastSessionDate,...dates].filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort().at(-1)||next.governance.lastSessionDate;}
-    actions.push(`Se actualizó la sección ${section}. ${sectionTitles[section]}.`);
+    actions.push(`Se actualizó la sección ${visibleSectionLabel(section)}.`);
     for(const {path,label} of Object.values(changes))if(!path||JSON.stringify(get(record,path))!==JSON.stringify(get(next,path)))actions.push(`Se actualizó: ${label}.`);
     if(onSave(next,actions))onClose();else setError("No se pudo guardar. Compruebe el espacio disponible y vuelva a intentar.");
   };
   return <div className="modal-overlay execution-section-overlay"><div ref={dialog} tabIndex={-1} className="modal-content execution-section-dialog" role="dialog" aria-modal="true" aria-labelledby="execution-section-title" onKeyDown={e=>{
     if(e.key==="Escape"){e.stopPropagation();close();}
     if(e.key==="Tab"){const nodes=Array.from(dialog.current?.querySelectorAll<HTMLElement>("button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],summary")||[]).filter(n=>n.getClientRects().length);const first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}
-  }}><header className="execution-section-header"><div><small>Seguimiento de ejecución · Nivel 2</small><h3 id="execution-section-title">{section==="Alertas"?"":section+". "}{sectionTitles[section]}</h3></div><button type="button" className="preview-close-btn" aria-label="Cerrar edición" onClick={close}><X size={20}/></button></header>
+  }}><header className="execution-section-header"><div><small>Seguimiento de ejecución · Nivel 2</small><h3 id="execution-section-title">{visibleSectionLabel(section)}</h3></div><button type="button" className="preview-close-btn" aria-label="Cerrar edición" onClick={close}><X size={20}/></button></header>
     <form className="execution-section-form" onSubmit={submit} onInvalid={e=>{let parent=(e.target as HTMLElement).parentElement;while(parent){if(parent.tagName==="DETAILS")(parent as HTMLDetailsElement).open=true;parent=parent.parentElement;}}}>
       <div className="execution-section-body">{content()}</div>
       <footer className="execution-section-footer">{error&&<p role="alert" className="execution-section-error">{error}</p>}{confirmClose?<div className="execution-section-confirm"><strong>¿Descartar los cambios de esta sección?</strong><button type="button" className="btn btn-secondary" onClick={()=>setConfirmClose(false)}>Continuar editando</button><button type="button" className="btn btn-primary" onClick={onClose}>Descartar</button></div>:<div className="execution-section-footer-row"><small>{busy?"Procesando PDF…":changed?"Cambios pendientes de guardar":"Sin cambios pendientes"}</small><button type="button" className="btn btn-secondary" onClick={close}>Cancelar</button><button type="submit" className="btn btn-primary" disabled={!changed||busy}>Guardar sección</button></div>}</footer>
