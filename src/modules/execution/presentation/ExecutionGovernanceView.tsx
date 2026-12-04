@@ -12,6 +12,12 @@ interface Props {
   document: (label: string, key: string) => React.ReactNode;
 }
 const display = (value?: string) => value?.trim() || "Pendiente";
+const membersList = (value?: string) => {
+  const content = display(value);
+  if (content === "Pendiente") return content;
+  const parts = content.split(/[\r\n;]/u.test(content) ? /\r?\n|;/u : /,(?![^()]*\))/u).map(part=>part.trim().replace(/^\d+[.)]\s*/u,"")).filter(Boolean);
+  return <ol className="execution-committee-members">{parts.map((part,i)=><li key={i}>{part}</li>)}</ol>;
+};
 export function ExecutionGovernanceView({ governance, edit, document }: Props) {
   return <section className="execution-governance">
     <div className="execution-horizontal-heading"><h3>Gobernanza</h3>{edit}</div>
@@ -22,7 +28,7 @@ export function ExecutionGovernanceView({ governance, edit, document }: Props) {
         <table className="apec-cell-table">
           <thead><tr><th style={{width:"50px"}}>N.°</th><th>Datos generales</th><th>Información</th></tr></thead>
           <tbody>
-            <tr><td>1</td><td>Miembros del {name}</td><td>{display(committee?.members)}</td></tr>
+            <tr><td>1</td><td>Miembros del {name}</td><td>{membersList(committee?.members)}</td></tr>
             <tr><td>2</td><td>Documentos de designación</td><td>{committee?.designationDocuments.length
               ? committee.designationDocuments.map(d => <div key={d.id}>{document(d.title, governanceDesignationKey(key,d.id))}</div>)
               : "Pendiente"}</td></tr>

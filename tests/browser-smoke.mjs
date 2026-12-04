@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { baseDocumentCatalog, planningDocumentCatalog } from "../src/modules/execution/application/documentCatalog.ts";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const profile = await mkdtemp(join(tmpdir(), "minam-ogcai-smoke-"));
@@ -72,7 +73,8 @@ try {
   }
   console.log("PASS: 15 secciones con un lápiz y formulario propio; sin controles individuales");
   await openSection("II");
-  assert.equal(await evaluate("document.querySelectorAll('.execution-date-control input[type=date]').length === document.querySelectorAll('.execution-section-card').length"),true);
+  assert.equal(await evaluate("document.querySelectorAll('.execution-date-control input[type=date]').length"),10);
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-section-list > .execution-section-card > h4')).map(e=>e.textContent)"),baseDocumentCatalog.map((title,i)=>`${i+1}. ${title}`));
   assert.equal(await evaluate(`(()=>{const input=document.querySelector('.execution-date-control input[type=date]');const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(input,'2026-12-02');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return input.value==='2026-12-02';})()`),true);
   await sleep(100);
   assert.equal(await clickText("Guardar sección"),true);
@@ -89,6 +91,44 @@ try {
   await openSection("II");
   await closeSection();
   console.log("PASS: calendario en documentos, selección y persistencia de fecha");
+  assert.equal(await evaluate("Boolean(document.querySelector('.execution-governance').compareDocumentPosition(document.querySelector('.execution-base-documents')) & Node.DOCUMENT_POSITION_FOLLOWING)"),true);
+  assert.equal(await evaluate("document.querySelectorAll('.execution-base-documents tbody tr').length"),10);
+  assert.equal(await evaluate("document.querySelectorAll('.execution-planning-documents tbody tr').length"),14);
+  assert.equal(await evaluate("document.querySelectorAll('.execution-committee-members li').length > 1"),true);
+  await openSection("IV");
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-section-list > .execution-section-card > h4')).map(e=>e.textContent)"),planningDocumentCatalog.map((title,i)=>`${i+1}. ${title}`));
+  assert.equal(await evaluate("document.querySelectorAll('.execution-date-control input[type=date]').length"),28);
+  assert.equal(await evaluate(`(()=>{
+    const inputs=document.querySelectorAll('.execution-date-control input[type=date]');
+    const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+    setter.call(inputs[0],'2026-11-01');inputs[0].dispatchEvent(new Event('input',{bubbles:true}));inputs[0].dispatchEvent(new Event('change',{bubbles:true}));
+    setter.call(inputs[1],'2026-11-02');inputs[1].dispatchEvent(new Event('input',{bubbles:true}));inputs[1].dispatchEvent(new Event('change',{bubbles:true}));return true;
+  })()`),true);
+  const setSummary=async value=>evaluate(`(()=>{const input=document.querySelector('.execution-section-list textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,${JSON.stringify(value)});input.dispatchEvent(new Event('input',{bubbles:true}));return true;})()`);
+  await setSummary(Array(21).fill("palabra").join(" "));
+  await sleep(100);
+  assert.equal(await clickText("Guardar sección"),true);
+  await waitFor(()=>evaluate("document.body.innerText.includes('debe tener como máximo 20 palabras')"));
+  await setSummary("Resumen validado");
+  assert.equal(await evaluate(`(()=>{
+    const docs=document.querySelectorAll('.execution-section-list .execution-section-document');
+    const pdf=docs[0]?.querySelector('input[type=file]');
+    const link=docs[1]?.querySelector('input[type=url]');
+    if(!pdf||!link)return false;
+    const file=new File(['%PDF-1.4\\n%%EOF'],'plan-qa.pdf',{type:'application/pdf'});
+    const data=new DataTransfer();data.items.add(file);pdf.files=data.files;pdf.dispatchEvent(new Event('change',{bubbles:true}));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(link,'https://example.com/plan-qa');
+    link.dispatchEvent(new Event('input',{bubbles:true}));
+    return true;
+  })()`),true);
+  await waitFor(()=>evaluate("document.querySelector('.execution-section-dialog')?.innerText.includes('plan-qa.pdf')"));
+  await sleep(100);
+  assert.equal(await clickText("Guardar sección"),true);
+  await waitFor(()=>evaluate("!document.querySelector('.execution-section-dialog')"));
+  assert.equal(await evaluate(`(()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('minam_execution_tracking_v1_'));const r=JSON.parse(localStorage.getItem(k));const p=r.planningInstruments[0];return r.baseDocuments.length===10&&r.planningInstruments.length===14&&p.directorApprovalDate==='2026-11-01'&&p.committeeApprovalDate==='2026-11-02'&&p.comments==='Resumen validado';})()`),true);
+  assert.equal(await evaluate(`(()=>{const rows=document.querySelectorAll('.execution-planning-documents tbody tr');return rows[0].cells[3].querySelector('a')?.textContent.includes('plan-qa.pdf')&&rows[1].cells[3].querySelector('a')?.href==='https://example.com/plan-qa';})()`),true);
+  console.log("PASS: catálogo 10/14, orden, enumeración, fechas independientes y límite de sumilla");
+  console.log("PASS: PDF y enlace de planificación en la columna Sumilla");
   await openSection("I");
   assert.equal(await evaluate("document.querySelectorAll('.execution-section-fields textarea').length >= 3"),true);
 
@@ -126,6 +166,7 @@ try {
   assert.equal(await clickText("SEGUIMIENTO DE EJECUCIÓN"), true);
   await sleep(250);
   assert.equal(await evaluate("document.body.innerText.includes('EVIDENCIA FUNCIONAL MINAM 2026')"), true);
+  assert.equal(await evaluate("document.querySelector('.execution-planning-documents tbody tr').cells[1].textContent==='2026-11-01'&&document.querySelector('.execution-planning-documents tbody tr').cells[2].textContent==='2026-11-02'&&document.querySelector('.execution-planning-documents tbody tr').cells[3].textContent.includes('plan-qa.pdf')"),true);
   console.log("PASS: persistencia después de recarga");
 
   // Iteración 3: los tres comités se editan desde el único lápiz de Gobernanza.
@@ -243,6 +284,20 @@ try {
   })()`),true);
   await send("Emulation.clearDeviceMetricsOverride");
   console.log("PASS: gobernanza adaptable a viewport móvil");
+  assert.equal(await clickText("Volver"),true);
+  await waitFor(()=>evaluate("document.querySelectorAll('.project-name-btn').length===10"));
+  const projectNames=await evaluate("Array.from(document.querySelectorAll('.project-name-btn')).map(b=>b.textContent.trim())");
+  for(const name of projectNames){
+    assert.equal(await evaluate(`(()=>{const b=Array.from(document.querySelectorAll('.project-name-btn')).find(b=>b.textContent.trim()===${JSON.stringify(name)});if(!b)return false;b.click();return true;})()`),true);
+    await waitFor(()=>evaluate("document.body.innerText.includes('SEGUIMIENTO DE EJECUCIÓN')"));
+    assert.equal(await clickText("SEGUIMIENTO DE EJECUCIÓN"),true);
+    await waitFor(()=>evaluate("!!document.querySelector('.execution-planning-documents')"));
+    assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-base-documents tbody tr')).map(r=>r.cells[0].textContent.replace(/^(\\d+\\.\\s*)/,'').replace(/\\s*\\(sin archivo\\)\\s*$/,'').trim())"),baseDocumentCatalog);
+    assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-planning-documents tbody tr')).map(r=>r.cells[0].textContent.replace(/^(\\d+\\.\\s*)/,'').trim())"),planningDocumentCatalog);
+    assert.equal(await clickText("Volver"),true);
+    await waitFor(()=>evaluate("document.querySelectorAll('.project-name-btn').length===10"));
+  }
+  console.log("PASS: catálogo idéntico en los 10 proyectos del listado");
   console.log("PASS: smoke funcional (navegador Chrome aislado)");
 } finally {
   socket?.close();

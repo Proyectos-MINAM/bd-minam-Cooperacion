@@ -292,9 +292,9 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
             <td class="apec-form-label">II. Documentos base</td>
             <td class="apec-form-val">
               <table class="apec-cell-table">
-                <thead><tr><th>Documento</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
+                <thead><tr><th>Documentos base</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
                 <tbody>
-                  ${record.baseDocuments.map((d,i) => `<tr><td>${d.document}${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl ? `<br>Enlace: ${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl}` : ""}${d.attachment ? `<br>Archivo: ${d.attachment.name}` : ""}</td><td class="mono">${d.date}</td><td>${d.comments}</td></tr>`).join("")}
+                  ${record.baseDocuments.map((d,i) => `<tr><td>${i+1}. ${d.document}${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl ? `<br>Enlace: ${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl}` : ""}${d.attachment ? `<br>Archivo: ${d.attachment.name}` : ""}</td><td class="mono">${d.date}</td><td>${d.comments}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
@@ -327,12 +327,12 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
             </td>
           </tr>
           <tr>
-            <td class="apec-form-label">IV. Instrumentos de planificación y gestión</td>
+            <td class="apec-form-label">IV. Documentos de planificación y gestión</td>
             <td class="apec-form-val">
               <table class="apec-cell-table">
-                <thead><tr><th>Instrumento</th><th style="width:110px;">Fecha aprobación</th><th>Comentarios</th></tr></thead>
+                <thead><tr><th rowspan="2">Documento</th><th colspan="2">Fecha de aprobación</th><th rowspan="2">Sumilla</th></tr><tr><th>Por Director Nacional del Proyecto</th><th>Por Comité Directivo</th></tr></thead>
                 <tbody>
-                  ${record.planningInstruments.map((p) => `<tr><td>${p.instrument}</td><td class="mono">${p.approvalDate}</td><td>${p.comments}</td></tr>`).join("")}
+                  ${record.planningInstruments.map((p,i) => `<tr><td>${i+1}. ${p.instrument}</td><td class="mono">${p.directorApprovalDate || "Pendiente"}</td><td class="mono">${p.committeeApprovalDate || "Pendiente"}</td><td>${p.comments}${record.documentLinks?.[`IV. Planificación|${i}`] ? `<br>Enlace: ${record.documentLinks[`IV. Planificación|${i}`]}` : ""}${record.documentAttachments?.[`IV. Planificación|${i}`] ? `<br>Archivo: ${record.documentAttachments[`IV. Planificación|${i}`].name}` : ""}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>

@@ -6,6 +6,8 @@ export interface ExecutionCoreIndicator {
 }
 
 export interface ExecutionBaseDocument {
+  catalogId?: string;
+  legacyTitle?: string;
   document: string;
   date: string; // YYYY-MM-DD or "N/A"
   comments: string;
@@ -61,6 +63,11 @@ export interface ExecutionGovernance {
 }
 
 export interface ExecutionPlanningInstrument {
+  catalogId?: string;
+  legacyTitle?: string;
+  legacyComments?: string;
+  directorApprovalDate?: string;
+  committeeApprovalDate?: string;
   instrument: string;
   approvalDate: string;
   comments: string;
@@ -292,6 +299,9 @@ export interface ExecutionValidation {
 }
 
 export interface ProjectExecutionRecord {
+  documentCatalogVersion?: number;
+  historicalBaseDocuments?: (ExecutionBaseDocument & { evidenceKey: string })[];
+  historicalPlanningInstruments?: (ExecutionPlanningInstrument & { evidenceKey: string })[];
   documentAttachments?: Record<string, { name: string; data: string }>;
   documentLinks?: Record<string, string>;
   projectId: string;

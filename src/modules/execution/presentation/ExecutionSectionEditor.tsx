@@ -6,18 +6,19 @@ import { pirDocumentKey, addendumDocumentKey } from "../application/executionDoc
 import { normalizeExecutionDates } from "../application/executionDates";
 import { ExecutionDateField } from "./ExecutionDateField";
 import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
+import { countWords } from "../application/documentCatalog";
 import type { GovernanceCommitteeKind } from "../domain/ExecutionRecord";
 
 export const sectionTitles = {
   I:"Elementos para el seguimiento", II:"Documentos base", III:"Gobernanza y organización",
-  IV:"Instrumentos de planificación y gestión", V:"Control integrado de cambios", VI:"Contratación del personal UGP",
+  IV:"Documentos de planificación y gestión", V:"Control integrado de cambios", VI:"Contratación del personal UGP",
   VII:"Contratación de bienes y servicios", VIII:"Taller de inicio", IX:"Monitoreo, reportes y evaluaciones",
   X:"Comunicaciones e identidad visual", XI:"Gestión de riesgos", XII:"Gestión del conocimiento",
   XIII:"Cierre del proyecto", Alertas:"Alertas o asuntos pendientes", XIV:"Registro y validación de la ficha",
 } as const;
 export type SectionId = keyof typeof sectionTitles;
 type Path = (string | number)[];
-type Field = { key:string; label:string; kind?:"text"|"date"|"date-detail"|"multiline"|"select"; options?:string[]; required?:boolean };
+type Field = { key:string; label:string; kind?:"text"|"date"|"date-detail"|"multiline"|"select"; options?:string[]; required?:boolean; maxWords?:number };
 type Doc = { key:string; label:string; url?:string; baseIndex?:number; legacyPath?:Path };
 type Row = Record<string,unknown>;
 type Attachment = {name:string;data:string};
@@ -63,11 +64,12 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
   const close=()=>{if(busy)return;changed?setConfirmClose(true):onClose();};
   const fields=(path:Path,items:Field[],recordName:string=sectionTitles[section])=>{
     const row=asRow(draft,path)||{};
-    return <div className="execution-section-fields">{items.map(item=>{
+    return <div className="execution-section-fields">{items.filter(item=>!row.catalogId||!["document","instrument"].includes(item.key)).map(item=>{
       const value=txt(row[item.key]);
       const onChange=(value:string)=>update([...path,item.key],value,recordName+" · "+item.label);
       return <label key={item.key} className={item.kind==="multiline"?"execution-section-wide":""}><span>{item.label}{item.required?" *":""}</span>
         {item.kind==="date"||item.kind==="date-detail"?<ExecutionDateField value={value} onChange={onChange} label={item.label} required={item.required} combined={item.kind==="date-detail"}/>:item.kind==="select"?<select value={value} onChange={e=>onChange(e.target.value)} className="execution-field">{Array.from(new Set([value,...(item.options||[])])).map(v=><option key={v} value={v}>{v||"Seleccione"}</option>)}</select>:item.kind==="multiline"?<textarea className="execution-field" rows={3} value={value} required={item.required} onChange={e=>onChange(e.target.value)}/>:<input className="execution-field" value={value} required={item.required} type="text" onChange={e=>onChange(e.target.value)}/>}
+        {item.maxWords!==undefined&&<small aria-live="polite" className={countWords(value)>item.maxWords?"execution-section-error":undefined}>{countWords(value)} / {item.maxWords} palabras</small>}
       </label>;
     })}</div>;
   };
@@ -117,7 +119,8 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
   const content=()=>{
     switch(section){
       case "I":return list("Indicadores y metas",["coreIndicators"],indicatorFields,(r,i)=>`Indicador ${r.code||i+1}`,r=>[docAt("I. Indicadores|"+r.code+"|evidencia",`Evidencia ${r.code}`)],rows=>blank(indicatorFields,{code:String(nextNumber(rows,"code"))}));
-      case "II":return list("Documentos registrados",["baseDocuments"],baseFields,(r,i)=>txt(r.document)||`Documento ${i+1}`,(r,i)=>[{key:`II. Documentos base|${i}`,label:"Archivo del documento",url:txt(r.documentUrl),baseIndex:i}],()=>blank(baseFields));
+      case "II":return <>{list("Documentos registrados",["baseDocuments"],baseFields,(r,i)=>`${i+1}. ${txt(r.document)||"Documento"}`,(r,i)=>[{key:`II. Documentos base|${i}`,label:"Archivo del documento",url:txt(r.documentUrl),baseIndex:i}],()=>blank(baseFields),r=>r.legacyTitle?<p><small>Nombre del registro anterior: {txt(r.legacyTitle)}</small></p>:null)}
+        {!!draft.historicalBaseDocuments?.length&&<details className="execution-section-card"><summary>Documentos históricos sin equivalencia confirmada</summary>{draft.historicalBaseDocuments.map(r=><div key={r.evidenceKey}><h4>{r.document}</h4><p>{r.date} · {r.comments}</p>{r.attachment&&<a href={r.attachment.data} download={r.attachment.name}>Descargar {r.attachment.name}</a>}{doc({key:r.evidenceKey,label:"Documento histórico",url:r.documentUrl})}</div>)}</details>}</>;
       case "III":return <>{(["directivo","tecnico","consultivo"] as GovernanceCommitteeKind[]).map((kind) => {
         const title = kind==="directivo"?"Comité Directivo":kind==="tecnico"?"Comité Técnico":"Comité Consultivo";
         const path:Path=["governance","committees",kind];
@@ -133,7 +136,8 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
           ],()=>({id:uuid(),name:"",date:"Pendiente",summary:""}))}
         </>,kind);
       })}</>;
-      case "IV":return list("Instrumentos de gestión",["planningInstruments"],[f("instrument","Instrumento","text",true),d("approvalDate","Fecha de aprobación"),t("comments","Comentarios")],(r,i)=>txt(r.instrument)||`Instrumento ${i+1}`,(_,i)=>[docAt("IV. Planificación|"+i,"Documento de respaldo")],()=>({instrument:"",approvalDate:"",comments:""}));
+      case "IV":return <>{list("Documentos de planificación y gestión",["planningInstruments"],[f("instrument","Documento","text",true),d("directorApprovalDate","Fecha de aprobación por Director Nacional del Proyecto"),d("committeeApprovalDate","Fecha de aprobación por Comité Directivo"),{...t("comments","Sumilla"),maxWords:20}],(r,i)=>`${i+1}. ${txt(r.instrument)||"Documento"}`,(_,i)=>[docAt("IV. Planificación|"+i,"Documento de respaldo")],()=>({instrument:"",approvalDate:"Pendiente",directorApprovalDate:"Pendiente",committeeApprovalDate:"Pendiente",comments:""}),r=><>{r.legacyTitle&&<p><small>Nombre del registro anterior: {txt(r.legacyTitle)}</small></p>}{r.approvalDate&&r.approvalDate!=="Pendiente"&&<p><small>Fecha histórica sin autoridad confirmada: {txt(r.approvalDate)}</small></p>}{r.legacyComments&&<p><small>Comentario histórico: {txt(r.legacyComments)}</small></p>}</>)}
+        {!!draft.historicalPlanningInstruments?.length&&<details className="execution-section-card"><summary>Documentos históricos sin equivalencia confirmada</summary>{draft.historicalPlanningInstruments.map(r=><div key={r.evidenceKey}><h4>{r.instrument}</h4><p>{r.approvalDate} · {r.comments}</p>{doc({key:r.evidenceKey,label:"Documento histórico"})}</div>)}</details>}</>;
       case "V":return <div className="execution-section-list"><h3>Solicitudes de cambio</h3>{draft.changeControls.map((row,i)=>{
         const original=record.changeControls.find(x=>x.id===row.id);
         const initial=original?.currentStatus??"Solicitado";
@@ -171,6 +175,7 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
     const next=normalizeExecutionDates(structuredClone(draft));const actions:string[]=[];
     for(const [key,url] of Object.entries(next.documentLinks||{})){if(url&&url!==(record.documentLinks||{})[key]&&!/^https?:\/\//i.test(url)){setError("Los enlaces deben comenzar con http:// o https://.");return;}}
     if(section==="II")for(let i=record.baseDocuments.length;i<next.baseDocuments.length;i++){const item=next.baseDocuments[i];if(!item.attachment&&!item.documentUrl&&!next.documentAttachments?.["II. Documentos base|"+i]){setError("Cada documento nuevo requiere un PDF o enlace.");return;}}
+    if(section==="IV"){const invalid=next.planningInstruments.findIndex(r=>countWords(r.comments)>20);if(invalid>=0){setError(`La sumilla del documento ${invalid+1} debe tener como máximo 20 palabras.`);return;}}
     if(section==="V"){
       for(const cc of next.changeControls){
         const old=record.changeControls.find(x=>x.id===cc.id);

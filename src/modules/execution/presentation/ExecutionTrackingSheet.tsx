@@ -38,8 +38,9 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
     return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(d);
   };
   const todayISO = () => nowTimestamp().slice(0, 10);
-  const documentLink = (label: string, key: string, explicitUrl?: string) => {
-    const matchingDoc = project.docs.find(doc => typeof doc !== "string" && (doc.name === label || doc.codeSGD === label || doc.type.toLowerCase() === label.toLowerCase()));
+  const projectDocument = (labels: string[]) => project.docs.find(doc => typeof doc !== "string" && labels.some(label=>!!label && (doc.name === label || doc.codeSGD === label || doc.type.toLowerCase() === label.toLowerCase())));
+  const documentLink = (label: string, key: string, explicitUrl?: string, aliases: string[] = []) => {
+    const matchingDoc = projectDocument([label,...aliases]);
     const candidate = record.documentLinks?.[key] || explicitUrl || (typeof matchingDoc === "object" ? matchingDoc.downloadUrl : undefined);
     const url = candidate && /^https?:\/\//i.test(candidate) ? candidate : undefined;
     const baseIndex = key.startsWith("II. Documentos base|") ? Number(key.split("|")[1]) : undefined;
@@ -178,6 +179,10 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
               </table>
             </td>
           </tr>
+          {/* III. GOBERNANZA Y ORGANIZACIÓN */}
+          <tr><td colSpan={2} className="apec-form-val execution-full-section">
+            <ExecutionGovernanceView governance={record.governance} edit={sectionEdit("III")} document={documentLink}/>
+          </td></tr>
           {/* II. DOCUMENTOS BASE */}
           <tr>
             <td colSpan={2} className="apec-form-val execution-full-section">
@@ -192,7 +197,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 <tbody>
                   {record.baseDocuments.map((doc, idx) => (
                     <tr key={idx}>
-                      <td>{documentLink(doc.document, `II. Documentos base|${idx}`, doc.documentUrl)}</td>
+                      <td><strong>{idx + 1}. </strong>{documentLink(doc.document, `II. Documentos base|${idx}`, doc.documentUrl, [doc.legacyTitle || ""])}</td>
                       <td
                         style={{
                           fontFamily: "var(--font-mono)",
@@ -209,39 +214,28 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
               </table>
             </td>
           </tr>
-          {/* III. GOBERNANZA Y ORGANIZACIÓN */}
-          <tr><td colSpan={2} className="apec-form-val execution-full-section">
-            <ExecutionGovernanceView governance={record.governance} edit={sectionEdit("III")} document={documentLink}/>
-          </td></tr>
-          {/* IV. INSTRUMENTOS DE PLANIFICACIÓN Y GESTIÓN */}
+          {/* IV. DOCUMENTOS DE PLANIFICACIÓN Y GESTIÓN */}
           <tr>
-            <td className="apec-form-label">{sectionEdit("IV")}
-              IV. Instrumentos de planificación y gestión
-            </td>
-            <td className="apec-form-val">
-              <table className="apec-cell-table">
+            <td colSpan={2} className="apec-form-val execution-full-section">
+              <table className="apec-cell-table execution-planning-documents">
                 <thead>
                   <tr>
-                    <th style={{ width: "44%" }}>Instrumento</th>
-                    <th style={{ width: "130px" }}>Fecha de aprobación</th>
-                    <th>Comentarios</th>
+                    <th style={{ width: "37%" }} rowSpan={2}>Documentos de planificación y gestión</th>
+                    <th colSpan={2}>Fecha de aprobación</th>
+                    <th rowSpan={2}><div className="execution-base-heading">Sumilla{sectionEdit("IV")}</div></th>
+                  </tr>
+                  <tr>
+                    <th style={{width:"18%"}}>Por Director Nacional del Proyecto</th>
+                    <th style={{width:"18%"}}>Por Comité Directivo</th>
                   </tr>
                 </thead>
                 <tbody>
                   {record.planningInstruments.map((inst, idx) => (
                     <tr key={idx}>
-                      <td>{documentLink(inst.instrument, `IV. Planificación|${idx}`)}</td>
-                      <td
-                        style={{
-                          fontFamily: "var(--font-mono)",
-                          fontSize: "11.5px",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {inst.approvalDate}
-
-                      </td>
-                      <td>{inst.comments}</td>
+                      <td><strong>{idx + 1}. </strong>{inst.instrument}</td>
+                      <td className="execution-mono">{inst.directorApprovalDate || "Pendiente"}</td>
+                      <td className="execution-mono">{inst.committeeApprovalDate || "Pendiente"}</td>
+                      <td>{inst.comments || "—"}{(record.documentLinks?.[`IV. Planificación|${idx}`] || record.documentAttachments?.[`IV. Planificación|${idx}`] || projectDocument([inst.instrument,inst.legacyTitle || ""])) && <div>{documentLink("Documento de respaldo", `IV. Planificación|${idx}`, undefined, [inst.instrument,inst.legacyTitle || ""])}</div>}</td>
                     </tr>
                   ))}
                 </tbody>
