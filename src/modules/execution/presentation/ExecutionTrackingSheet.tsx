@@ -180,10 +180,12 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           </tr>
           {/* II. DOCUMENTOS BASE */}
           <tr>
-            <td className="apec-form-label">{sectionEdit("II")}II. Documentos base</td>
-            <td className="apec-form-val">
-              <table className="apec-cell-table">
+            <td colSpan={2} className="apec-form-val execution-full-section">
+              <table className="apec-cell-table execution-base-documents">
                 <thead>
+                  <tr>
+                    <th colSpan={3}><div className="execution-base-heading"><h3>Documentos base</h3>{sectionEdit("II")}</div></th>
+                  </tr>
                   <tr>
                     <th style={{ width: "48%" }}>Documento</th>
                     <th style={{ width: "115px" }}>Fecha</th>

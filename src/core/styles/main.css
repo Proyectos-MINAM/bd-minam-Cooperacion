@@ -120,6 +120,10 @@
 .execution-horizontal-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; border-bottom:2px solid var(--primary); }
 .execution-horizontal-heading h3 { margin:0; padding:8px 0 10px; color:var(--primary); font-size:15px; font-weight:700; }
 .execution-horizontal-heading .execution-section-pencil { float:none; flex:0 0 auto; margin:0 0 6px; }
+.execution-base-documents { width:100%; }
+.execution-base-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.execution-base-heading h3 { margin:0; color:var(--primary); font-size:15px; font-weight:700; }
+.execution-base-heading .execution-section-pencil { float:none; flex:0 0 auto; margin:0; }
 .execution-committee { padding:0 0 18px; }
 .execution-committee h4 { margin:12px 0 9px; font-size:14px; color:var(--primary); }
 .execution-committee h5 { margin:14px 0 8px; font-size:12px; color:var(--ink-primary); }
