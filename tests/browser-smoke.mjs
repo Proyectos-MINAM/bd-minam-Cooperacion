@@ -63,45 +63,53 @@ try {
     await evaluate("document.querySelector('.execution-section-dialog button[aria-label=\"Cerrar edición\"]').click()");
     await waitFor(()=>evaluate("!document.querySelector('.execution-section-dialog')"));
   };
-  assert.equal(await evaluate("document.querySelectorAll('.execution-section-pencil').length"),12);
-  assert.equal(await evaluate("document.querySelectorAll('.execution-context-action').length"),0);
-  assert.equal(await evaluate("!document.body.innerText.includes('Gestionar archivo') && !document.body.innerText.includes('Editar todos los campos')"),true);
-  for(const id of ["I","III","II","IV","VIII","IX","X","XI","XII","XIII","Alertas","XIV"]){
+  const expectedSections=["I","III","II","IV","VIII","IX","XIII","XIV"];
+  assert.equal(await evaluate("document.querySelectorAll('.execution-section-pencil').length"),8);
+  for(const id of expectedSections){
     await openSection(id);
-    assert.equal(await evaluate("!!document.querySelector('.execution-section-form') && !!document.querySelector('.execution-section-dialog input, .execution-section-dialog textarea, .execution-section-dialog select')"),true);
+    assert.equal(await evaluate("!!document.querySelector('.execution-section-form')"),true);
     await closeSection();
   }
-  console.log("PASS: 12 secciones con un lápiz y formulario propio; sin controles individuales");
-  assert.equal(await evaluate("!Array.from(document.querySelectorAll('.execution-section-pencil')).some(b=>/^Editar sección (V|VI|VII):/.test(b.getAttribute('aria-label')))"),true);
-  assert.equal(await evaluate("Boolean(document.querySelector('.execution-planning-documents').compareDocumentPosition(document.querySelector('.execution-project-milestones')) & Node.DOCUMENT_POSITION_FOLLOWING)"),true);
-  assert.equal(await evaluate("document.querySelector('.execution-project-milestones tbody tr').cells[0].textContent.startsWith('1. ')"),true);
+  assert.equal(await evaluate("document.querySelectorAll('.execution-project-milestones tbody tr').length"),4);
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-physical-reports')).map(t=>t.tBodies[0].rows.length)"),[5,5]);
+  assert.equal(await evaluate("document.querySelectorAll('.execution-closure-catalog tbody tr').length"),12);
   await openSection("VIII");
-  assert.equal(await clickText("Añadir hito"),true);
-  await sleep(100);
   assert.equal(await evaluate(`(()=>{
-    const card=Array.from(document.querySelectorAll('.execution-section-list > .execution-section-card')).at(-1);
-    const name=card.querySelector('input[type=text]');const date=card.querySelector('input[type=date]');
-    const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
-    setter.call(name,'Hito QA 2026');name.dispatchEvent(new Event('input',{bubbles:true}));
-    setter.call(date,'2026-12-04');date.dispatchEvent(new Event('input',{bubbles:true}));date.dispatchEvent(new Event('change',{bubbles:true}));
+    const card=document.querySelector('.execution-section-list > .execution-section-card');
+    const date=card.querySelector('input[type=date]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(date,'2026-12-04');date.dispatchEvent(new Event('input',{bubbles:true}));date.dispatchEvent(new Event('change',{bubbles:true}));
     const pdf=card.querySelector('input[type=file]');
-    const file=new File(['%PDF-1.4\\n%%EOF'],'hito-qa.pdf',{type:'application/pdf'});
+    const file=new File(['%PDF-1.4\\n%%EOF'],'taller-qa.pdf',{type:'application/pdf'});
     const data=new DataTransfer();data.items.add(file);pdf.files=data.files;pdf.dispatchEvent(new Event('change',{bubbles:true}));return true;
   })()`),true);
-  await waitFor(()=>evaluate("document.querySelector('.execution-section-dialog')?.innerText.includes('hito-qa.pdf')"));
+  await waitFor(()=>evaluate("document.querySelector('.execution-section-dialog')?.innerText.includes('taller-qa.pdf')"));
   assert.equal(await clickText("Guardar sección"),true);
   await waitFor(()=>evaluate("!document.querySelector('.execution-section-dialog')"));
-  assert.equal(await evaluate(`(()=>{const r=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('minam_execution_tracking_v1_'))));return r.inceptionWorkshop.at(-1).aspect==='Hito QA 2026'&&r.inceptionWorkshop.at(-1).date==='2026-12-04'&&r.documentAttachments['VIII. Taller de inicio|'+(r.inceptionWorkshop.length-1)]?.name==='hito-qa.pdf'&&Array.isArray(r.changeControls)&&Array.isArray(r.ugpStaff)&&Array.isArray(r.goodsAndServices);})()`),true);
-  console.log("PASS: Hitos numerados, alta y persistencia; apartados retirados conservados internamente");
-  // Capturar el HTML real de impresión sin abrir una segunda ventana.
+  assert.equal(await evaluate(`(()=>{const r=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('minam_execution_tracking_v1_'))));return r.inceptionWorkshop.length===4&&r.inceptionWorkshop[0].date==='2026-12-04'&&r.documentAttachments[r.inceptionWorkshop[0].evidenceKey]?.name==='taller-qa.pdf'&&r.historicalWorkshop.length===11&&Array.isArray(r.changeControls)&&Array.isArray(r.communications);})()`),true);
+  console.log("PASS: ocho secciones, taller fijo, evidencia persistida, histórico conservado");
+  await openSection("XIV");
+  for(const [i,label] of ["Documento con firma digital de elaboración","Documento con firma digital de revisión"].entries()){
+    assert.equal(await evaluate(`(()=>{const input=Array.from(document.querySelectorAll('input[type=file]')).find(e=>e.getAttribute('aria-label')==='Adjuntar PDF: '+${JSON.stringify(label)});if(!input)return false;const file=new File(['%PDF-1.4\\n%%EOF'],'firma-'+${i}+'.pdf',{type:'application/pdf'});const data=new DataTransfer();data.items.add(file);input.files=data.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`),true);
+    await waitFor(()=>evaluate("document.querySelector('.execution-section-dialog').innerText.includes('firma-"+i+".pdf')"));
+  }
+  assert.equal(await clickText("Guardar sección"),true);
+  await waitFor(()=>evaluate("!document.querySelector('.execution-section-dialog')"));
+  assert.equal(await evaluate(`(()=>{const r=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('minam_execution_tracking_v1_'))));return r.documentAttachments['XIV. Validación|firma-elaboracion']?.name==='firma-0.pdf'&&r.documentAttachments['XIV. Validación|firma-revision']?.name==='firma-1.pdf';})()`),true);
+  console.log("PASS: evidencia firmada independiente de elaboración y revisión");
+  await openSection("XIII");
+  assert.equal(await evaluate(`(()=>{const inputs=document.querySelectorAll('.execution-section-dialog input[type=date]');if(inputs.length!==2)return false;const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;['2026-12-01','2026-12-03'].forEach((v,i)=>{setter.call(inputs[i],v);inputs[i].dispatchEvent(new Event('input',{bubbles:true}));inputs[i].dispatchEvent(new Event('change',{bubbles:true}));});return true;})()`),true);
+  assert.equal(await clickText("Guardar sección"),true);
+  await waitFor(()=>evaluate("!document.querySelector('.execution-section-dialog')"));
+  assert.equal(await evaluate("document.querySelector('.execution-closure-catalog tbody tr:nth-child(2)').textContent.includes('2026-12-01')&&document.querySelector('.execution-closure-catalog tbody tr:nth-child(3)').textContent.includes('2026-12-03')"),true);
+  console.log("PASS: fechas independientes del cierre administrativo");
   assert.equal(await evaluate(`(()=>{window.__printed="";window.open=()=>({opener:null,document:{write:html=>window.__printed=html,close:()=>{}}});return true;})()`),true);
   assert.equal(await clickText("Imprimir ficha"),true);
   await waitFor(()=>evaluate("!!document.querySelector('.execution-print-options')"));
-  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-print-options input')).map(x=>x.value)"),["I","III","II","IV","VIII","IX","X","XI","XII","XIII","Alertas","XIV"]);
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-print-options input')).map(x=>x.value)"),expectedSections);
   assert.equal(await evaluate("document.querySelector('.execution-print-form button[type=submit]').click();true"),true);
   await waitFor(()=>evaluate("window.__printed.length>0"));
-  assert.deepEqual(await evaluate("Array.from(new DOMParser().parseFromString(window.__printed,'text/html').querySelectorAll('.apec-form-table > tbody > tr[data-section]')).map(r=>r.dataset.section)"),["I","III","II","IV","VIII","IX","X","XI","XII","XIII","Alertas","XIV"]);
-  assert.equal(await evaluate("window.__printed.includes('Comité Técnico')&&window.__printed.includes('Comité Consultivo')&&window.__printed.includes('Hito QA 2026')"),true);
+  assert.deepEqual(await evaluate("Array.from(new DOMParser().parseFromString(window.__printed,'text/html').querySelectorAll('.apec-form-table > tbody > tr[data-section]')).map(r=>r.dataset.section)"),expectedSections);
+  assert.equal(await evaluate("window.__printed.includes('Comité Técnico')&&window.__printed.includes('Taller de incepción')&&window.__printed.includes('taller-qa.pdf')"),true);
   assert.equal(await clickText("Imprimir ficha"),true);
   await waitFor(()=>evaluate("!!document.querySelector('.execution-print-options')"));
   assert.equal(await clickText("Limpiar selección"),true);
@@ -204,7 +212,7 @@ try {
   assert.equal(await clickText("SEGUIMIENTO DE EJECUCIÓN"), true);
   await sleep(250);
   assert.equal(await evaluate("document.body.innerText.includes('EVIDENCIA FUNCIONAL MINAM 2026')"), true);
-  assert.equal(await evaluate("document.querySelector('.execution-project-milestones tbody tr:last-child').textContent.includes('Hito QA 2026')&&document.querySelector('.execution-project-milestones tbody tr:last-child').textContent.includes('hito-qa.pdf')"),true);
+  assert.equal(await evaluate("document.querySelector('.execution-project-milestones tbody tr:first-child').textContent.includes('taller-qa.pdf')"),true);
   assert.equal(await evaluate("document.querySelector('.execution-planning-documents tbody tr').cells[1].textContent==='2026-11-01'&&document.querySelector('.execution-planning-documents tbody tr').cells[2].textContent==='2026-11-02'&&document.querySelector('.execution-planning-documents tbody tr').cells[3].textContent.includes('plan-qa.pdf')"),true);
   console.log("PASS: persistencia después de recarga");
 
@@ -281,6 +289,7 @@ try {
   console.log("PASS: nueva sesión y PDF de Comité Técnico guardados");
 
   await openSection("IX");
+  assert.equal(await evaluate(`(()=>{const cards=Array.from(document.querySelectorAll('.execution-section-card'));const labels=['6.a. Evaluación final — Fecha prevista','6.b. Evaluación final — Fecha real de finalización'];const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;return labels.every((l,i)=>{const input=cards.find(c=>c.querySelector('h4')?.textContent===l)?.querySelector('input[type=date]');if(!input)return false;setter.call(input,['2026-11-01','2026-11-20'][i]);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return true;});})()`),true);
   assert.equal(await evaluate(`(()=>{const section=Array.from(document.querySelectorAll('.execution-section-list')).find(x=>x.querySelector('h3')?.textContent==='E. Evaluación final');if(!section)return false;const card=section.querySelector('.execution-section-card');const status=card.querySelector('select');const date=card.querySelector('input[type=date]');if(!status||!date)return false;status.value='En proceso';status.dispatchEvent(new Event('change',{bubbles:true}));return date.value===''||!!date.value;})()`),true);
   await sleep(100);
   assert.equal(await evaluate(`(()=>{const section=Array.from(document.querySelectorAll('.execution-section-list')).find(x=>x.querySelector('h3')?.textContent==='E. Evaluación final');return section.querySelector('select').value==='En proceso';})()`),true);
@@ -302,6 +311,7 @@ try {
   assert.equal(await clickText("Guardar sección"),true);
   await sleep(300);
   assert.equal(await evaluate("!document.querySelector('.execution-section-dialog')"),true);
+  assert.equal(await evaluate("document.querySelector('.execution-tracking-catalog').textContent.includes('2026-11-01')&&document.querySelector('.execution-tracking-catalog').textContent.includes('2026-11-20')"),true);
   await openSection("I");
   assert.equal(await clickText("Añadir indicador"),true);
   await sleep(100);
@@ -333,6 +343,7 @@ try {
     await waitFor(()=>evaluate("!!document.querySelector('.execution-planning-documents')"));
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-base-documents tbody tr')).map(r=>r.cells[0].textContent.replace(/^(\\d+\\.\\s*)/,'').replace(/\\s*\\(sin archivo\\)\\s*$/,'').trim())"),baseDocumentCatalog);
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-planning-documents tbody tr')).map(r=>r.cells[0].textContent.replace(/^(\\d+\\.\\s*)/,'').trim())"),planningDocumentCatalog);
+    assert.equal(await evaluate("document.querySelectorAll('.execution-section-pencil').length===8&&document.querySelectorAll('.execution-project-milestones tbody tr').length===4&&document.querySelectorAll('.execution-physical-reports tbody tr').length===10&&document.querySelectorAll('.execution-closure-catalog tbody tr').length===12"),true);
     assert.equal(await clickText("Volver"),true);
     await waitFor(()=>evaluate("document.querySelectorAll('.project-name-btn').length===10"));
   }

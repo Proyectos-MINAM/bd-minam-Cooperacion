@@ -12,6 +12,7 @@ import { printExecutionTrackingSheet, executionReportSections, type ExecutionRep
 import { ExecutionSectionEditor, sectionTitles, type SectionId } from "./ExecutionSectionEditor";
 import { pirDocumentKey } from "../application/executionDocumentKeys";
 import { visibleSectionLabel } from "../application/visibleSections";
+import { closureCatalog, trackingCatalog, trackingValue } from "../application/ogcaiSheet";
 import { ExecutionGovernanceView } from "./ExecutionGovernanceView";
 interface ExecutionTrackingSheetProps {
   project: Project;
@@ -235,443 +236,60 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                       <td><strong>{idx + 1}. </strong>{inst.instrument}</td>
                       <td className="execution-mono">{inst.directorApprovalDate || "Pendiente"}</td>
                       <td className="execution-mono">{inst.committeeApprovalDate || "Pendiente"}</td>
-                      <td>{inst.comments || "—"}{(record.documentLinks?.[`IV. Planificación|${idx}`] || record.documentAttachments?.[`IV. Planificación|${idx}`] || projectDocument([inst.instrument,inst.legacyTitle || ""])) && <div>{documentLink("Documento de respaldo", `IV. Planificación|${idx}`, undefined, [inst.instrument,inst.legacyTitle || ""])}</div>}</td>
+                      <td>{idx===11&&<strong>Alertas: </strong>}{inst.comments || "—"}{(record.documentLinks?.[`IV. Planificación|${idx}`] || record.documentAttachments?.[`IV. Planificación|${idx}`] || projectDocument([inst.instrument,inst.legacyTitle || ""])) && <div>{documentLink("Documento de respaldo", `IV. Planificación|${idx}`, undefined, [inst.instrument,inst.legacyTitle || ""])}</div>}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </td>
           </tr>
-          {/* Hitos: conservar identificadores y evidencia del taller original */}
-          <tr>
-            <td colSpan={2} className="apec-form-val execution-full-section">
-              <table className="apec-cell-table execution-project-milestones">
-                <thead><tr>
-                  <th style={{width:"48%"}}>{visibleSectionLabel("VIII")}</th>
-                  <th style={{width:"115px"}}>Fecha</th>
-                  <th><div className="execution-base-heading">Comentarios{sectionEdit("VIII")}</div></th>
-                </tr></thead>
-                <tbody>{record.inceptionWorkshop.map((row, idx) => (
-                  <tr key={idx}>
-                    <td><strong>{idx+1}. </strong>{documentLink(row.aspect, `VIII. Taller de inicio|${idx}`)}</td>
-                    <td className="execution-mono">{row.date}</td>
-                    <td>{row.comment}</td>
-                  </tr>
-                ))}</tbody>
-              </table>
-            </td>
-          </tr>
-          {/* IX. MONITOREO, REPORTES Y EVALUACIONES */}
-          <tr>
-            <td className="apec-form-label">{sectionEdit("IX")}VI. Monitoreo, reportes y evaluaciones</td>
-            <td className="apec-form-val">
-              <div style={{ fontWeight: 700, color: "var(--primary)", marginBottom: "4px" }}>
-                A. Reportes anuales de ejecución (PIR)
-              </div>
-              <label className="execution-subsection" style={{display:"block",marginBottom:"8px"}}>Duración del proyecto (años):{" "}
-                <strong>{record.monitoring.pir.durationYears || record.monitoring.pir.pirDocuments.length || 5} años</strong>
-                <small> {Math.max(0,(record.monitoring.pir.durationYears || record.monitoring.pir.pirDocuments.length || 5)-1)} PIR y un informe final</small>
-              </label>
-              <table className="apec-cell-table" style={{ marginBottom: "10px" }}>
-                <tbody>
-                  <tr>
-                    <td style={{ width: "50%" }}>
-                      <strong>Periodo del PIR:</strong> {record.monitoring.pir.pirPeriod}
-                    </td>
-                    <td style={{ width: "50%" }}>
-                      <strong>Fecha real de inicio de ejecución:</strong>{" "}
-                      <span style={{ fontFamily: "var(--font-mono)" }}>
-                        {record.monitoring.pir.actualExecutionStart}
-                      </span>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <strong>Primer desembolso:</strong>{" "}
-                      {record.monitoring.pir.firstDisbursement}
-                    </td>
-                    <td>
-                      <strong>Revisión de Medio Término (MTR):</strong> Prevista{" "}
-                      <span style={{ fontFamily: "var(--font-mono)" }}>
-                        {record.monitoring.pir.mtrPlannedDate}
-                      </span>{" "}
-                      · {documentLink(record.monitoring.pir.mtrActualDateAndReport, "IX. Monitoreo|mtr-informe")}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <strong>Finalización operativa:</strong> Prevista{" "}
-                      <span style={{ fontFamily: "var(--font-mono)" }}>
-                        {record.monitoring.pir.operationalCompletionPlanned}
-                      </span>{" "}
-                      ({record.monitoring.pir.operationalCompletionActual})
-                    </td>
-                    <td>
-                      <strong>Cierre / Evaluación final (TE):</strong>{" "}
-                      <span style={{ fontFamily: "var(--font-mono)" }}>
-                        {record.monitoring.pir.closurePlanned}
-                      </span>{" "}
-                      · {documentLink(record.monitoring.pir.terminalEvaluation, "IX. Monitoreo|evaluacion-final")}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <table className="apec-cell-table" style={{ marginBottom: "14px" }}>
-                <thead>
-                  <tr>
-                    <th style={{ width: "120px" }}>PIR (documento)</th>
-                    <th style={{ width: "115px" }}>Fecha</th>
-                    <th>Observaciones / Calificación</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.monitoring.pir.pirDocuments.map(p => (
-                    <tr key={p.label}>
-                      <td style={{ fontWeight: 600 }}>{documentLink(p.label, pirDocumentKey(p.label))}</td>
-                      <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                        {p.date}
-
-                      </td>
-                      <td>{p.summary}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div style={{ fontWeight: 700, color: "var(--primary)", marginBottom: "4px" }}>
-                B. Reportes financieros trimestrales
-              </div>
-              <table className="apec-cell-table" style={{ marginBottom: "14px" }}>
-                <thead>
-                  <tr>
-                    <th>Reporte financiero</th>
-                    <th style={{ width: "130px" }}>Período reportado</th>
-                    <th style={{ width: "130px" }}>Fecha remisión GEF</th>
-                    <th>Documento de remisión</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.monitoring.quarterlyFinancial.map((qf, idx) => (
-                    <tr key={idx}>
-                      <td>{documentLink(qf.reportLabel, `IX. Monitoreo|financiero|${idx}`)}</td>
-                      <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                        {qf.periodReported}
-                      </td>
-                      <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                        {qf.agencySubmissionDate}
-                      </td>
-                      <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                        {documentLink(qf.submissionDoc, `IX. Monitoreo|remision|${idx}`)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div style={{ fontWeight: 700, color: "var(--primary)", marginBottom: "4px" }}>
-                C. Reporte trimestral de ejecución física y financiera (UO y OGCAI)
-              </div>
-              <table className="apec-cell-table" style={{ marginBottom: "14px" }}>
-                <thead>
-                  <tr>
-                    <th style={{ width: "26%" }}>Información</th>
-                    <th style={{ width: "14%" }}>Período</th>
-                    <th>Problemas identificados y acciones adoptadas</th>
-                    <th style={{ width: "26%" }}>Alertas que requieren atención</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.monitoring.quarterlyPhysicalFinancial.map((qpf, idx) => (
-                    <tr key={idx}>
-                      <td>{documentLink(qpf.reportLabel, `IX. Monitoreo|fisico|${idx}`)}</td>
-                      <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                        {qpf.periodReported}
-                      </td>
-                      <td>{qpf.issuesAndActions}</td>
-                      <td>{qpf.alertsRequiringAttention}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <h4 className="execution-subsection">Checklist de reportes trimestrales por VM, DG y proyectos</h4>
-              {(["VM", "DG", "Proyecto"] as const).map(level => <div key={level}>
-                <strong>{level === "VM" ? "Viceministerios (VM)" : level === "DG" ? "Direcciones Generales (DG)" : "Proyectos"}</strong>
-                <table className="apec-cell-table"><thead><tr><th>Unidad responsable</th><th>Trimestre</th><th>Reporte / evidencia</th><th>Recepción</th></tr></thead><tbody>
-                  {(record.monitoring.quarterlyChecklist||[]).filter(item=>item.level===level).map(item=><tr key={item.id}>
-                    <td>{item.unit}</td><td className="execution-mono">{item.period}</td>
-                    <td>{documentLink(item.report,`IX. Monitoreo|checklist|${item.id}`)}</td>
-                    <td><input type="checkbox" checked={item.received} disabled aria-label="Reporte recibido"/>{item.received ? " Recibido " + (item.receivedDate || "") : " Pendiente"}</td>
-                  </tr>)}
-                  {!(record.monitoring.quarterlyChecklist||[]).some(item=>item.level===level) && <tr><td colSpan={4}>Sin reportes cargados.</td></tr>}
-                </tbody></table>
-              </div>)}
-              <div style={{ fontWeight: 700, color: "var(--primary)", marginBottom: "4px" }}>
-                D. Revisión de Medio Término (MTR)
-              </div>
-              <table className="apec-cell-table" style={{ marginBottom: "14px" }}>
-                <thead>
-                  <tr>
-                    <th style={{ width: "44%" }}>Hito / actividad</th>
-                    <th style={{ width: "115px" }}>Fecha</th>
-                    <th>Comentarios</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.monitoring.mtr.map((m, idx) => (
-                    <tr key={idx}>
-                      <td>{documentLink(m.milestone, `IX. Monitoreo|mtr|${idx}`)}</td>
-                      <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                        {m.dateOrStatus}
-                      </td>
-                      <td>{m.comments}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div style={{ fontWeight: 700, color: "var(--primary)", marginBottom: "4px" }}>
-                E. Evaluación final (Terminal Evaluation)
-              </div>
-              <table className="apec-cell-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: "44%" }}>Hito / actividad</th>
-                    <th style={{ width: "115px" }}>Estado</th>
-                    <th style={{ width: "115px" }}>Fecha</th>
-                    <th>Comentarios</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.monitoring.terminalEvaluation.map((te, idx) => (
-                    <tr key={idx}>
-                      <td>{documentLink(te.milestone, `IX. Monitoreo|te|${idx}`)}</td>
-                      <td>{te.status || "Pendiente"}</td>
-                      <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                        {te.dateOrStatus}
-                      </td>
-                      <td>{te.comments}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          {/* X. COMUNICACIONES E IDENTIDAD VISUAL */}
-          <tr>
-            <td className="apec-form-label">{sectionEdit("X")}VII. Comunicaciones e identidad visual</td>
-            <td className="apec-form-val">
-              <table className="apec-cell-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: "48%" }}>Documento</th>
-                    <th>Comentarios</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.communications.map((c, idx) => (
-                    <tr key={idx}>
-                      <td>{documentLink(c.document, `X. Comunicaciones|${idx}`)}</td>
-                      <td>{c.comments}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          {/* XI. GESTIÓN DE RIESGOS */}
-          <tr>
-            <td className="apec-form-label">{sectionEdit("XI")}VIII. Gestión de riesgos</td>
-            <td className="apec-form-val">
-              <table className="apec-cell-table">
-                <tbody>
-                  <tr>
-                    <td style={{ width: "36%", fontWeight: 600 }}>
-                      Plan de gestión de riesgos (Fecha aprobación)
-                    </td>
-                    <td style={{ fontFamily: "var(--font-mono)" }}>{record.riskManagement.planApprovalDate}</td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 600 }}>
-                      Sumilla de principales riesgos o alertas
-                    </td>
-                    <td>{record.riskManagement.mainRisksSummary}</td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 600 }}>
-                      Sumilla de principales respuestas a los riesgos o alertas
-                    </td>
-                    <td>{record.riskManagement.riskResponsesSummary}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <h4 className="execution-subsection">Historial de riesgos y alertas</h4>
-              <table className="apec-cell-table"><thead><tr><th>Fecha</th><th>Riesgo o alerta</th><th>Respuesta y seguimiento</th><th>Estado</th></tr></thead><tbody>
-                {(record.riskManagement.alertHistory||[]).map(entry=><tr key={entry.id}><td className="execution-mono">{entry.date}</td><td>{entry.riskOrAlert}</td><td>{entry.response}</td><td>{entry.status}</td></tr>)}
-                {!(record.riskManagement.alertHistory?.length) && <tr><td colSpan={4}>No se registran alertas históricas.</td></tr>}
-              </tbody></table>
-            </td>
-          </tr>
-          {/* XII. GESTIÓN DEL CONOCIMIENTO */}
-          <tr>
-            <td className="apec-form-label">{sectionEdit("XII")}IX. Gestión del conocimiento</td>
-            <td className="apec-form-val">
-              <table className="apec-cell-table">
-                <tbody>
-                  <tr>
-                    <td style={{ width: "38%", fontWeight: 600 }}>
-                      Plan de gestión de conocimiento (Fecha aprobación)
-                    </td>
-                    <td style={{ fontFamily: "var(--font-mono)" }}>
-                      {record.knowledgeManagement.planApprovalDate}
-
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 600 }}>
-                      Sumilla de principales lecciones aprendidas y capacidades generadas
-                    </td>
-                    <td>{record.knowledgeManagement.lessonsLearnedSummary}</td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 600 }}>Documento de sistematización</td>
-                    <td>{documentLink(record.knowledgeManagement.systematizationDoc, "XII. Gestión del conocimiento|sistematizacion")}</td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 600 }}>
-                      Estrategia de salida a la finalización del proyecto
-                    </td>
-                    <td>{documentLink(record.knowledgeManagement.exitStrategy, "XII. Gestión del conocimiento|salida")}</td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 600 }}>
-                      Compromisos del MINAM para aseguramiento de resultados / sostenibilidad
-                    </td>
-                    <td>{record.knowledgeManagement.minamSustainabilityCommitments}</td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 600 }}>
-                      Enlace con Sistema Nacional de Información Ambiental (SINIA)
-                    </td>
-                    <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                      {documentLink(record.knowledgeManagement.siniaLink, "XII. Gestión del conocimiento|sinia", record.knowledgeManagement.siniaLink)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          {/* XIII. CIERRE DEL PROYECTO */}
-          <tr>
-            <td className="apec-form-label">{sectionEdit("XIII")}X. Cierre del proyecto</td>
-            <td className="apec-form-val">
-              <div
-                style={{
-                  fontSize: "11.5px",
-                  color: "var(--ink-secondary)",
-                  marginBottom: "6px",
-                }}
-              >
-                Completar al finalizar la ejecución operativa y cuando el Comité Directivo
-                apruebe el inicio del cierre administrativo y financiero.
-              </div>
-              <table className="apec-cell-table" style={{ marginBottom: "8px" }}>
-                <thead>
-                  <tr>
-                    <th style={{ width: "54%" }}>Documento / aspecto</th>
-                    <th>Comentarios</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.closure.items.map((item, idx) => (
-                    <tr key={idx}>
-                      <td>{documentLink(item.aspect, `XIII. Cierre|${idx}`)}</td>
-                      <td>{item.comments}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          {/* ALERTAS O ASUNTOS PENDIENTES */}
-          <tr>
-            <td className="apec-form-label">{sectionEdit("Alertas")}XI. Alertas o asuntos pendientes</td>
-            <td className="apec-form-val">
-              <table className="apec-cell-table" style={{ marginBottom: "8px" }}>
-                <thead>
-                  <tr>
-                    <th style={{ width: "36px" }}>N.°</th>
-                    <th>Alerta / Asunto pendiente</th>
-                    <th>Decisión o acción requerida</th>
-                    <th style={{ width: "16%" }}>Responsable</th>
-                    <th style={{ width: "95px" }}>Plazo</th>
-                    <th style={{ width: "90px" }}>Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.alerts.map((al) => (
-                    <tr key={al.id}>
-                      <td style={{ fontFamily: "var(--font-mono)", fontWeight: 700 }}>
-                        {al.number}
-                      </td>
-                      <td>{al.alertDescription}</td>
-                      <td>{al.requiredAction}</td>
-                      <td>{al.responsible}</td>
-                      <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                        {al.deadline}
-                      </td>
-                      <td>{al.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          {/* XIV. REGISTRO Y VALIDACIÓN DE LA FICHA + TRAZABILIDAD */}
-          <tr>
-            <td className="apec-form-label">{sectionEdit("XIV")}XII. Registro y validación de la ficha</td>
-            <td className="apec-form-val">
-              <table className="apec-cell-table" style={{ marginBottom: "10px" }}>
-                <tbody>
-                  <tr>
-                    <td style={{ width: "55%" }}>
-                      <strong>Elaborado por / cargo:</strong> {record.validation.preparedBy}{" "}
-                      — {record.validation.preparedRole}
-                    </td>
-                    <td>
-                      <strong>Fecha de elaboración:</strong>{" "}
-                      <span style={{ fontFamily: "var(--font-mono)" }}>
-                        {record.validation.preparedDate}
-                      </span>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <strong>Revisado por / cargo:</strong> {record.validation.reviewedBy} —{" "}
-                      {record.validation.reviewedRole}
-                    </td>
-                    <td>
-                      <strong>Fecha de revisión:</strong>{" "}
-                      <span style={{ fontFamily: "var(--font-mono)" }}>
-                        {record.validation.reviewedDate}
-                      </span>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td colSpan={2}>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: "12px",
-                        }}
-                      >
-                        <div>
-                          <strong>Firma / visto bueno:</strong>{" "}
-                          {record.validation.approvalSignature}
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+          {/* V. TALLER DE INCEPCIÓN */}
+          <tr><td colSpan={2} className="apec-form-val execution-full-section">
+            <table className="apec-cell-table execution-project-milestones"><thead><tr>
+              <th>{visibleSectionLabel("VIII")}</th><th style={{width:"115px"}}>Fecha</th><th><div className="execution-base-heading">Sumilla{sectionEdit("VIII")}</div></th>
+            </tr></thead><tbody>{record.inceptionWorkshop.map((row,i)=><tr key={i}>
+              <td><strong>{i+1}. </strong>{documentLink(row.aspect,row.evidenceKey||"VIII. Taller de inicio|"+i)}</td><td>{row.date}</td><td>{row.comment}</td>
+            </tr>)}</tbody></table>
+          </td></tr>
+          <tr><td colSpan={2} className="apec-form-val execution-full-section">
+            <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("IX")}</h3>{sectionEdit("IX")}</div>
+            <h4>A. Reportes anuales de ejecución (PIR) y Evaluaciones externas</h4>
+            <table className="apec-cell-table execution-tracking-catalog"><thead><tr><th>Información</th><th>Dato / evidencia</th><th>Comentarios</th></tr></thead><tbody>
+              {trackingCatalog.map(row=><tr key={row.id}><td>{row.id}. {row.label}</td><td>{"key" in row?documentLink(trackingValue(record.monitoring.pir,row.field),row.key):trackingValue(record.monitoring.pir,row.field)}</td><td>{record.monitoring.pir.trackingComments?.[row.id]||""}</td></tr>)}
+            </tbody></table>
+            <p>Duración del proyecto: {record.monitoring.pir.durationYears||record.monitoring.pir.pirDocuments.length} años · {Math.max(0,record.monitoring.pir.pirDocuments.length-1)} PIR y un informe final</p>
+            <table className="apec-cell-table"><thead><tr><th>PIR (documento)</th><th>Fecha</th><th>Observaciones / Calificación</th></tr></thead><tbody>
+              {record.monitoring.pir.pirDocuments.map(p=><tr key={p.label}><td>{documentLink(p.label,pirDocumentKey(p.label))}</td><td>{p.date}</td><td>{p.summary}</td></tr>)}
+            </tbody></table>
+            <h4>B. Reportes financieros trimestrales</h4>
+            <table className="apec-cell-table execution-financial-reports"><thead><tr><th>Información</th><th>Período reportado</th><th>Fecha de remisión del reporte a la Agencia implementadora FMAM</th></tr></thead><tbody>
+              {record.monitoring.quarterlyFinancial.map((q,i)=><tr key={i}><td>{documentLink(q.reportLabel,"IX. Monitoreo|financiero|"+i)}</td><td>{q.periodReported}</td><td>{q.agencySubmissionDate}<div>{documentLink(q.submissionDoc||"Documento de remisión","IX. Monitoreo|remision|"+i)}</div></td></tr>)}
+            </tbody></table>
+            <h4>C. Reporte trimestral de ejecución física y financiera</h4>
+            {(["UO","OGCAI"] as const).map(source=><div key={source}><h4>{source==="UO"?"Reportes de ejecución":"Informe consolidado OGCAI"}</h4>
+              <table className="apec-cell-table execution-physical-reports"><thead><tr><th>Documento</th><th>Período reportado</th><th>Problemas identificados y Alertas</th></tr></thead><tbody>
+                {record.monitoring.quarterlyPhysicalFinancial.filter(q=>q.source===source).map(q=><tr key={q.evidenceKey}><td>{documentLink(q.reportLabel,q.evidenceKey||"")}</td><td>{q.periodReported}</td><td>{q.issuesAndActions}<div>{q.alertsRequiringAttention}</div></td></tr>)}
+              </tbody></table></div>)}
+            <details><summary>Alertas y seguimiento histórico</summary><p>{record.riskManagement.mainRisksSummary}</p><p>{record.riskManagement.riskResponsesSummary}</p>
+              <table className="apec-cell-table"><thead><tr><th>Alerta</th><th>Acción</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead><tbody>{record.alerts.map(a=><tr key={a.id}><td>{a.alertDescription}</td><td>{a.requiredAction}</td><td>{a.responsible}</td><td>{a.deadline}</td><td>{a.status}</td></tr>)}</tbody></table>
+              {(record.riskManagement.alertHistory||[]).map(a=><p key={a.id}>{a.date} · {a.riskOrAlert} · {a.response} · {a.status}</p>)}
+            </details>
+          </td></tr>
+          <tr><td colSpan={2} className="apec-form-val execution-full-section">
+            <table className="apec-cell-table execution-closure-catalog"><thead><tr><th>{visibleSectionLabel("XIII")}</th><th><div className="execution-base-heading">Sumilla{sectionEdit("XIII")}</div></th></tr></thead><tbody>
+              {record.closure.items.map((item,i)=><tr key={i}><td>{closureCatalog[i]?.[0]}. {documentLink(item.aspect,item.evidenceKey||"XIII. Cierre|"+i)}</td><td>{["2","3"].includes(closureCatalog[i]?.[0])&&<div>{item.date||"Pendiente"}</div>}{item.comments}</td></tr>)}
+            </tbody></table>
+          </td></tr>
+          <tr><td colSpan={2} className="apec-form-val execution-full-section">
+            <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("XIV")}</h3>{sectionEdit("XIV")}</div>
+            <table className="apec-cell-table execution-validation-catalog"><thead><tr><th>Dato</th><th>Información</th><th>Comentarios</th></tr></thead><tbody>
+              <tr><td>Elaborado por</td><td>{record.validation.preparedBy}</td><td rowSpan={4}>{record.validation.preparedComments}</td></tr>
+              <tr><td>Cargo</td><td>{record.validation.preparedRole}</td></tr><tr><td>Fecha</td><td>{record.validation.preparedDate}</td></tr>
+              <tr><td>Firma digital</td><td>{documentLink("Documento firmado — elaboración","XIV. Validación|firma-elaboracion")}</td></tr>
+              <tr><td>Revisado por</td><td>{record.validation.reviewedBy}</td><td rowSpan={4}>{record.validation.reviewedComments}</td></tr>
+              <tr><td>Cargo</td><td>{record.validation.reviewedRole}</td></tr><tr><td>Fecha</td><td>{record.validation.reviewedDate}</td></tr>
+              <tr><td>Firma digital</td><td>{documentLink("Documento firmado — revisión","XIV. Validación|firma-revision")}</td></tr>
+            </tbody></table>
               <div
                 style={{
                   fontWeight: 700,

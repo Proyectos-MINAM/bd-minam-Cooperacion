@@ -2,6 +2,8 @@ import type { Project } from "../../projects/domain/Project";
 import { formatGefCycleWithPeriod } from "../../projects/domain/GefPhases";
 import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
 import { visibleSections, visibleSectionLabel } from "../application/visibleSections";
+import { trackingCatalog, trackingValue, closureCatalog } from "../application/ogcaiSheet";
+import { pirDocumentKey } from "../application/executionDocumentKeys";
 import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
 
 export const executionReportSections = visibleSections;
@@ -181,145 +183,43 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               <table class="apec-cell-table">
                 <thead><tr><th rowspan="2">IV. Documentos de planificación y gestión</th><th colspan="2">Fecha de aprobación</th><th rowspan="2">Sumilla</th></tr><tr><th>Por Director Nacional del Proyecto</th><th>Por Comité Directivo</th></tr></thead>
                 <tbody>
-                  ${record.planningInstruments.map((p,i) => `<tr><td>${i+1}. ${p.instrument}</td><td class="mono">${p.directorApprovalDate || "Pendiente"}</td><td class="mono">${p.committeeApprovalDate || "Pendiente"}</td><td>${p.comments}${record.documentLinks?.[`IV. Planificación|${i}`] ? `<br>Enlace: ${record.documentLinks[`IV. Planificación|${i}`]}` : ""}${record.documentAttachments?.[`IV. Planificación|${i}`] ? `<br>Archivo: ${record.documentAttachments[`IV. Planificación|${i}`].name}` : ""}</td></tr>`).join("")}
+                  ${record.planningInstruments.map((p,i) => `<tr><td>${i+1}. ${p.instrument}</td><td class="mono">${p.directorApprovalDate || "Pendiente"}</td><td class="mono">${p.committeeApprovalDate || "Pendiente"}</td><td>${i===11?"<strong>Alertas: </strong>":""}${p.comments}${record.documentLinks?.[`IV. Planificación|${i}`] ? `<br>Enlace: ${record.documentLinks[`IV. Planificación|${i}`]}` : ""}${record.documentAttachments?.[`IV. Planificación|${i}`] ? `<br>Archivo: ${record.documentAttachments[`IV. Planificación|${i}`].name}` : ""}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
           </tr>
           <tr data-section="VIII"><td colspan="2" class="apec-form-val">
-              <table class="apec-cell-table">
-                <thead><tr><th>V. Hitos del proyecto</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
-                <tbody>
-                  ${record.inceptionWorkshop.map((w,i) => `<tr><td>${i+1}. ${w.aspect}${evidence("VIII. Taller de inicio|"+i)?"<br>"+evidence("VIII. Taller de inicio|"+i):""}</td><td class="mono">${w.date}</td><td>${w.comment}</td></tr>`).join("")}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          <tr data-section="IX">
-            <td class="apec-form-label">VI. Monitoreo, reportes y evaluaciones</td>
-            <td class="apec-form-val">
-              <strong>A. Reportes anuales de ejecución (PIR)</strong>
-              <table class="apec-cell-table" style="margin-bottom:6px;">
-                <tbody>
-                  <tr><td><strong>Periodo PIR:</strong> ${record.monitoring.pir.pirPeriod}</td><td><strong>Inicio real ejecución:</strong> <span class="mono">${record.monitoring.pir.actualExecutionStart}</span></td></tr>
-                  <tr><td><strong>Primer desembolso:</strong> ${record.monitoring.pir.firstDisbursement}</td><td><strong>MTR prevista / realizada:</strong> <span class="mono">${record.monitoring.pir.mtrPlannedDate}</span> — ${record.monitoring.pir.mtrActualDateAndReport}</td></tr>
-                  <tr><td><strong>Finalización operativa:</strong> <span class="mono">${record.monitoring.pir.operationalCompletionPlanned}</span> (${record.monitoring.pir.operationalCompletionActual})</td><td><strong>Cierre / TE:</strong> <span class="mono">${record.monitoring.pir.closurePlanned}</span> — ${record.monitoring.pir.terminalEvaluation}</td></tr>
-                </tbody>
-              </table>
-              <table class="apec-cell-table" style="margin-bottom:6px;">
-                <thead><tr><th>PIR</th><th style="width:95px;">Fecha</th><th>Resumen</th></tr></thead>
-                <tbody>
-                  ${record.monitoring.pir.pirDocuments.map((p) => `<tr><td>${p.label}</td><td class="mono">${p.date}</td><td>${p.summary}</td></tr>`).join("")}
-                </tbody>
-              </table>
-              <strong>B. Reportes financieros trimestrales</strong>
-              <table class="apec-cell-table" style="margin-bottom:6px;">
-                <thead><tr><th>Reporte</th><th>Período</th><th>Remisión Agencia GEF</th><th>Documento</th></tr></thead>
-                <tbody>
-                  ${record.monitoring.quarterlyFinancial.map((q) => `<tr><td>${q.reportLabel}</td><td class="mono">${q.periodReported}</td><td class="mono">${q.agencySubmissionDate}</td><td class="mono">${q.submissionDoc}</td></tr>`).join("")}
-                </tbody>
-              </table>
-              <strong>C. Reporte trimestral de ejecución física y financiera (UO / OGCAI)</strong>
-              <table class="apec-cell-table" style="margin-bottom:6px;">
-                <thead><tr><th>Reporte</th><th>Período</th><th>Problemas y acciones</th><th>Alertas</th></tr></thead>
-                <tbody>
-                  ${record.monitoring.quarterlyPhysicalFinancial.map((q) => `<tr><td>${q.reportLabel}</td><td class="mono">${q.periodReported}</td><td>${q.issuesAndActions}</td><td>${q.alertsRequiringAttention}</td></tr>`).join("")}
-                </tbody>
-              </table>
-              <strong>Checklist de reportes por VM, DG y proyectos</strong>
-              <table class="apec-cell-table" style="margin-bottom:6px;"><thead><tr><th>Nivel</th><th>Unidad</th><th>Periodo</th><th>Reporte</th><th>Recepción</th></tr></thead><tbody>
-                ${(record.monitoring.quarterlyChecklist||[]).map(item=>`<tr><td>${item.level}</td><td>${item.unit}</td><td class="mono">${item.period}</td><td>${item.report}</td><td>${item.received ? `Recibido ${item.receivedDate||""}` : "Pendiente"}</td></tr>`).join("") || '<tr><td colspan="5">Sin registros de checklist</td></tr>'}
-              </tbody></table>
-              <strong>D. Revisión de Medio Término (MTR)</strong>
-              <table class="apec-cell-table" style="margin-bottom:6px;">
-                <thead><tr><th>Hito / actividad</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
-                <tbody>
-                  ${record.monitoring.mtr.map((m) => `<tr><td>${m.milestone}</td><td class="mono">${m.dateOrStatus}</td><td>${m.comments}</td></tr>`).join("")}
-                </tbody>
-              </table>
-              <strong>E. Evaluación final (Terminal Evaluation)</strong>
-              <table class="apec-cell-table">
-                <thead><tr><th>Hito / actividad</th><th style="width:95px;">Estado</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
-                <tbody>
-                  ${record.monitoring.terminalEvaluation.map((m) => `<tr><td>${m.milestone}</td><td>${m.status || "Pendiente"}</td><td class="mono">${m.dateOrStatus}</td><td>${m.comments}</td></tr>`).join("")}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          <tr data-section="X">
-            <td class="apec-form-label">VII. Comunicaciones e identidad visual</td>
-            <td class="apec-form-val">
-              <table class="apec-cell-table">
-                <thead><tr><th>Documento</th><th>Comentarios</th></tr></thead>
-                <tbody>
-                  ${record.communications.map((c) => `<tr><td>${c.document}</td><td>${c.comments}</td></tr>`).join("")}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          <tr data-section="XI">
-            <td class="apec-form-label">VIII. Gestión de riesgos</td>
-            <td class="apec-form-val">
-              <div><strong>Plan de gestión de riesgos — Fecha de aprobación:</strong> <span class="mono">${record.riskManagement.planApprovalDate}</span></div>
-              <div style="margin-top:4px;"><strong>Sumilla de principales riesgos o alertas:</strong> ${record.riskManagement.mainRisksSummary}</div>
-              <div style="margin-top:4px;"><strong>Sumilla de principales respuestas:</strong> ${record.riskManagement.riskResponsesSummary}</div>
-              <h4>Historial de alertas y riesgos</h4>
-              <table class="apec-cell-table"><thead><tr><th>Fecha</th><th>Alerta</th><th>Respuesta</th><th>Estado</th></tr></thead><tbody>
-                ${(record.riskManagement.alertHistory||[]).map(item=>`<tr><td class="mono">${item.date}</td><td>${item.riskOrAlert}</td><td>${item.response}</td><td>${item.status}</td></tr>`).join("") || '<tr><td colspan="4">Sin historial de alertas</td></tr>'}
-              </tbody></table>
-            </td>
-          </tr>
-          <tr data-section="XII">
-            <td class="apec-form-label">IX. Gestión del conocimiento</td>
-            <td class="apec-form-val">
-              <div><strong>Plan de gestión de conocimiento — Fecha aprobación:</strong> <span class="mono">${record.knowledgeManagement.planApprovalDate}</span></div>
-              <div style="margin-top:3px;"><strong>Lecciones aprendidas y capacidades:</strong> ${record.knowledgeManagement.lessonsLearnedSummary}</div>
-              <div style="margin-top:3px;"><strong>Documento de sistematización:</strong> ${record.knowledgeManagement.systematizationDoc}</div>
-              <div style="margin-top:3px;"><strong>Estrategia de salida:</strong> ${record.knowledgeManagement.exitStrategy}</div>
-              <div style="margin-top:3px;"><strong>Compromisos MINAM de sostenibilidad:</strong> ${record.knowledgeManagement.minamSustainabilityCommitments}</div>
-              <div style="margin-top:3px;"><strong>Enlace SINIA:</strong> <span class="mono">${record.knowledgeManagement.siniaLink}</span></div>
-            </td>
-          </tr>
-          <tr data-section="XIII">
-            <td class="apec-form-label">X. Cierre del proyecto</td>
-            <td class="apec-form-val">
-              <table class="apec-cell-table" style="margin-bottom:6px;">
-                <thead><tr><th>Documento / aspecto</th><th>Comentarios</th></tr></thead>
-                <tbody>
-                  ${record.closure.items.map((i) => `<tr><td>${i.aspect}</td><td>${i.comments}</td></tr>`).join("")}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          <tr data-section="Alertas">
-            <td class="apec-form-label">XI. Alertas o asuntos pendientes</td>
-            <td class="apec-form-val">
-              <table class="apec-cell-table">
-                <thead><tr><th>N.°</th><th>Alerta / Asunto pendiente</th><th>Decisión o acción requerida</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead>
-                <tbody>
-                  ${record.alerts.map((a) => `<tr><td class="mono">${a.number}</td><td>${a.alertDescription}</td><td>${a.requiredAction}</td><td>${a.responsible}</td><td class="mono">${a.deadline}</td><td>${a.status}</td></tr>`).join("")}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          <tr data-section="XIV">
-            <td class="apec-form-label">XII. Registro y validación de la ficha</td>
-            <td class="apec-form-val">
-              <table class="apec-cell-table" style="margin-bottom:6px;">
-                <tbody>
-                  <tr>
-                    <td><strong>Elaborado por / cargo:</strong> ${record.validation.preparedBy} — ${record.validation.preparedRole}</td>
-                    <td><strong>Fecha elaboración:</strong> <span class="mono">${record.validation.preparedDate}</span></td>
-                  </tr>
-                  <tr>
-                    <td><strong>Revisado por / cargo:</strong> ${record.validation.reviewedBy} — ${record.validation.reviewedRole}</td>
-                    <td><strong>Fecha revisión:</strong> <span class="mono">${record.validation.reviewedDate}</span></td>
-                  </tr>
-                  <tr>
-                    <td colspan="2"><strong>Firma / visto bueno:</strong> ${record.validation.approvalSignature}</td>
-                  </tr>
-                </tbody>
-              </table>
+            <table class="apec-cell-table"><thead><tr><th>V. Taller de incepción</th><th>Fecha</th><th>Sumilla</th></tr></thead><tbody>
+              ${record.inceptionWorkshop.map((r,i)=>`<tr><td>${i+1}. ${r.aspect}<br>${evidence(r.evidenceKey||"VIII. Taller de inicio|"+i)}</td><td>${r.date}</td><td>${r.comment}</td></tr>`).join("")}
+            </tbody></table></td></tr>
+          <tr data-section="IX"><td colspan="2" class="apec-form-val"><h3>VI. Monitoreo, reportes y evaluaciones</h3>
+            <h4>A. Reportes anuales de ejecución (PIR) y Evaluaciones externas</h4>
+            <table class="apec-cell-table"><thead><tr><th>Información</th><th>Dato / evidencia</th><th>Comentarios</th></tr></thead><tbody>
+              ${trackingCatalog.map(r=>`<tr><td>${r.id}. ${r.label}</td><td>${trackingValue(record.monitoring.pir,r.field)}${"key" in r?"<br>"+evidence(r.key):""}</td><td>${record.monitoring.pir.trackingComments?.[r.id]||""}</td></tr>`).join("")}
+            </tbody></table>
+            <table class="apec-cell-table"><thead><tr><th>PIR</th><th>Fecha</th><th>Observaciones</th></tr></thead><tbody>
+              ${record.monitoring.pir.pirDocuments.map(p=>`<tr><td>${p.label}<br>${evidence(pirDocumentKey(p.label))}</td><td>${p.date}</td><td>${p.summary}</td></tr>`).join("")}
+            </tbody></table>
+            <h4>B. Reportes financieros trimestrales</h4>
+            <table class="apec-cell-table"><thead><tr><th>Información</th><th>Período reportado</th><th>Fecha de remisión a la Agencia implementadora FMAM</th></tr></thead><tbody>
+              ${record.monitoring.quarterlyFinancial.map((q,i)=>`<tr><td>${q.reportLabel}<br>${evidence("IX. Monitoreo|financiero|"+i)}</td><td>${q.periodReported}</td><td>${q.agencySubmissionDate}<br>${q.submissionDoc}<br>${evidence("IX. Monitoreo|remision|"+i)}</td></tr>`).join("")}
+            </tbody></table>
+            <h4>C. Reporte trimestral de ejecución física y financiera</h4>
+            ${(["UO","OGCAI"] as const).map(source=>`<h4>${source==="UO"?"Reportes de ejecución":"Informe consolidado OGCAI"}</h4><table class="apec-cell-table"><thead><tr><th>Documento</th><th>Período reportado</th><th>Problemas identificados y Alertas</th></tr></thead><tbody>${record.monitoring.quarterlyPhysicalFinancial.filter(q=>q.source===source).map(q=>`<tr><td>${q.reportLabel}<br>${evidence(q.evidenceKey||"")}</td><td>${q.periodReported}</td><td>${q.issuesAndActions}<br>${q.alertsRequiringAttention}</td></tr>`).join("")}</tbody></table>`).join("")}
+            <h4>Alertas y seguimiento</h4><p>${record.riskManagement.mainRisksSummary}</p><p>${record.riskManagement.riskResponsesSummary}</p>
+            <table class="apec-cell-table"><thead><tr><th>Alerta</th><th>Acción</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead><tbody>${record.alerts.map(a=>`<tr><td>${a.alertDescription}</td><td>${a.requiredAction}</td><td>${a.responsible}</td><td>${a.deadline}</td><td>${a.status}</td></tr>`).join("")}</tbody></table>
+            </td></tr>
+          <tr data-section="XIII"><td colspan="2" class="apec-form-val">
+            <table class="apec-cell-table"><thead><tr><th>VII. Cierre administrativo y financiero</th><th>Sumilla</th></tr></thead><tbody>
+              ${record.closure.items.map((r,i)=>`<tr><td>${closureCatalog[i]?.[0]}. ${r.aspect}<br>${evidence(r.evidenceKey||"XIII. Cierre|"+i)}</td><td>${["2","3"].includes(closureCatalog[i]?.[0])?(r.date||"Pendiente")+"<br>":""}${r.comments}</td></tr>`).join("")}
+            </tbody></table></td></tr>
+          <tr data-section="XIV"><td colspan="2" class="apec-form-val"><h3>VIII. Registro y validación de la ficha</h3>
+            <table class="apec-cell-table"><thead><tr><th>Dato</th><th>Información</th><th>Comentarios</th></tr></thead><tbody>
+              <tr><td>Elaborado por</td><td>${record.validation.preparedBy}</td><td rowspan="4">${record.validation.preparedComments||""}</td></tr>
+              <tr><td>Cargo</td><td>${record.validation.preparedRole}</td></tr><tr><td>Fecha</td><td>${record.validation.preparedDate}</td></tr><tr><td>Firma digital</td><td>${evidence("XIV. Validación|firma-elaboracion")||"Pendiente"}</td></tr>
+              <tr><td>Revisado por</td><td>${record.validation.reviewedBy}</td><td rowspan="4">${record.validation.reviewedComments||""}</td></tr>
+              <tr><td>Cargo</td><td>${record.validation.reviewedRole}</td></tr><tr><td>Fecha</td><td>${record.validation.reviewedDate}</td></tr><tr><td>Firma digital</td><td>${evidence("XIV. Validación|firma-revision")||"Pendiente"}</td></tr>
+            </tbody></table>
               <table class="apec-cell-table"><thead><tr><th>Fecha y hora</th><th>Usuario / cargo</th><th>Sección</th><th>Acción</th></tr></thead><tbody>${record.validation.auditTrail.map(a=>`<tr><td class="mono">${a.timestamp}</td><td>${a.user} — ${a.role}</td><td>${a.section}</td><td>${a.action}</td></tr>`).join("")}</tbody></table>
               <h4>Índice de evidencia documental adjunta (PDF)</h4>
               <table class="apec-cell-table"><thead><tr><th>Referencia</th><th>Archivo</th></tr></thead><tbody>

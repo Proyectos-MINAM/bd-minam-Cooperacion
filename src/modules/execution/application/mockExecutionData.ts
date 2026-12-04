@@ -5,6 +5,7 @@ import { createPirPeriods } from "./pirPeriods";
 import { migrateExecutionDocumentKeys } from "./executionDocumentKeys";
 import { migrateGovernance } from "./governanceMigration";
 import { migrateDocumentCatalog } from "./documentCatalog";
+import { migrateOgcaiSheet } from "./ogcaiSheet";
 
 const STORAGE_PREFIX = "minam_execution_tracking_v1_";
 
@@ -471,12 +472,12 @@ export function loadExecutionRecord(project: Project): ProjectExecutionRecord {
   try {
     const raw = localStorage.getItem(`${STORAGE_PREFIX}${project.id}`);
     if (raw) {
-      return migrateDocumentCatalog(migrateGovernance(normalizeExecutionDates(migrateExecutionDocumentKeys(JSON.parse(raw) as ProjectExecutionRecord))));
+      return migrateOgcaiSheet(migrateDocumentCatalog(migrateGovernance(normalizeExecutionDates(migrateExecutionDocumentKeys(JSON.parse(raw) as ProjectExecutionRecord)))));
     }
   } catch {
     // Fallback to default seed
   }
-  return migrateDocumentCatalog(migrateGovernance(normalizeExecutionDates(buildDefaultExecutionRecord(project))));
+  return migrateOgcaiSheet(migrateDocumentCatalog(migrateGovernance(normalizeExecutionDates(buildDefaultExecutionRecord(project)))));
 }
 
 export function saveExecutionRecord(record: ProjectExecutionRecord): void {

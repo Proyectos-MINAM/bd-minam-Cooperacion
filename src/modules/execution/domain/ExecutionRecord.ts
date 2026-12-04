@@ -181,12 +181,20 @@ export interface ExecutionGoodsServiceContract {
 }
 
 export interface ExecutionInceptionWorkshopRow {
+  evidenceKey?: string;
   aspect: string;
   date: string;
   comment: string;
 }
 
 export interface ExecutionPirSummary {
+  mtrActualDate?: string;
+  mtrFinalReport?: string;
+  operationalFinalReport?: string;
+  terminalPlannedDate?: string;
+  terminalActualDate?: string;
+  terminalFinalReport?: string;
+  trackingComments?: Record<string,string>;
   durationYears?: number;
   archivedPirDocuments?: { label: string; date: string; summary: string }[];
   pirPeriod: string;
@@ -210,6 +218,7 @@ export interface ExecutionQuarterlyFinancial {
 }
 
 export interface ExecutionQuarterlyPhysicalFinancial {
+  evidenceKey?: string;
   source: "UO" | "OGCAI";
   reportLabel: string;
   periodReported: string;
@@ -256,6 +265,8 @@ export interface ExecutionKnowledgeManagement {
 }
 
 export interface ExecutionClosureItem {
+  evidenceKey?: string;
+  date?: string;
   aspect: string;
   comments: string;
 }
@@ -288,6 +299,8 @@ export interface ExecutionAuditEntry {
 }
 
 export interface ExecutionValidation {
+  preparedComments?: string;
+  reviewedComments?: string;
   preparedBy: string;
   preparedRole: string;
   preparedDate: string;
@@ -299,6 +312,10 @@ export interface ExecutionValidation {
 }
 
 export interface ProjectExecutionRecord {
+  ogcaiSheetVersion?: number;
+  historicalWorkshop?: ExecutionInceptionWorkshopRow[];
+  historicalClosure?: ExecutionClosureItem[];
+  historicalPhysicalReports?: ExecutionQuarterlyPhysicalFinancial[];
   documentCatalogVersion?: number;
   historicalBaseDocuments?: (ExecutionBaseDocument & { evidenceKey: string })[];
   historicalPlanningInstruments?: (ExecutionPlanningInstrument & { evidenceKey: string })[];
