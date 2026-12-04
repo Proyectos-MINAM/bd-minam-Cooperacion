@@ -184,12 +184,9 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
               <table className="apec-cell-table execution-base-documents">
                 <thead>
                   <tr>
-                    <th colSpan={3}><div className="execution-base-heading"><h3>Documentos base</h3>{sectionEdit("II")}</div></th>
-                  </tr>
-                  <tr>
-                    <th style={{ width: "48%" }}>Documento</th>
+                    <th style={{ width: "48%" }}>Documentos base</th>
                     <th style={{ width: "115px" }}>Fecha</th>
-                    <th>Comentarios</th>
+                    <th><div className="execution-base-heading">Comentarios{sectionEdit("II")}</div></th>
                   </tr>
                 </thead>
                 <tbody>
