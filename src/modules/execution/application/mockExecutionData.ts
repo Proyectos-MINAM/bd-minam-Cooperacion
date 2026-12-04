@@ -3,6 +3,7 @@ import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
 import { normalizeExecutionDates } from "./executionDates";
 import { createPirPeriods } from "./pirPeriods";
 import { migrateExecutionDocumentKeys } from "./executionDocumentKeys";
+import { migrateGovernance } from "./governanceMigration";
 
 const STORAGE_PREFIX = "minam_execution_tracking_v1_";
 
@@ -469,12 +470,12 @@ export function loadExecutionRecord(project: Project): ProjectExecutionRecord {
   try {
     const raw = localStorage.getItem(`${STORAGE_PREFIX}${project.id}`);
     if (raw) {
-      return normalizeExecutionDates(migrateExecutionDocumentKeys(JSON.parse(raw) as ProjectExecutionRecord));
+      return migrateGovernance(normalizeExecutionDates(migrateExecutionDocumentKeys(JSON.parse(raw) as ProjectExecutionRecord)));
     }
   } catch {
     // Fallback to default seed
   }
-  return normalizeExecutionDates(buildDefaultExecutionRecord(project));
+  return migrateGovernance(normalizeExecutionDates(buildDefaultExecutionRecord(project)));
 }
 
 export function saveExecutionRecord(record: ProjectExecutionRecord): void {

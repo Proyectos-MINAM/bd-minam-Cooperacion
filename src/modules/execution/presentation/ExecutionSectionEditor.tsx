@@ -5,6 +5,8 @@ import { createPirPeriods } from "../application/pirPeriods";
 import { pirDocumentKey, addendumDocumentKey } from "../application/executionDocumentKeys";
 import { normalizeExecutionDates } from "../application/executionDates";
 import { ExecutionDateField } from "./ExecutionDateField";
+import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
+import type { GovernanceCommitteeKind } from "../domain/ExecutionRecord";
 
 export const sectionTitles = {
   I:"Elementos para el seguimiento", II:"Documentos base", III:"Gobernanza y organización",
@@ -116,12 +118,21 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
     switch(section){
       case "I":return list("Indicadores y metas",["coreIndicators"],indicatorFields,(r,i)=>`Indicador ${r.code||i+1}`,r=>[docAt("I. Indicadores|"+r.code+"|evidencia",`Evidencia ${r.code}`)],rows=>blank(indicatorFields,{code:String(nextNumber(rows,"code"))}));
       case "II":return list("Documentos registrados",["baseDocuments"],baseFields,(r,i)=>txt(r.document)||`Documento ${i+1}`,(r,i)=>[{key:`II. Documentos base|${i}`,label:"Archivo del documento",url:txt(r.documentUrl),baseIndex:i}],()=>blank(baseFields));
-      case "III":return <>
-        {card("Comité Directivo",<>{fields(["governance"],[t("steeringCommitteeMembers","Miembros del Comité Directivo"),f("committeeChair","Presidencia"),d("lastSessionDate","Fecha de última sesión"),sel("pfoParticipation","Participación PFO",["Voz y voto","Solo voz","N/A"])])}{doc(docAt("III. Gobernanza|designacion","Comunicaciones de designación institucional"))}</>,"committee")}
-        {list("Documentos de gobernanza",["governance","documents"],baseFields,(r,i)=>txt(r.document)||`Documento ${i+1}`,(_,i)=>[docAt("III. Gobernanza|"+i,"Documento de respaldo")],()=>blank(baseFields))}
-        {list("Historial de sesiones",["governance","sessions"],[d("effectiveDate","Fecha efectiva"),f("agenda","Agenda / código","text",true),f("minutes","Acta / código","text",true),t("comments","Comentarios")],(r,i)=>`Sesión ${i+1} · ${r.effectiveDate||"Sin fecha"}`,r=>[docAt(`III. Gobernanza|sesion|${r.id}|agenda`,"Agenda"),docAt(`III. Gobernanza|sesion|${r.id}|acta`,"Acta")],()=>({id:uuid(),effectiveDate:"Pendiente",agenda:"",minutes:"",comments:""}))}
-        {list("Adendas a convenios",["governance","agreementAddendums"],[d("approvalDate","Fecha de aprobación"),f("agreement","Convenio","text",true),f("documentCode","Código de adenda","text",true),t("comments","Comentarios")],(r,i)=>`Adenda N.° ${r.number??i+1}`,r=>[docAt(`III. Gobernanza|adenda-convenio|${r.id}`,"Documento de adenda")],rows=>({id:uuid(),number:nextNumber(rows),approvalDate:"Pendiente",agreement:"",documentCode:"",comments:""}))}
-      </>;
+      case "III":return <>{(["directivo","tecnico","consultivo"] as GovernanceCommitteeKind[]).map((kind) => {
+        const title = kind==="directivo"?"Comité Directivo":kind==="tecnico"?"Comité Técnico":"Comité Consultivo";
+        const path:Path=["governance","committees",kind];
+        return card(title,<>
+          {fields(path,[t("members","Miembros"),f("leader",kind==="directivo"?"Presidente":"Coordinador")],title)}
+          {kind==="directivo"&&fields(["governance"],[sel("pfoParticipation","Participación del Punto Focal Operativo",["Voz y voto","Solo voz","N/A"])],title)}
+          {list("Documentos de designación",[...path,"designationDocuments"],[f("title","Documento de designación","text",true)],(r,i)=>txt(r.title)||`Designación ${i+1}`,r=>[docAt(governanceDesignationKey(kind,txt(r.id)),"Documento de designación")],()=>({id:uuid(),title:""}))}
+          {list("Sesiones",[...path,"sessions"],[f("name","Sesión","text",true),d("date","Fecha"),t("summary","Sumilla")],(r,i)=>txt(r.name)||`Sesión N.° ${i+1}`,r=>[
+            ...evidenceKinds.map(e=>docAt(governanceSessionKey(kind,txt(r.id),e.key),e.label)),
+            ...(r.legacyAgenda?[docAt(`III. Gobernanza|sesion|${r.id}|agenda`,"Agenda histórica")]:[]),
+            ...(r.legacyMinutes?[docAt(`III. Gobernanza|sesion|${r.id}|acta`,"Acta histórica")]:[]),
+            ...(txt(r.id).startsWith("legacy-document-")?[docAt(`III. Gobernanza|${txt(r.id).split("-").at(-1)}`,"Documento histórico")]:[])
+          ],()=>({id:uuid(),name:"",date:"Pendiente",summary:""}))}
+        </>,kind);
+      })}</>;
       case "IV":return list("Instrumentos de gestión",["planningInstruments"],[f("instrument","Instrumento","text",true),d("approvalDate","Fecha de aprobación"),t("comments","Comentarios")],(r,i)=>txt(r.instrument)||`Instrumento ${i+1}`,(_,i)=>[docAt("IV. Planificación|"+i,"Documento de respaldo")],()=>({instrument:"",approvalDate:"",comments:""}));
       case "V":return <div className="execution-section-list"><h3>Solicitudes de cambio</h3>{draft.changeControls.map((row,i)=>{
         const original=record.changeControls.find(x=>x.id===row.id);

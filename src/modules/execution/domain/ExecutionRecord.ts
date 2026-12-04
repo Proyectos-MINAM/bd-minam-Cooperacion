@@ -31,7 +31,26 @@ export interface ExecutionGovernanceDoc {
   comments: string;
 }
 
+export type GovernanceCommitteeKind = "directivo" | "tecnico" | "consultivo";
+export type GovernanceEvidenceKind = "convocatoria" | "agenda" | "acta" | "materiales" | "registro";
+export interface GovernanceSession {
+  id: string;
+  name: string;
+  date: string;
+  summary: string;
+  /** Historical free text is retained for lossless migration. */
+  legacyAgenda?: string;
+  legacyMinutes?: string;
+}
+export interface GovernanceCommittee {
+  members: string;
+  leader: string;
+  designationDocuments: { id: string; title: string }[];
+  sessions: GovernanceSession[];
+}
+
 export interface ExecutionGovernance {
+  committees?: Record<GovernanceCommitteeKind, GovernanceCommittee>;
   steeringCommitteeMembers: string;
   committeeChair: string;
   lastSessionDate: string;

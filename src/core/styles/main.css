@@ -114,6 +114,25 @@
 .execution-section-error { color:#9b1c1c; font-size:12px; padding:9px; background:#fff4f4; border:1px solid #f0c6c6; margin:0 0 10px; }
 @media(max-width:620px) { .execution-section-overlay { padding:10px; } .execution-section-header,.execution-section-body,.execution-section-footer { padding:14px; } .execution-section-fields { grid-template-columns:1fr; } .execution-section-card { padding:12px; } .execution-section-footer-row small { flex-basis:100%; } }
 @media print { .execution-section-pencil,.execution-section-overlay { display:none!important; } }
+
+/* OGCAI Nivel 2: encabezados horizontales y gobernanza a ancho completo. */
+.execution-full-section { width:100%; padding:16px!important; }
+.execution-horizontal-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; border-bottom:2px solid var(--primary); }
+.execution-horizontal-heading h3 { margin:0; padding:8px 0 10px; color:var(--primary); font-size:15px; font-weight:700; }
+.execution-horizontal-heading .execution-section-pencil { float:none; flex:0 0 auto; margin:0 0 6px; }
+.execution-committee { padding:0 0 18px; }
+.execution-committee h4 { margin:12px 0 9px; font-size:14px; color:var(--primary); }
+.execution-committee h5 { margin:14px 0 8px; font-size:12px; color:var(--ink-primary); }
+.execution-committee .apec-cell-table { width:100%; }
+.execution-table-scroll { overflow-x:auto; max-width:100%; }
+.execution-table-scroll .apec-cell-table { min-width:650px; }
+.execution-table-scroll th:first-child { width:55px; }
+.execution-evidence-line { margin:0 0 4px; }
+@media(max-width:620px) {
+  .execution-full-section { padding:10px!important; }
+  .execution-horizontal-heading h3 { font-size:14px; }
+  .execution-committee .apec-cell-table td,.execution-committee .apec-cell-table th { padding:8px; overflow-wrap:anywhere; }
+}
 /* ==========================================================================
    MINAM Plataforma de Proyectos - Modern Design System (Vanilla CSS)
    Typography: Plus Jakarta Sans & JetBrains Mono

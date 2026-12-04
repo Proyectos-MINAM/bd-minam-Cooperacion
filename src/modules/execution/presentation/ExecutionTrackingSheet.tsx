@@ -12,6 +12,7 @@ import { printExecutionTrackingSheet, executionReportSections, type ExecutionRep
 import { ExecutionAddendumList } from "./ExecutionAddendumList";
 import { ExecutionSectionEditor, sectionTitles, type SectionId } from "./ExecutionSectionEditor";
 import { pirDocumentKey, addendumDocumentKey } from "../application/executionDocumentKeys";
+import { ExecutionGovernanceView } from "./ExecutionGovernanceView";
 interface ExecutionTrackingSheetProps {
   project: Project;
 }
@@ -151,8 +152,8 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
         <tbody>
           {/* I. ELEMENTOS PARA EL SEGUIMIENTO */}
           <tr>
-            <td className="apec-form-label">{sectionEdit("I")}I. Elementos para el seguimiento</td>
-            <td className="apec-form-val">
+            <td colSpan={2} className="apec-form-val execution-full-section">
+              <div className="execution-horizontal-heading"><h3>Elementos para el seguimiento</h3>{sectionEdit("I")}</div>
               <table className="apec-cell-table">
                 <thead>
                   <tr>
@@ -210,96 +211,9 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
             </td>
           </tr>
           {/* III. GOBERNANZA Y ORGANIZACIÓN */}
-          <tr>
-            <td className="apec-form-label">{sectionEdit("III")}III. Gobernanza y organización</td>
-            <td className="apec-form-val">
-              <table className="apec-cell-table" style={{ marginBottom: "10px" }}>
-                <thead>
-                  <tr>
-                    <th style={{ width: "34%" }}>Datos generales</th>
-                    <th>Dato</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td style={{ fontWeight: 600 }}>Miembros del Comité Directivo</td>
-                    <td>{record.governance.steeringCommitteeMembers}<div>{documentLink("Comunicaciones de designación institucional", "III. Gobernanza|designacion")}</div></td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 600 }}>Presidente/a del Comité Directivo</td>
-                    <td>{record.governance.committeeChair}</td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 600 }}>Fecha de última sesión</td>
-                    <td style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px" }}>
-                      {record.governance.lastSessionDate}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: 600 }}>
-                      Participación del Punto Focal Operativo
-                    </td>
-                    <td>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: "8px",
-                        }}
-                      >
-                        <span>{record.governance.pfoParticipation}</span>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <table className="apec-cell-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: "44%" }}>Documento / Sesión</th>
-                    <th style={{ width: "115px" }}>Fecha</th>
-                    <th>Comentarios / Sumilla</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.governance.documents.map((doc, idx) => (
-                    <tr key={idx}>
-                      <td>{documentLink(doc.document, `III. Gobernanza|${idx}`)}</td>
-                      <td
-                        style={{
-                          fontFamily: "var(--font-mono)",
-                          fontSize: "11.5px",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {doc.date}
-                      </td>
-                      <td>{doc.comments}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <h4 className="execution-subsection">Historial de sesiones del Comité Directivo</h4>
-              <table className="apec-cell-table"><thead><tr><th>Fecha efectiva de sesión</th><th>Agenda</th><th>Acta</th><th>Comentarios</th></tr></thead><tbody>
-                {(record.governance.sessions || []).map(s=><tr key={s.id}>
-                  <td className="execution-mono">{s.effectiveDate}</td>
-                  <td>{documentLink(s.agenda,`III. Gobernanza|sesion|${s.id}|agenda`)}</td>
-                  <td>{documentLink(s.minutes,`III. Gobernanza|sesion|${s.id}|acta`)}</td>
-                  <td>{s.comments}</td>
-                </tr>)}
-                {!(record.governance.sessions?.length) && <tr><td colSpan={4}>Sin sesiones anteriores registradas.</td></tr>}
-              </tbody></table>
-              <h4 className="execution-subsection">Historial de adendas a convenios</h4>
-              {(record.governance.agreementAddendums?.length || 0) > 0 && <table className="apec-cell-table"><thead><tr><th>N° / Fecha</th><th>Convenio</th><th>Adenda</th><th>Comentarios</th></tr></thead><tbody>
-                {record.governance.agreementAddendums?.map(a=><tr key={a.id}>
-                  <td>{a.number} · {a.approvalDate}</td><td>{a.agreement}</td>
-                  <td>{documentLink(a.documentCode,`III. Gobernanza|adenda-convenio|${a.id}`)}</td><td>{a.comments}</td>
-                </tr>)}
-              </tbody></table>}
-              {!record.governance.agreementAddendums?.length && <p>Sin adendas de convenios registradas.</p>}
-            </td>
-          </tr>
+          <tr><td colSpan={2} className="apec-form-val execution-full-section">
+            <ExecutionGovernanceView governance={record.governance} edit={sectionEdit("III")} document={documentLink}/>
+          </td></tr>
           {/* IV. INSTRUMENTOS DE PLANIFICACIÓN Y GESTIÓN */}
           <tr>
             <td className="apec-form-label">{sectionEdit("IV")}

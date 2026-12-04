@@ -1,0 +1,50 @@
+import type { ExecutionGovernance, GovernanceCommitteeKind } from "../domain/ExecutionRecord";
+import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
+
+const kinds: { key: GovernanceCommitteeKind; name: string; leader: string }[] = [
+  { key: "directivo", name: "Comité Directivo", leader: "Presidente del Comité Directivo" },
+  { key: "tecnico", name: "Comité Técnico", leader: "Coordinador del Comité Técnico" },
+  { key: "consultivo", name: "Comité Consultivo", leader: "Coordinador del Comité Consultivo" },
+];
+interface Props {
+  governance: ExecutionGovernance;
+  edit: React.ReactNode;
+  document: (label: string, key: string) => React.ReactNode;
+}
+const display = (value?: string) => value?.trim() || "Pendiente";
+export function ExecutionGovernanceView({ governance, edit, document }: Props) {
+  return <section className="execution-governance">
+    <div className="execution-horizontal-heading"><h3>Gobernanza</h3>{edit}</div>
+    {kinds.map(({ key, name, leader }) => {
+      const committee = governance.committees?.[key];
+      return <div className="execution-committee" key={key}>
+        <h4>{name}</h4>
+        <table className="apec-cell-table">
+          <thead><tr><th style={{width:"50px"}}>N.°</th><th>Datos generales</th><th>Información</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Miembros del {name}</td><td>{display(committee?.members)}</td></tr>
+            <tr><td>2</td><td>Documentos de designación</td><td>{committee?.designationDocuments.length
+              ? committee.designationDocuments.map(d => <div key={d.id}>{document(d.title, governanceDesignationKey(key,d.id))}</div>)
+              : "Pendiente"}</td></tr>
+            <tr><td>3</td><td>{leader}</td><td>{display(committee?.leader)}</td></tr>
+            {key === "directivo" && <tr><td>4</td><td>Participación del Punto Focal Operativo</td><td>{display(governance.pfoParticipation)}</td></tr>}
+          </tbody>
+        </table>
+        <h5>Sesiones</h5>
+        <div className="execution-table-scroll"><table className="apec-cell-table">
+          <thead><tr><th>N.°</th><th>Sesión</th><th>Fecha</th><th>Documentos</th><th>Sumilla</th></tr></thead>
+          <tbody>{committee?.sessions.length ? committee.sessions.map((session, i) =>
+            <tr key={session.id}>
+              <td>{i + 1}</td><td>{display(session.name)}</td><td className="execution-mono">{display(session.date)}</td>
+              <td>{evidenceKinds.map(({key:evidence,label}) =>
+                <div key={evidence} className="execution-evidence-line">{document(label, governanceSessionKey(key,session.id,evidence))}</div>)}
+                {session.legacyAgenda && <div>{document(session.legacyAgenda,`III. Gobernanza|sesion|${session.id}|agenda`)}</div>}
+                {session.legacyMinutes && <div>{document(session.legacyMinutes,`III. Gobernanza|sesion|${session.id}|acta`)}</div>}
+                {session.id.startsWith("legacy-document-") && <div>{document("Documento histórico",`III. Gobernanza|${session.id.split("-").at(-1)}`)}</div>}
+              </td><td>{display(session.summary)}</td>
+            </tr>) : <tr><td colSpan={5}>Pendiente</td></tr>}</tbody>
+        </table></div>
+      </div>;
+    })}
+  </section>;
+}
