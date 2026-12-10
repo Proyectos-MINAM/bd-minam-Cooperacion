@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { baseDocumentCatalog, planningDocumentCatalog } from "../src/modules/execution/application/documentCatalog.ts";
 
+import { SEED_PROJECTS as FIXTURES } from "./fixtures/demoProjects.ts";
+
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const profile = await mkdtemp(join(tmpdir(), "minam-ogcai-smoke-"));
 const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", "4179", "--strictPort"], { stdio: "ignore" });
@@ -46,6 +48,16 @@ try {
   })()`);
 
   await send("Page.navigate", { url: "http://127.0.0.1:4179/" });
+  await waitFor(()=>evaluate("document.querySelectorAll('.project-name-btn').length===1"));
+  assert.equal(await evaluate("document.body.innerText.includes('10248')"),true);
+  await evaluate(`localStorage.setItem('minam_projects_db_react_v9',${JSON.stringify(JSON.stringify(FIXTURES))});localStorage.removeItem('minam_projects_db_react_v9_demo_cleanup_v1');`);
+  await send("Page.reload");
+  await waitFor(()=>evaluate("document.querySelectorAll('.project-name-btn').length===1"));
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem('minam_projects_db_react_v9')).length===1&&JSON.parse(localStorage.getItem('minam_projects_db_react_v9_archived_demo_v1')).length===14"),true);
+  console.log("PASS: cartera limpia y migración de 14 registros semilla anteriores");
+  // Existing execution regression cases use isolated browser fixtures only.
+  await evaluate(`localStorage.setItem('minam_projects_db_react_v9',${JSON.stringify(JSON.stringify(FIXTURES))});`);
+  await send("Page.reload");
   await waitFor(async () => evaluate("document.body.innerText.includes('11 proyectos')"));
   assert.equal(await clickText("Acceso institucional"), true);
   await sleep(250);

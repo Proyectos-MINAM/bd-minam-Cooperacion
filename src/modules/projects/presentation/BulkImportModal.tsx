@@ -12,109 +12,6 @@ import { useProjects } from "../application/ProjectsContext";
 import type { Project } from "../domain/Project";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
 
-// Datos de demostración reales para la presentación
-const SAMPLE_REAL_PROJECTS: Project[] = [
-  {
-    id: "GEF8_PE_04",
-    name: "Restauración de Bosques Tropicales y Corredores Biológicos en el Huallaga",
-    acronym: "BOSQUES-HUALLAGA",
-    year: 2024,
-    type: "Proyecto individual",
-    scope: "Nacional",
-    status: "Diseño",
-    region: "San Martín y Huánuco",
-    country: "Perú",
-    amount: "USD 6,800,000",
-    entity: "MINAM",
-    agency: "PNUD",
-    gefPhase: "GEF-8",
-    focal: "Biodiversidad",
-    treaty: "CBD",
-    start: "2024-11",
-    end: "2029-10",
-    approved: true,
-    amountUSD: 6800000,
-    coords: [-9.5, -75.8],
-    finance: {
-      donationUSD: 6800000,
-      cofinancingUSD: 24000000,
-    },
-    objective: "Consolidar corredores ecológicos de conectividad biológica y restauración productiva en la cuenca del Huallaga.",
-    components: [
-      { number: 1, title: "Gobernanza territorial y planificación de corredores", budgetUSD: 1800000 },
-      { number: 2, title: "Restauración de paisajes degradados y agroforestería", budgetUSD: 3600000 },
-      { number: 3, title: "Monitoreo de carbono, biodiversidad y gestión del conocimiento", budgetUSD: 1400000 },
-    ],
-    docs: [],
-  },
-  {
-    id: "GEF8_PE_05",
-    name: "Economía Circular y Gestión Integral de Residuos de Aparatos Eléctricos y Electrónicos",
-    acronym: "RAEE-CIRCULAR",
-    year: 2025,
-    type: "Proyecto individual",
-    scope: "Nacional",
-    status: "Diseño",
-    region: "Lima y Callao",
-    country: "Perú",
-    amount: "USD 4,500,000",
-    entity: "MINAM",
-    agency: "ONUDI",
-    gefPhase: "GEF-8",
-    focal: "Productos Químicos y Desechos",
-    treaty: "ESTOCOLMO",
-    start: "2025-01",
-    end: "2029-12",
-    approved: true,
-    amountUSD: 4500000,
-    coords: [-12.046, -77.042],
-    finance: {
-      donationUSD: 4500000,
-      cofinancingUSD: 18000000,
-    },
-    objective: "Implementar modelos de economía circular y valorización de RAEE reduciendo emisiones de contaminantes orgánicos persistentes.",
-    components: [
-      { number: 1, title: "Fortalecimiento normativo de la responsabilidad extendida del productor", budgetUSD: 1200000 },
-      { number: 2, title: "Infraestructura de valorización y plantas piloto de reciclaje", budgetUSD: 2300000 },
-      { number: 3, title: "Campañas de sensibilización ciudadana y monitoreo", budgetUSD: 1000000 },
-    ],
-    docs: [],
-  },
-  {
-    id: "GCF_PE_02",
-    name: "Adaptación y Resiliencia Hídrica en Comunidades Altoandinas ante el Cambio Climático",
-    acronym: "AGUA-RESILIENTE",
-    year: 2024,
-    type: "Proyecto individual",
-    scope: "Nacional",
-    status: "Ejecución",
-    region: "Cusco y Apurímac",
-    country: "Perú",
-    amount: "USD 12,000,000",
-    entity: "MINAM",
-    agency: "CAF",
-    fund: "Otros Fondos",
-    focal: "Cambio Climático",
-    treaty: "CMNUCC",
-    start: "2024-03",
-    end: "2029-02",
-    approved: true,
-    amountUSD: 12000000,
-    coords: [-13.531, -71.967],
-    finance: {
-      donationUSD: 12000000,
-      cofinancingUSD: 35000000,
-    },
-    objective: "Mejorar la seguridad hídrica comunitaria mediante siembra y cosecha de agua, zanjas de infiltración y reservorios rústicos.",
-    components: [
-      { number: 1, title: "Infraestructura natural y conservación de cabeceras de cuenca", budgetUSD: 6000000 },
-      { number: 2, title: "Sistemas de riego tecnificado y gobernanza comunal del agua", budgetUSD: 4500000 },
-      { number: 3, title: "Sistemas de alerta temprana ante sequías", budgetUSD: 1500000 },
-    ],
-    docs: [],
-  },
-];
-
 export const BulkImportModal: React.FC = () => {
   const { isBulkImportOpen, closeBulkImportModal, importProjects } = useProjects();
   const [parsedProjects, setParsedProjects] = useState<Project[]>([]);
@@ -148,35 +45,7 @@ export const BulkImportModal: React.FC = () => {
       "Objetivo",
     ];
 
-    const sampleRow = [
-      "GEF8_PE_99",
-      "Nombre del Proyecto Ambiental Real de Cooperación",
-      "SIGLAS",
-      "2024",
-      "Proyecto individual",
-      "Nacional",
-      "Diseño",
-      "Amazonas",
-      "Perú",
-      "USD 5,000,000",
-      "MINAM",
-      "PNUD",
-      "GEF-8",
-      "Biodiversidad",
-      "CBD",
-      "2024-06",
-      "2028-06",
-      "5000000",
-      "15000000",
-      "Objetivo general del proyecto de cooperación técnica.",
-    ];
-
-    const csvContent =
-      "\uFEFF" +
-      headers.join(";") +
-      "\r\n" +
-      sampleRow.join(";") +
-      "\r\n";
+    const csvContent = "\uFEFF" + headers.join(";") + "\r\n";
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -255,12 +124,6 @@ export const BulkImportModal: React.FC = () => {
     };
 
     reader.readAsText(file, "UTF-8");
-  };
-
-  // Cargar ejemplo de demostración
-  const handleLoadDemo = () => {
-    setFileName("Cartera_Oficial_MINAM_2024.csv");
-    setParsedProjects(SAMPLE_REAL_PROJECTS);
   };
 
   // Confirmar importación
@@ -409,16 +272,6 @@ export const BulkImportModal: React.FC = () => {
                   />
                 </label>
 
-                {/* Botón de Demostración para Presentación */}
-                <button
-                  type="button"
-                  onClick={handleLoadDemo}
-                  className="btn btn-secondary"
-                  title="Cargar 3 proyectos de ejemplo de la cartera real para la demostración"
-                  style={{ fontSize: "11.5px", padding: "7px 10px" }}
-                >
-                  <span>Cargar Ejemplo</span>
-                </button>
               </div>
             </div>
           </div>

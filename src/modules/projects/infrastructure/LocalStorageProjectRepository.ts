@@ -3,6 +3,7 @@ import type { ProjectRepository } from "../domain/ProjectRepository";
 import { SEED_PROJECTS } from "./seedData";
 import { ASL2 } from "./asl2";
 
+export const DEMO_PROJECT_IDS = new Set(["GEF8_PE_01","GEF8_PE_02","GEF7_PE_01","GEF6_PE_01","GEF8_PE_03","GEF7_PE_02","GEF7_PE_03","GEF5_PE_01","PILOT_PE_01","GEF9_PE_01","BID-006","CAF-007","PNUD-008","BM-010","GEF8_PE_04","GEF8_PE_05","GCF_PE_02","GEF8_PE_99"]);
 const STORAGE_KEY = "minam_projects_db_react_v9";
 
 export class LocalStorageProjectRepository implements ProjectRepository {
@@ -11,7 +12,20 @@ export class LocalStorageProjectRepository implements ProjectRepository {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
+          if (!localStorage.getItem(STORAGE_KEY + "_demo_cleanup_v1")) {
+            const retained = parsed.filter((p: Project) => !DEMO_PROJECT_IDS.has(p.id));
+            const removed = parsed.filter((p: Project) => DEMO_PROJECT_IDS.has(p.id));
+            if (removed.length) localStorage.setItem(STORAGE_KEY + "_archived_demo_v1", JSON.stringify(removed));
+            for (const p of removed) {
+              const key = "minam_execution_tracking_v1_" + p.id;
+              const rawExecution = localStorage.getItem(key);
+              if (rawExecution !== null) { localStorage.setItem(key + "_archived_demo_v1", rawExecution); localStorage.removeItem(key); }
+            }
+            this.setStorage(retained);
+            localStorage.setItem(STORAGE_KEY + "_demo_cleanup_v1", "1");
+            parsed.splice(0, parsed.length, ...retained);
+          }
           if (!parsed.some((p: Project) => p.id === ASL2.id) && !localStorage.getItem(STORAGE_KEY + '_asl2_imported')) {
             parsed.unshift(ASL2);
             this.setStorage(parsed);
@@ -25,6 +39,7 @@ export class LocalStorageProjectRepository implements ProjectRepository {
     }
     // Seed initial data if empty
     this.setStorage(SEED_PROJECTS);
+    localStorage.setItem(STORAGE_KEY + "_demo_cleanup_v1", "1");
     localStorage.setItem(STORAGE_KEY + '_asl2_imported', '1');
     return SEED_PROJECTS;
   }
