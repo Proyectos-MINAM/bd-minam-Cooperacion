@@ -16,7 +16,7 @@ export const ProjectEditModal: React.FC = () => {
   const [type, setType] = useState<ProjectType>("Proyecto individual");
   const [scope, setScope] = useState<ProjectScope>("Nacional");
   const [status, setStatus] = useState<ProjectStatus>("Ejecución");
-  const [approved, setApproved] = useState(true); // Public vs Restricted
+  const [approved, setApproved] = useState(false);
   const [region, setRegion] = useState("Loreto");
   const [country, setCountry] = useState("Perú");
   const [entity, setEntity] = useState("MINAM");
@@ -54,7 +54,7 @@ export const ProjectEditModal: React.FC = () => {
       setType("Proyecto individual");
       setScope("Nacional");
       setStatus("Ejecución");
-      setApproved(true);
+      setApproved(false);
       setRegion("Loreto");
       setCountry("Perú");
       setEntity("MINAM");
@@ -73,13 +73,14 @@ export const ProjectEditModal: React.FC = () => {
     e.preventDefault();
     if (!id.trim() || !name.trim()) return;
 
-    const coords = DEPARTMENT_COORDS[region] || DEPARTMENT_COORDS.Multiregional;
+    const coords = editingProject?.region === region ? editingProject.coords : DEPARTMENT_COORDS[region] || DEPARTMENT_COORDS.Multiregional;
 
     // Parse amount to USD approx
     const rawDigits = amount.replace(/\D/g, "");
     const amountUSD = rawDigits ? parseInt(rawDigits, 10) : 1000000;
 
     const projectData: Project = {
+      ...editingProject,
       id: id.trim(),
       name: name.trim(),
       acronym: acronym.trim(),
@@ -192,28 +193,13 @@ export const ProjectEditModal: React.FC = () => {
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ProjectStatus)}
               >
+                <option value="Pendiente">Pendiente</option>
                 <option value="Ejecución">Ejecución</option>
                 <option value="Diseño">Diseño</option>
                 <option value="Cierre">Cierre</option>
               </select>
             </div>
 
-            <div className="form-group">
-              <label htmlFor="modalProjVis">Visibilidad para el Público (Transparencia)</label>
-              <select
-                id="modalProjVis"
-                value={approved ? "public" : "restricted"}
-                onChange={(e) => setApproved(e.target.value === "public")}
-                style={{
-                  fontWeight: "600",
-                  backgroundColor: approved ? "#f0fdf4" : "#fef2f2",
-                  color: approved ? "#166534" : "#991b1b",
-                }}
-              >
-                <option value="public">Público (Visible en la plataforma ciudadana)</option>
-                <option value="restricted">Restringido (Solo consulta interna OGCAI)</option>
-              </select>
-            </div>
           </div>
 
           <div className="form-row">
@@ -224,6 +210,7 @@ export const ProjectEditModal: React.FC = () => {
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
               >
+                {!DEPARTMENTS_LIST.includes(region) && <option value={region}>{region}</option>}
                 {DEPARTMENTS_LIST.map((d) => (
                   <option key={d} value={d}>{d}</option>
                 ))}
@@ -237,6 +224,7 @@ export const ProjectEditModal: React.FC = () => {
                 value={agency}
                 onChange={(e) => setAgency(e.target.value)}
               >
+                {!COOPERATING_AGENCIES.includes(agency) && <option value={agency}>{agency}</option>}
                 {COOPERATING_AGENCIES.map((a) => (
                   <option key={a} value={a}>{a}</option>
                 ))}
@@ -252,6 +240,7 @@ export const ProjectEditModal: React.FC = () => {
                 value={focal}
                 onChange={(e) => setFocal(e.target.value)}
               >
+                {!GEF_FOCAL_AREAS.includes(focal) && <option value={focal}>{focal}</option>}
                 {GEF_FOCAL_AREAS.map((f) => (
                   <option key={f} value={f}>{f}</option>
                 ))}

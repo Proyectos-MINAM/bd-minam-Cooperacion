@@ -288,7 +288,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                     <ArrowLeft size={13} />
                     <span>Volver</span>
                   </button>
-                  {currentUser && !official && (
+                  {currentUser && currentUser.role !== "viewer" && (
                     <>
                       <span className="apec-toolbar-sep">|</span>
                       <button

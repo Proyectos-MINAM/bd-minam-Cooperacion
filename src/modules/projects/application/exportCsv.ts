@@ -19,7 +19,6 @@ export function exportProjectsToCSV(dataset: Project[], filenamePrefix = "MINAM_
     "Tratado Internacional",
     "Fecha de Inicio",
     "Fecha de Término",
-    "Visibilidad Pública",
   ];
 
   const escapeCSV = (v: unknown) => {
@@ -46,7 +45,6 @@ export function exportProjectsToCSV(dataset: Project[], filenamePrefix = "MINAM_
     escapeCSV(p.treaty || ""),
     escapeCSV(p.start || ""),
     escapeCSV(p.end || ""),
-    escapeCSV(p.approved ? "Público" : "Restringido (Interno)"),
   ].join(";"));
 
   const csvContent = "\uFEFF" + headers.join(";") + "\r\n" + rows.join("\r\n");

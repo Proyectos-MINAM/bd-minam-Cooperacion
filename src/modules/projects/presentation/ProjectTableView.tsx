@@ -166,11 +166,6 @@ export const ProjectTableView: React.FC = () => {
                           {p.name}
                         </button>
                       </div>
-                      {!p.approved && (
-                        <span className="badge-restricted" title="Solo visible para funcionarios de OGCAI">
-                          Restringido (Interno)
-                        </span>
-                      )}
                     </td>
                     <td style={{ fontFamily: "var(--font-mono)", fontSize: "12px", fontWeight: "700", color: "#005a36" }}>
                       {p.id}
