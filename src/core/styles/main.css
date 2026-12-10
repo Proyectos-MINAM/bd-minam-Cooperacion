@@ -1832,3 +1832,6 @@ button, input, select, textarea {
   .pdf-download-button { width: 100%; }
   .pdf-viewer-dialog .modal-header h3 { font-size: 15px; }
 }
+
+.execution-remove-attachment { display:inline-flex; align-items:center; gap:6px; color:#991b1b; border-color:#e7c6c6; }
+.execution-remove-attachment:hover:not(:disabled) { background:#fff1f2; border-color:#b91c1c; }

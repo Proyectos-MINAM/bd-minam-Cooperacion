@@ -1,7 +1,7 @@
 import {uploadDocument,listDocuments} from "../../documents/infrastructure/DocumentStorage";
 import {PrivatePdf} from "../../documents/presentation/PrivatePdf";
 import { useEffect, useRef, useState } from "react";
-import { FileText, Plus, X } from "lucide-react";
+import { FileText, Plus, X, Trash2 } from "lucide-react";
 import type { ProjectExecutionRecord, ExecutionChangeControl } from "../domain/ExecutionRecord";
 import { createPirPeriods } from "../application/pirPeriods";
 import { pirDocumentKey, addendumDocumentKey } from "../application/executionDocumentKeys";
@@ -82,27 +82,29 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
     const attachment=base?.attachment||draft.documentAttachments?.[item.key];
     const fallback=base?.documentUrl??item.url??"";
     const url=draft.documentLinks?.[item.key]??(/^https?:\/\//i.test(fallback)?fallback:"");
-    const changeDoc=(next:{attachment?:Attachment;url?:string})=>{
-      setDraft(prev=>{const copy=structuredClone(prev);if(next.attachment){
+    const changeDoc=(next:{attachment?:Attachment|null;url?:string})=>{
+      setDraft(prev=>{const copy=structuredClone(prev);if(next.attachment!==undefined){
         if(item.baseIndex!==undefined){
-          copy.baseDocuments[item.baseIndex].attachment=next.attachment;
+          if(next.attachment)copy.baseDocuments[item.baseIndex].attachment=next.attachment;
+          else delete copy.baseDocuments[item.baseIndex].attachment;
           if(copy.documentAttachments)delete copy.documentAttachments[item.key];
-        }else copy.documentAttachments={...copy.documentAttachments,[item.key]:next.attachment};
+        }else if(next.attachment)copy.documentAttachments={...copy.documentAttachments,[item.key]:next.attachment};
+        else if(copy.documentAttachments)delete copy.documentAttachments[item.key];
       }
       if(next.url!==undefined){copy.documentLinks={...copy.documentLinks,[item.key]:next.url};
         if(item.baseIndex!==undefined)copy.baseDocuments[item.baseIndex].documentUrl=next.url;
         if(item.legacyPath)put(copy,item.legacyPath,next.url);
       }return copy;});
-      setChanges(prev=>({...prev,["doc:"+item.key]:{label:"Documento: "+item.label}}));setError("");
+      setChanges(prev=>({...prev,["doc:"+item.key]:{label:(next.attachment===null?"Se quitó el archivo adjunto de: ":"Documento: ")+item.label}}));setError("");
     };
     return <div className="execution-section-document" key={item.key}>
       <div className="execution-section-document-title"><FileText size={16}/><strong>{item.label}</strong></div>
-      {attachment?<><div className="execution-section-file-actions"><span>{attachment.name}</span><button type="button" className="execution-link-button" onClick={()=>setPreviewKey(previewKey===item.key?null:item.key)}>{previewKey===item.key?"Ocultar PDF":"Ver PDF"}</button></div><PrivatePdf data={attachment.data} name={attachment.name} preview={previewKey===item.key}/></>:url&&/^https?:\/\//i.test(url)?<a href={url} target="_blank" rel="noopener noreferrer">Abrir documento vinculado</a>:<small>Sin archivo adjunto</small>}
+      {attachment?<><div className="execution-section-file-actions"><span>{attachment.name}</span><button type="button" className="execution-link-button" onClick={()=>setPreviewKey(previewKey===item.key?null:item.key)}>{previewKey===item.key?"Ocultar PDF":"Ver PDF"}</button><button type="button" className="btn btn-secondary btn-sm execution-remove-attachment" disabled={busy} onClick={()=>{setPreviewKey(null);changeDoc({attachment:null});}} aria-label={`Quitar archivo: ${item.label}`}><Trash2 size={14} aria-hidden="true"/> Quitar archivo</button></div><PrivatePdf data={attachment.data} name={attachment.name} preview={previewKey===item.key}/></>:url&&/^https?:\/\//i.test(url)?<a href={url} target="_blank" rel="noopener noreferrer">Abrir documento vinculado</a>:<small>Sin archivo adjunto</small>}
       <div className="execution-section-fields"><label><span>{attachment?"Reemplazar PDF":"Adjuntar PDF"}</span><input className="execution-field" type="file" accept="application/pdf" aria-label={`Adjuntar PDF: ${item.label}`} disabled={busy} onChange={async e=>{
         const file=e.target.files?.[0];e.target.value="";if(!file)return;
         if(file.type!=="application/pdf"||file.size>50*1024*1024){setError("Seleccione un archivo PDF de hasta 50 MB.");return;}
         setBusy(true);try{const category="Nivel 2 | "+item.key;const rows=await listDocuments(record.projectId);const replaced=new Set(rows.map(d=>d.replacesId));const previous=rows.find(d=>d.type===category&&!replaced.has(d.id));const uploaded=await uploadDocument(record.projectId,category,file,previous?.id);changeDoc({attachment:{name:uploaded.name,data:"storage:"+uploaded.objectPath}});}catch(e){setError(e instanceof Error?e.message:"No se pudo subir el PDF.");}finally{setBusy(false);}
-      }}/><small>Hasta 50 MB</small></label><label><span>Enlace al documento</span><input type="url" className="execution-field" value={url} placeholder="https://" onChange={e=>changeDoc({url:e.target.value})}/></label></div>
+      }}/><small>Hasta 50 MB</small></label><label><span>Enlace al documento</span><input type="url" className="execution-field" value={url} placeholder="https://" onChange={e=>changeDoc({url:e.target.value})}/>{url&&<button type="button" className="execution-link-button" disabled={busy} onClick={()=>changeDoc({url:""})}>Quitar enlace</button>}</label></div>
     </div>;
   };
   const card=(title:string,body:React.ReactNode,key:string,compact=false)=><section className="execution-section-card" key={key}>{compact?<details className="execution-section-details"><summary>{title}</summary><div className="execution-section-details-body">{body}</div></details>:<><h4>{title}</h4>{body}</>}</section>;
