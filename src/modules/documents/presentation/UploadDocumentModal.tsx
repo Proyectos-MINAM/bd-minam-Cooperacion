@@ -1,23 +1,28 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { UploadCloud, X, FileCheck } from "lucide-react";
 import { useProjects } from "../../projects/application/ProjectsContext";
-import type { DocumentVisibility, ProjectDocument } from "../domain/Document";
+import {uploadDocument,documentEvents} from "../infrastructure/DocumentStorage";
+import {useAuth} from "../../auth/application/AuthContext";
 
 export const UploadDocumentModal: React.FC = () => {
-  const { isUploadModalOpen, closeUploadModal, projects, addDocument, selectedProject } = useProjects();
+  const { isUploadModalOpen, closeUploadModal, projects, selectedProject, showToast, uploadTargetProjectId } = useProjects();
   const [selectedProjectId, setSelectedProjectId] = useState<string>(selectedProject?.id || (projects[0]?.id || ""));
   const [docName, setDocName] = useState("");
   const [docType, setDocType] = useState("Convenio");
-  const [visibility, setVisibility] = useState<DocumentVisibility>("public");
+  const [file,setFile]=useState<File|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const {currentUser}=useAuth();
+  useEffect(()=>{if(isUploadModalOpen){setSelectedProjectId(uploadTargetProjectId||selectedProject?.id||projects[0]?.id||"");setFile(null);setDocName("");setError("");}},[isUploadModalOpen,uploadTargetProjectId]);
   const [fileSize, setFileSize] = useState("2.5 MB");
   const [isDragOver, setIsDragOver] = useState(false);
 
-  if (!isUploadModalOpen) return null;
+  if (!isUploadModalOpen || !currentUser || currentUser.role==="viewer") return null;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setDocName(file.name);
+      setFile(file);setDocName(file.name);
       setFileSize((file.size / (1024 * 1024)).toFixed(1) + " MB");
     }
   };
@@ -27,31 +32,21 @@ export const UploadDocumentModal: React.FC = () => {
     setIsDragOver(false);
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      setDocName(file.name);
+      setFile(file);setDocName(file.name);
       setFileSize((file.size / (1024 * 1024)).toFixed(1) + " MB");
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!docName.trim() || !selectedProjectId) return;
-
-    const newDoc: ProjectDocument = {
-      id: `doc-${Date.now()}`,
-      name: docName,
-      type: docType,
-      size: fileSize,
-      uploadDate: new Date().toISOString().slice(0, 10),
-      visibility,
-      projectId: selectedProjectId,
-    };
-
-    await addDocument(selectedProjectId, newDoc);
-    closeUploadModal();
+    if (!file || !selectedProjectId || busy) return;
+    setBusy(true);setError("");
+    try {await uploadDocument(selectedProjectId,docType,file);documentEvents.dispatchEvent(new Event("changed"));showToast("Documento registrado correctamente.");closeUploadModal();}
+    catch(e){setError(e instanceof Error?e.message:"No se pudo subir el documento.");}finally{setBusy(false);}
   };
 
   return (
-    <div className="modal-overlay" onClick={closeUploadModal}>
+    <div className="modal-overlay" onClick={()=>{if(!busy)closeUploadModal();}}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -61,7 +56,7 @@ export const UploadDocumentModal: React.FC = () => {
           <button
             type="button"
             className="preview-close-btn"
-            onClick={closeUploadModal}
+            onClick={()=>{if(!busy)closeUploadModal();}}
             aria-label="Cerrar modal"
           >
             <X size={18} />
@@ -99,6 +94,7 @@ export const UploadDocumentModal: React.FC = () => {
             <input
               id="fileInputUpload"
               type="file"
+              accept=".pdf,.docx,.xlsx"
               style={{ display: "none" }}
               onChange={handleFileChange}
             />
@@ -115,7 +111,7 @@ export const UploadDocumentModal: React.FC = () => {
                   Arrastre su archivo aquí o haga clic para examinar
                 </strong>
                 <span style={{ fontSize: "11.5px", color: "#64748b" }}>
-                  Formatos permitidos: PDF, DOCX, XLSX, ZIP (Hasta 50 MB)
+                  Formatos permitidos: PDF, DOCX, XLSX (Hasta 50 MB)
                 </span>
               </div>
             )}
@@ -171,35 +167,25 @@ export const UploadDocumentModal: React.FC = () => {
               </select>
             </div>
 
-            <div className="form-group">
-              <label htmlFor="uploadDocVisibility">Nivel de Acceso y Visibilidad</label>
-              <select
-                id="uploadDocVisibility"
-                value={visibility}
-                onChange={(e) => setVisibility(e.target.value as DocumentVisibility)}
-              >
-                <option value="public">Público (Consulta ciudadana)</option>
-                <option value="institutional">Institucional (Solo consulta interna OGCAI)</option>
-              </select>
-            </div>
           </div>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "20px" }}>
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={closeUploadModal}
+              onClick={()=>{if(!busy)closeUploadModal();}}
             >
               Cancelar
             </button>
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={!docName.trim()}
+              disabled={!file||busy}
             >
-              Guardar Documento en la Base
+              {busy?"Subiendo…":"Guardar documento"}
             </button>
           </div>
+          {error&&<p role="alert">{error}</p>}
         </form>
       </div>
     </div>

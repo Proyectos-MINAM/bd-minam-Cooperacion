@@ -1,3 +1,4 @@
+import {PrivatePdf} from "../../documents/presentation/PrivatePdf";
 import React, { useState, useEffect } from "react";
 import { ArrowLeft, Printer, Pencil } from "lucide-react";
 import type { Project } from "../../projects/domain/Project";
@@ -352,7 +353,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
       </table>
       </fieldset>
       {activeSection && currentUser && <ExecutionSectionEditor key={activeSection} section={activeSection} record={record} startYear={Number((project.start || "").slice(0,4)) || 0} actor={currentUser.name} today={todayISO()} onClose={() => setActiveSection(null)} onSave={saveSection}/>}
-      {documentPreview && <div className="modal-overlay" onClick={()=>setDocumentPreview(null)}><div className="modal-content" style={{width:"min(900px, 95vw)",maxWidth:"900px"}} onClick={e=>e.stopPropagation()}><div className="modal-header"><h3>{documentPreview.label}</h3><button type="button" className="btn btn-secondary btn-sm" onClick={()=>setDocumentPreview(null)}>Cerrar</button></div><div style={{padding:"16px"}}><p>{documentPreview.name}</p>{documentPreview.code && <p>Registro: {documentPreview.code}</p>}{documentPreview.data ? <><iframe title="Vista previa PDF" src={documentPreview.data} style={{width:"100%",height:"55vh",border:"1px solid var(--border)"}}/><a href={documentPreview.data} download={documentPreview.name}>Descargar PDF</a></> : <p>El expediente está registrado, pero todavía no dispone de un archivo digital vinculado.</p>}</div></div></div>}
+      {documentPreview && <div className="modal-overlay" onClick={()=>setDocumentPreview(null)}><div className="modal-content" style={{width:"min(900px, 95vw)",maxWidth:"900px"}} onClick={e=>e.stopPropagation()}><div className="modal-header"><h3>{documentPreview.label}</h3><button type="button" className="btn btn-secondary btn-sm" onClick={()=>setDocumentPreview(null)}>Cerrar</button></div><div style={{padding:"16px"}}><p>{documentPreview.name}</p>{documentPreview.code && <p>Registro: {documentPreview.code}</p>}{documentPreview.data ? <PrivatePdf data={documentPreview.data} name={documentPreview.name} preview/> : <p>El expediente está registrado, pero todavía no dispone de un archivo digital vinculado.</p>}</div></div></div>}
     </div>
   );
 };

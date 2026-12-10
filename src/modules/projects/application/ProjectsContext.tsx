@@ -27,6 +27,7 @@ interface ProjectsContextType {
   isGisViewOpen: boolean;
   isExecutiveReportOpen: boolean;
   isUploadModalOpen: boolean;
+  uploadTargetProjectId: string | null;
   isEditModalOpen: boolean;
   editingProject: Project | null;
   isBulkImportOpen: boolean;
@@ -69,6 +70,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isGisViewOpen, setIsGisViewOpen] = useState(false);
   const [isExecutiveReportOpen, setIsExecutiveReportOpen] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [uploadTargetProjectId,setUploadTargetProjectId]=useState<string|null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
@@ -302,7 +304,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         activeView,
         isGisViewOpen,
         isExecutiveReportOpen,
-        isUploadModalOpen,
+        isUploadModalOpen,uploadTargetProjectId,
         isEditModalOpen,
         editingProject,
         filters,
@@ -317,7 +319,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         closeGisView: () => setIsGisViewOpen(false),
         openExecutiveReport: () => setIsExecutiveReportOpen(true),
         closeExecutiveReport: () => setIsExecutiveReportOpen(false),
-        openUploadModal: () => setIsUploadModalOpen(true),
+        openUploadModal: (id) => {setUploadTargetProjectId(id||null);setIsUploadModalOpen(true);},
         closeUploadModal: () => setIsUploadModalOpen(false),
         openNewProjectModal: () => {
           setEditingProject(null);

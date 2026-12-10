@@ -23,5 +23,9 @@ export interface ProjectDocument {
   codeSGD?: string; // Código de expediente SGD
   downloadUrl?: string;
   projectId?: string;
+  objectPath?: string;
+  mimeType?: string;
+  replacesId?: string;
+  createdBy?: string;
 }
 

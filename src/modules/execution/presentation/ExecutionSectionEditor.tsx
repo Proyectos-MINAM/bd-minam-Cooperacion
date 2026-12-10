@@ -1,3 +1,5 @@
+import {uploadDocument,listDocuments} from "../../documents/infrastructure/DocumentStorage";
+import {PrivatePdf} from "../../documents/presentation/PrivatePdf";
 import { useEffect, useRef, useState } from "react";
 import { FileText, Plus, X } from "lucide-react";
 import type { ProjectExecutionRecord, ExecutionChangeControl } from "../domain/ExecutionRecord";
@@ -49,7 +51,7 @@ const txt=(v:unknown)=>String(v??"");
 const blank=(fields:Field[],defaults:Row={}):Row=>({...Object.fromEntries(fields.map(x=>[x.key,x.options?.[0]??""])),...defaults});
 const nextNumber=(rows:Row[],key="number")=>Math.max(0,...rows.map(row=>Number(row[key])||0))+1;
 const uuid=()=>crypto.randomUUID();
-const fileData=(file:File)=>new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});
+
 
 export function ExecutionSectionEditor({section,record,startYear,actor,today,onClose,onSave}:Props) {
   const [draft,setDraft]=useState(()=>structuredClone(record));
@@ -95,12 +97,12 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
     };
     return <div className="execution-section-document" key={item.key}>
       <div className="execution-section-document-title"><FileText size={16}/><strong>{item.label}</strong></div>
-      {attachment?<><div className="execution-section-file-actions"><span>{attachment.name}</span><button type="button" className="execution-link-button" onClick={()=>setPreviewKey(previewKey===item.key?null:item.key)}>{previewKey===item.key?"Ocultar PDF":"Ver PDF"}</button><a href={attachment.data} download={attachment.name}>Descargar</a></div>{previewKey===item.key&&<iframe className="execution-section-pdf" title={attachment.name} src={attachment.data}/>}</>:url&&/^https?:\/\//i.test(url)?<a href={url} target="_blank" rel="noopener noreferrer">Abrir documento vinculado</a>:<small>Sin archivo adjunto</small>}
+      {attachment?<><div className="execution-section-file-actions"><span>{attachment.name}</span><button type="button" className="execution-link-button" onClick={()=>setPreviewKey(previewKey===item.key?null:item.key)}>{previewKey===item.key?"Ocultar PDF":"Ver PDF"}</button></div><PrivatePdf data={attachment.data} name={attachment.name} preview={previewKey===item.key}/></>:url&&/^https?:\/\//i.test(url)?<a href={url} target="_blank" rel="noopener noreferrer">Abrir documento vinculado</a>:<small>Sin archivo adjunto</small>}
       <div className="execution-section-fields"><label><span>{attachment?"Reemplazar PDF":"Adjuntar PDF"}</span><input className="execution-field" type="file" accept="application/pdf" aria-label={`Adjuntar PDF: ${item.label}`} disabled={busy} onChange={async e=>{
         const file=e.target.files?.[0];e.target.value="";if(!file)return;
-        if(file.type!=="application/pdf"||file.size>1024*1024){setError("Seleccione un archivo PDF de hasta 1 MB.");return;}
-        setBusy(true);try{changeDoc({attachment:{name:file.name,data:await fileData(file)}});}catch{setError("No se pudo leer el archivo PDF.");}finally{setBusy(false);}
-      }}/><small>Hasta 1 MB</small></label><label><span>Enlace al documento</span><input type="url" className="execution-field" value={url} placeholder="https://" onChange={e=>changeDoc({url:e.target.value})}/></label></div>
+        if(file.type!=="application/pdf"||file.size>50*1024*1024){setError("Seleccione un archivo PDF de hasta 50 MB.");return;}
+        setBusy(true);try{const category="Nivel 2 | "+item.key;const rows=await listDocuments(record.projectId);const replaced=new Set(rows.map(d=>d.replacesId));const previous=rows.find(d=>d.type===category&&!replaced.has(d.id));const uploaded=await uploadDocument(record.projectId,category,file,previous?.id);changeDoc({attachment:{name:uploaded.name,data:"storage:"+uploaded.objectPath}});}catch(e){setError(e instanceof Error?e.message:"No se pudo subir el PDF.");}finally{setBusy(false);}
+      }}/><small>Hasta 50 MB</small></label><label><span>Enlace al documento</span><input type="url" className="execution-field" value={url} placeholder="https://" onChange={e=>changeDoc({url:e.target.value})}/></label></div>
     </div>;
   };
   const card=(title:string,body:React.ReactNode,key:string,compact=false)=><section className="execution-section-card" key={key}>{compact?<details className="execution-section-details"><summary>{title}</summary><div className="execution-section-details-body">{body}</div></details>:<><h4>{title}</h4>{body}</>}</section>;
@@ -122,7 +124,7 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
     switch(section){
       case "I":return list("Indicadores y metas",["coreIndicators"],indicatorFields,(r,i)=>`Indicador ${r.code||i+1}`,r=>[docAt("I. Indicadores|"+r.code+"|evidencia",`Evidencia ${r.code}`)],rows=>blank(indicatorFields,{code:String(nextNumber(rows,"code"))}));
       case "II":return <>{list("Documentos registrados",["baseDocuments"],baseFields,(r,i)=>`${i+1}. ${txt(r.document)||"Documento"}`,(r,i)=>[{key:`II. Documentos base|${i}`,label:"Archivo del documento",url:txt(r.documentUrl),baseIndex:i}],()=>blank(baseFields),r=>r.legacyTitle?<p><small>Nombre del registro anterior: {txt(r.legacyTitle)}</small></p>:null)}
-        {!!draft.historicalBaseDocuments?.length&&<details className="execution-section-card"><summary>Documentos históricos sin equivalencia confirmada</summary>{draft.historicalBaseDocuments.map(r=><div key={r.evidenceKey}><h4>{r.document}</h4><p>{r.date} · {r.comments}</p>{r.attachment&&<a href={r.attachment.data} download={r.attachment.name}>Descargar {r.attachment.name}</a>}{doc({key:r.evidenceKey,label:"Documento histórico",url:r.documentUrl})}</div>)}</details>}</>;
+        {!!draft.historicalBaseDocuments?.length&&<details className="execution-section-card"><summary>Documentos históricos sin equivalencia confirmada</summary>{draft.historicalBaseDocuments.map(r=><div key={r.evidenceKey}><h4>{r.document}</h4><p>{r.date} · {r.comments}</p>{r.attachment&&<PrivatePdf data={r.attachment.data} name={r.attachment.name}/>}{doc({key:r.evidenceKey,label:"Documento histórico",url:r.documentUrl})}</div>)}</details>}</>;
       case "III":return <>{(["directivo","tecnico","consultivo"] as GovernanceCommitteeKind[]).map((kind) => {
         const title = kind==="directivo"?"Comité Directivo":kind==="tecnico"?"Comité Técnico":"Comité Consultivo";
         const path:Path=["governance","committees",kind];
