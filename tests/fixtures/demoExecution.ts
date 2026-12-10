@@ -459,4 +459,3 @@ export function buildDemoExecutionRecord(project: Project): ProjectExecutionReco
     },
   };
 }
-
