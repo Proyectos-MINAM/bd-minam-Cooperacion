@@ -1,6 +1,7 @@
 import type { Project } from "../domain/Project";
 import type { ProjectRepository } from "../domain/ProjectRepository";
 import { SEED_PROJECTS } from "./seedData";
+import { ASL2 } from "./asl2";
 
 const STORAGE_KEY = "minam_projects_db_react_v9";
 
@@ -11,6 +12,11 @@ export class LocalStorageProjectRepository implements ProjectRepository {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          if (!parsed.some((p: Project) => p.id === ASL2.id) && !localStorage.getItem(STORAGE_KEY + '_asl2_imported')) {
+            parsed.unshift(ASL2);
+            this.setStorage(parsed);
+            localStorage.setItem(STORAGE_KEY + '_asl2_imported', '1');
+          }
           return parsed;
         }
       }
@@ -19,6 +25,7 @@ export class LocalStorageProjectRepository implements ProjectRepository {
     }
     // Seed initial data if empty
     this.setStorage(SEED_PROJECTS);
+    localStorage.setItem(STORAGE_KEY + '_asl2_imported', '1');
     return SEED_PROJECTS;
   }
 

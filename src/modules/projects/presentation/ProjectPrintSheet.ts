@@ -8,6 +8,7 @@ export function printProjectTechSheet(p: Project): void {
     day: "numeric",
   });
 
+  const official = p.officialData;
   const isNational = (p.scope || "").toLowerCase() === "nacional";
 
   // Formato monetario idéntico a la web
@@ -112,7 +113,7 @@ export function printProjectTechSheet(p: Project): void {
     ? governance.executingEntityContact
     : { name: governance.executingEntity || "Entidad Ejecutora", contactPerson: "Coordinador Institucional", email: "contacto@ejecutora.gob.pe", role: "Enlace Técnico" };
 
-  const team: ProjectTeamMember[] = governance.projectTeam && governance.projectTeam.length > 0
+  const team: ProjectTeamMember[] = official ? (governance.projectTeam?.length ? governance.projectTeam : [{name:"Pendiente",role:"Pendiente",organization:"Pendiente"}]) : governance.projectTeam && governance.projectTeam.length > 0
     ? governance.projectTeam
     : [
         {
@@ -166,13 +167,13 @@ export function printProjectTechSheet(p: Project): void {
         <td>${m.name}</td>
         <td>${m.role}</td>
         <td>${m.organization || "Unidad de Gestión del Proyecto (UGP)"}</td>
-        <td>contacto@proyecto-minam.gob.pe</td>
+        <td>${official ? "Pendiente" : "contacto@proyecto-minam.gob.pe"}</td>
       </tr>`
     )
     .join("");
 
   // Alcance
-  const scopeHtml = isNational
+  const scopeHtml = official ? `<div>Ámbito: Nacional</div>${official.locations.map(l=>`<div>${l.region} / ${l.province} / ${l.district} · ${l.coords.map(x=>x.toFixed(6)).join(", ")} · ${l.altitude} msnm</div>`).join("")}` : isNational ? `Ámbito: Nacional · Región: ${p.region} · Provincia: ${p.province||"—"} · Distrito: ${p.district||"—"}` : `Ámbito: ${p.scope} · Países: ${p.participatingCountries?.join(", ")||p.country}`;
 
   const logoUrl = `${window.location.origin}/assets/logo-minam.png`;
 
@@ -579,6 +580,7 @@ export function printProjectTechSheet(p: Project): void {
                   </tr>
                 </thead>
                 <tbody>
+                  ${official ? official.indicators.map(r=>`<tr><td>${r.label}</td><td>${r.target}</td></tr>`).join("") + (official.indicatorNote ? `<tr><td colspan="2">${official.indicatorNote}</td></tr>` : "") : `
                   <tr>
                     <td>Hectáreas de ecosistemas bajo conservación y manejo sostenible</td>
                     <td style="text-align: right; font-weight: 700;">${p.impact?.targetHectares || "1,250,000 ha"}</td>
@@ -595,6 +597,7 @@ export function printProjectTechSheet(p: Project): void {
                     <td>Reducción o captura directa de gases de efecto invernadero (GEI)</td>
                     <td style="text-align: right; font-weight: 700;">${p.impact?.co2Reduction || "3.8 Mt CO2eq"}</td>
                   </tr>
+`}
                 </tbody>
               </table>
             </td>
@@ -702,19 +705,20 @@ export function printProjectTechSheet(p: Project): void {
                   </tr>
                   <tr>
                     <td>- Financiamiento Perú (Contrapartida Nacional y Socios)</td>
-                    <td style="text-align: right; font-weight: 700; color: #0284c7;">${formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}</td>
+                    <td style="text-align: right; font-weight: 700; color: #0284c7;">${official ? "Pendiente" : formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}</td>
                   </tr>
                   <tr>
                     <td>- PPG (Project Preparation Grant)</td>
-                    <td style="text-align: right;">${formatUSD(finance.national?.ppgUSD || 200000)}</td>
+                    <td style="text-align: right;">${official ? "Pendiente" : formatUSD(finance.national?.ppgUSD || 200000)}</td>
                   </tr>
                   <tr>
                     <td>- FEE de la Agencia Implementadora</td>
-                    <td style="text-align: right;">${formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}</td>
+                    <td style="text-align: right;">${official ? "Pendiente" : formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}</td>
                   </tr>
+                  ${official ? `<tr><td>Project Management Cost (PMC) — incluido en la donación GEF</td><td>${formatUSD(official.pmcUSD)}</td></tr>` : ""}
                   <tr style="background: #f1f5f9; font-weight: 700;">
                     <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
-                    <td style="text-align: right; color: #005a36;">${formatUSD(finance.donationUSD + (finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5)))}</td>
+                    <td style="text-align: right; color: #005a36;">${official ? "Pendiente" : formatUSD(finance.donationUSD + (finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5)))}</td>
                   </tr>
                 </tbody>
               </table>
@@ -744,8 +748,8 @@ export function printProjectTechSheet(p: Project): void {
             <td class="apec-form-val">
               <div style="display: flex; flex-direction: column; gap: 5px;">
                 <div><span style="color: #475569; font-weight: 600;">Agencia Implementadora:</span> ${p.agency || "PNUD"} (${agencyContact.contactPerson || agencyContact.name})</div>
-                <div><span style="color: #475569; font-weight: 600;">Entidad Líder:</span> ${p.entity || governance.leadingEntity || "MINAM"} (Sector Ambiental - MINAM)</div>
-                <div><span style="color: #475569; font-weight: 600;">Beneficiarios:</span> ${governance.beneficiaryRep || "Comunidades nativas, gobiernos regionales y organizaciones locales de productores"}</div>
+                <div><span style="color: #475569; font-weight: 600;">Entidad Líder:</span> ${p.entity || governance.leadingEntity || "MINAM"} ${official ? "" : "(Sector Ambiental - MINAM)"}</div>
+                <div><span style="color: #475569; font-weight: 600;">Beneficiarios:</span> ${governance.beneficiaryRep || (official ? "Pendiente" : "Comunidades nativas, gobiernos regionales y organizaciones locales de productores")}</div>
                 <div><span style="color: #475569; font-weight: 600;">Entidad Ejecutora:</span> ${governance.executingEntity || "SERNANP / MINAM"} (${execContact.contactPerson || execContact.name})</div>
               </div>
             </td>

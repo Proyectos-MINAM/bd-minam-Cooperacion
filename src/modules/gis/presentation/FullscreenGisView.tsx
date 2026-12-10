@@ -45,8 +45,8 @@ export const FullscreenGisView: React.FC = () => {
   const filteredGisProjects = useMemo(() => {
     return visibleProjects.filter((p) => {
       if (selectedStatus && p.status !== selectedStatus) return false;
-      if (selectedRegion && p.region !== selectedRegion) return false;
-      if (selectedFocal && p.focal !== selectedFocal) return false;
+      if (selectedRegion && !(p.officialData?.locations.map(l=>l.region) || [p.region]).includes(selectedRegion)) return false;
+      if (selectedFocal && !(p.officialData?.focalAreas || [p.focal]).includes(selectedFocal)) return false;
       if (selectedAgency && !p.agency.includes(selectedAgency)) return false;
       if (searchTerm) {
         const q = searchTerm.toLowerCase().trim();
@@ -99,7 +99,7 @@ export const FullscreenGisView: React.FC = () => {
     const bounds: [number, number][] = [];
 
     filteredGisProjects.forEach((p) => {
-      const coords = p.coords || DEPARTMENT_COORDS[p.region] || PERU_CENTER;
+      for (const coords of (p.officialData?.locations.filter(l=>!selectedRegion||l.region===selectedRegion).map(l=>l.coords) || [p.coords || DEPARTMENT_COORDS[p.region] || PERU_CENTER])) {
       bounds.push(coords);
 
       const statusClass = p.status.toLowerCase().replace(/ó/g, "o");
@@ -125,6 +125,7 @@ export const FullscreenGisView: React.FC = () => {
       });
 
       marker.addTo(markersLayer);
+      }
     });
 
     // Auto-fit if user filtered and results exist

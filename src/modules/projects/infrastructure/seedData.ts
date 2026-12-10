@@ -1,6 +1,8 @@
 import type { Project } from "../domain/Project";
+import { ASL2 } from "./asl2";
 
 export const SEED_PROJECTS: Project[] = [
+  ASL2,
   {
     id: "GEF8_PE_01",
     name: "Conservación y gestión sostenible de ecosistemas amazónicos",

@@ -39,6 +39,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
     return "US$ " + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
+  const official = project.officialData;
   const isNational = (project.scope || "").toLowerCase() === "nacional";
 
   // Estructura financiera según ANEXO 2
@@ -137,7 +138,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
     ? governance.executingEntityContact
     : { name: governance.executingEntity || "Entidad Ejecutora", contactPerson: "Coordinador Institucional", email: "contacto@ejecutora.gob.pe", role: "Enlace Técnico" };
 
-  const team: ProjectTeamMember[] = governance.projectTeam && governance.projectTeam.length > 0
+  const team: ProjectTeamMember[] = official ? (governance.projectTeam?.length ? governance.projectTeam : [{name:"Pendiente",role:"Pendiente",organization:"Pendiente"}]) : governance.projectTeam && governance.projectTeam.length > 0
     ? governance.projectTeam
     : [
         {
@@ -203,7 +204,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
           <span>DOCUMENTOS DE RESPALDO</span>
         </button>
 
-        {currentUser && (
+        {currentUser && !official && (
           <button
             type="button"
             className={`apec-folder-tab ${activeTab === "execution" ? "active" : ""}`}
@@ -255,10 +256,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         {activeTab === "proposal" && (
           <div>
             {proposalView === "budget" ? (
-              <ProposalBudgetView
-                project={project}
-                onBack={() => setProposalView("sheet")}
-              />
+              official ? <div><button className="apec-toolbar-link" onClick={()=>setProposalView("sheet")}>Volver</button><table className="apec-cell-table"><thead><tr><th>Componente</th><th>Presupuesto GEF (USD)</th></tr></thead><tbody>{components.map(c=><tr key={c.number}><td>{c.title}</td><td>{formatUSD(c.budgetUSD)}</td></tr>)}<tr><td>PMC</td><td>{formatUSD(official.pmcUSD)}</td></tr><tr><td>Total GEF</td><td>{formatUSD(finance.donationUSD)}</td></tr></tbody></table></div> : <ProposalBudgetView project={project} onBack={() => setProposalView("sheet")}/>
             ) : (
               <div>
                 {/* Barra de Herramientas Estilo APEC */}
@@ -290,7 +288,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                     <ArrowLeft size={13} />
                     <span>Volver</span>
                   </button>
-                  {currentUser && (
+                  {currentUser && !official && (
                     <>
                       <span className="apec-toolbar-sep">|</span>
                       <button
@@ -365,6 +363,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         </tr>
                       </thead>
                       <tbody>
+                        {official ? <>{official.indicators.map(row=><tr key={row.label}><td>{row.label}</td><td style={{textAlign:"right",fontWeight:700}}>{row.target}</td></tr>)}{official.indicatorNote && <tr><td colSpan={2}>{official.indicatorNote}</td></tr>}</> : <>
                         <tr>
                           <td>Hectáreas de ecosistemas bajo conservación y manejo sostenible</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
@@ -388,7 +387,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
                             {project.impact?.co2Reduction || "3.8 Mt CO2eq"}
                           </td>
-                        </tr>
+                        </tr></>}
                       </tbody>
                     </table>
                   </td>
@@ -413,7 +412,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                           <tr key={idx}>
                             <td style={{ fontWeight: 700 }}>C{comp.number || idx + 1}</td>
                             <td style={{ fontWeight: 600 }}>{comp.title}</td>
-                            <td>{comp.description}</td>
+                            <td style={{whiteSpace:"pre-line"}}>{comp.description}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -452,7 +451,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 <tr>
                   <td className="apec-form-label">Alcance</td>
                   <td className="apec-form-val">
-                    {isNational ? (
+                    {official ? <div><div>Ámbito: Nacional</div>{[...new Set(official.locations.map(l=>l.region))].map(region=><div key={region}><strong>{region}</strong>{[...new Set(official.locations.filter(l=>l.region===region).map(l=>l.province))].map(province=><div key={province}>Provincia: {province} · Distritos: {official.locations.filter(l=>l.region===region&&l.province===province).map(l=>l.district).join(", ")}</div>)}</div>)}<details><summary>Coordenadas geográficas y altitudes</summary><table className="apec-cell-table"><thead><tr><th>Distrito</th><th>Latitud / Longitud</th><th>Altitud (msnm)</th></tr></thead><tbody>{official.locations.map(l=><tr key={l.district}><td>{l.district}</td><td>{l.coords.map(x=>x.toFixed(6)).join(", ")}</td><td>{l.altitude}</td></tr>)}</tbody></table></details></div> : isNational ? (
                       <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
                         <div><span style={{ color: "#475569" }}>Ámbito:</span> Nacional</div>
                         <div><span style={{ color: "#475569" }}>Región / Departamento:</span> {project.region}</div>
@@ -519,25 +518,26 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         <tr>
                           <td>- Financiamiento Perú (Contrapartida Nacional y Socios)</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700, color: "#0284c7" }}>
-                            {formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}
+                            {official ? "Pendiente" : formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}
                           </td>
                         </tr>
                         <tr>
                           <td>- PPG (Project Preparation Grant)</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)" }}>
-                            {formatUSD(finance.national?.ppgUSD || 200000)}
+                            {official ? "Pendiente" : formatUSD(finance.national?.ppgUSD || 200000)}
                           </td>
                         </tr>
                         <tr>
                           <td>- FEE de la Agencia Implementadora</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)" }}>
-                            {formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}
+                            {official ? "Pendiente" : formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}
                           </td>
                         </tr>
+                        {official && <tr><td>Project Management Cost (PMC) — incluido en la donación GEF</td><td style={{textAlign:"right"}}>{formatUSD(official.pmcUSD)}</td></tr>}
                         <tr style={{ background: "var(--surface-alt)", fontWeight: 700 }}>
                           <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", color: "var(--primary)" }}>
-                            {formatUSD(
+                            {official ? "Pendiente" : formatUSD(
                               finance.donationUSD +
                                 (finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))
                             )}
@@ -579,11 +579,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         {project.entity || governance.leadingEntity || "MINAM"}
                         {governance.leadingSector && governance.leadingSector.trim() !== ""
                           ? ` (Sector: ${governance.leadingSector})`
-                          : " (Sector Ambiental - MINAM)"}
+                          : official ? "" : " (Sector Ambiental - MINAM)"}
                       </div>
                       <div>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Beneficiarios:</span>{" "}
-                        {governance.beneficiaryRep || "Comunidades nativas, gobiernos regionales y organizaciones locales de productores"}
+                        {governance.beneficiaryRep || (official ? "Pendiente" : "Comunidades nativas, gobiernos regionales y organizaciones locales de productores")}
                       </div>
                       <div>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Ejecutora:</span>{" "}
@@ -638,7 +638,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                             <td style={{ fontWeight: 600 }}>{m.name}</td>
                             <td>{m.role}</td>
                             <td>{m.organization || "Unidad de Gestión del Proyecto (UGP)"}</td>
-                            <td>contacto@proyecto-minam.gob.pe</td>
+                            <td>{official ? "Pendiente" : "contacto@proyecto-minam.gob.pe"}</td>
                           </tr>
                         ))}
                       </tbody>

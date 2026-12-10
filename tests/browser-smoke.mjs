@@ -46,7 +46,7 @@ try {
   })()`);
 
   await send("Page.navigate", { url: "http://127.0.0.1:4179/" });
-  await waitFor(async () => evaluate("document.body.innerText.includes('10 proyectos')"));
+  await waitFor(async () => evaluate("document.body.innerText.includes('11 proyectos')"));
   assert.equal(await clickText("Acceso institucional"), true);
   await sleep(250);
   assert.equal(await clickText("Ingresar con cuenta"), true);
@@ -206,7 +206,7 @@ try {
 
   // Reabrir la página y verificar que no se pierde el dato persistido.
   await send("Page.reload", { ignoreCache: true });
-  await waitFor(async () => evaluate("document.body.innerText.includes('10 proyectos')"));
+  await waitFor(async () => evaluate("document.body.innerText.includes('11 proyectos')"));
   assert.equal(await clickText("Conservación y gestión sostenible de ecosistemas amazónicos"), true);
   await sleep(200);
   assert.equal(await clickText("SEGUIMIENTO DE EJECUCIÓN"), true);
@@ -248,7 +248,7 @@ try {
     return c.directivo.leader==='QA Directivo' && c.tecnico.leader==='QA Técnico' && c.consultivo.leader==='QA Consultivo';
   })()`),true);
   await send("Page.reload",{ignoreCache:true});
-  await waitFor(async()=>evaluate("document.body.innerText.includes('10 proyectos')"));
+  await waitFor(async()=>evaluate("document.body.innerText.includes('11 proyectos')"));
   assert.equal(await clickText("Conservación y gestión sostenible de ecosistemas amazónicos"),true);
   await sleep(200);
   assert.equal(await clickText("SEGUIMIENTO DE EJECUCIÓN"),true);
@@ -334,9 +334,9 @@ try {
   await send("Emulation.clearDeviceMetricsOverride");
   console.log("PASS: gobernanza adaptable a viewport móvil");
   assert.equal(await clickText("Volver"),true);
-  await waitFor(()=>evaluate("document.querySelectorAll('.project-name-btn').length===10"));
+  await waitFor(()=>evaluate("document.querySelectorAll('.project-name-btn').length===11"));
   const projectNames=await evaluate("Array.from(document.querySelectorAll('.project-name-btn')).map(b=>b.textContent.trim())");
-  for(const name of projectNames){
+  for(const name of projectNames.filter(n=>!n.startsWith("Construyendo bienestar humano"))){
     assert.equal(await evaluate(`(()=>{const b=Array.from(document.querySelectorAll('.project-name-btn')).find(b=>b.textContent.trim()===${JSON.stringify(name)});if(!b)return false;b.click();return true;})()`),true);
     await waitFor(()=>evaluate("document.body.innerText.includes('SEGUIMIENTO DE EJECUCIÓN')"));
     assert.equal(await clickText("SEGUIMIENTO DE EJECUCIÓN"),true);
@@ -345,9 +345,16 @@ try {
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.execution-planning-documents tbody tr')).map(r=>r.cells[0].textContent.replace(/^(\\d+\\.\\s*)/,'').trim())"),planningDocumentCatalog);
     assert.equal(await evaluate("document.querySelectorAll('.execution-section-pencil').length===8&&document.querySelectorAll('.execution-project-milestones tbody tr').length===4&&document.querySelectorAll('.execution-physical-reports tbody tr').length===10&&document.querySelectorAll('.execution-closure-catalog tbody tr').length===12"),true);
     assert.equal(await clickText("Volver"),true);
-    await waitFor(()=>evaluate("document.querySelectorAll('.project-name-btn').length===10"));
+    await waitFor(()=>evaluate("document.querySelectorAll('.project-name-btn').length===11"));
   }
-  console.log("PASS: catálogo idéntico en los 10 proyectos del listado");
+  console.log("PASS: catálogo idéntico en los 10 proyectos anteriores");
+  assert.equal(await clickText("Construyendo bienestar humano"),true);
+  await waitFor(()=>evaluate("document.body.innerText.includes('7,909,260 ha')"));
+  assert.equal(await evaluate("document.body.innerText.includes('15,599,083')&&document.body.innerText.includes('742,813')&&document.body.innerText.includes('Coviriali')&&!document.body.innerText.includes('48,500 personas')&&!document.body.innerText.includes('Miguel Ángel Vásquez')&&!document.body.innerText.includes('SEGUIMIENTO DE EJECUCIÓN')"),true);
+  await evaluate("window.open=()=>({document:{write:html=>window.__aslPrint=html,close:()=>{}}})");
+  assert.equal(await clickText("Imprimir Ficha"),true);
+  assert.equal(await evaluate("window.__aslPrint.includes('7,909,260 ha')&&window.__aslPrint.includes('742,813')&&!window.__aslPrint.includes('48,500 personas')"),true);
+  console.log("PASS: ASL2 real, ficha y impresión sin datos ficticios");
   console.log("PASS: smoke funcional (navegador Chrome aislado)");
 } finally {
   socket?.close();

@@ -133,10 +133,10 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       list = list.filter((p) => p.gefPhase?.toLowerCase() === filters.gefPhase?.toLowerCase());
     }
     if (filters.treaty) {
-      list = list.filter((p) => p.treaty?.toLowerCase() === filters.treaty?.toLowerCase());
+      list = list.filter((p) => (p.officialData?.treaties || [p.treaty]).some(v=>v?.toLowerCase() === filters.treaty?.toLowerCase()));
     }
     if (filters.focal) {
-      list = list.filter((p) => p.focal.toLowerCase() === filters.focal?.toLowerCase());
+      list = list.filter((p) => (p.officialData?.focalAreas || [p.focal]).some(v=>v.toLowerCase() === filters.focal?.toLowerCase()));
     }
     if (filters.entity) {
       const q = filters.entity.toLowerCase().trim();
@@ -152,7 +152,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       list = list.filter((p) => p.fund?.toLowerCase() === filters.fund?.toLowerCase());
     }
     if (filters.region) {
-      list = list.filter((p) => p.region.toLowerCase() === filters.region?.toLowerCase());
+      list = list.filter((p) => (p.officialData?.locations.map(l=>l.region) || [p.region]).some(v=>v.toLowerCase() === filters.region?.toLowerCase()));
     }
     if (filters.agency) {
       list = list.filter((p) => p.agency.toLowerCase().includes(filters.agency?.toLowerCase() || ""));

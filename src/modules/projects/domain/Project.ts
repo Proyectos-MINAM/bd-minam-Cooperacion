@@ -1,6 +1,6 @@
 import type { ProjectDocument } from "../../documents/domain/Document";
 
-export type ProjectStatus = "Ejecución" | "Diseño" | "Cierre";
+export type ProjectStatus = "Ejecución" | "Diseño" | "Cierre" | "Pendiente";
 export type ProjectType = "Proyecto individual" | "Programa integrado" | "Actividad habilitante" | "Otro";
 export type ProjectScope = "Nacional" | "Regional" | "Global";
 export type ProjectVisibility = "public" | "restricted";
@@ -28,6 +28,15 @@ export interface ProjectComponent {
   title: string;
   description?: string;
   budgetUSD?: number;
+}
+export interface OfficialProjectData {
+  indicators: { label: string; target: string }[];
+  indicatorNote?: string;
+  focalAreas: string[];
+  treaties: string[];
+  locations: { region: string; province: string; district: string; coords: [number, number]; altitude: number }[];
+  pmcUSD: number;
+  sources: string[];
 }
 
 // Financial details if project is Nacional
@@ -89,6 +98,7 @@ export interface ImpactIndicators {
 }
 
 export interface Project {
+  officialData?: OfficialProjectData;
   // 1. Identificación
   id: string; // ID de Proyecto
   name: string; // Nombre del Proyecto
