@@ -3,10 +3,8 @@ import { ArrowLeft, Printer, Pencil } from "lucide-react";
 import type { Project } from "../../projects/domain/Project";
 import { useProjects } from "../../projects/application/ProjectsContext";
 import { useAuth } from "../../auth/application/AuthContext";
-import {
-  loadExecutionRecord,
-  saveExecutionRecord,
-} from "../application/mockExecutionData";
+import {readExecution,writeExecution} from "../application/remoteExecution";
+import {buildDefaultExecutionRecord} from "../application/mockExecutionData";
 import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
 import { printExecutionTrackingSheet, executionReportSections, type ExecutionReportSection } from "./ExecutionPrintSheet";
 import { ExecutionSectionEditor, sectionTitles, type SectionId } from "./ExecutionSectionEditor";
@@ -23,17 +21,21 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   const { selectProject, showToast } = useProjects();
   const { currentUser } = useAuth();
   const [record, setRecord] = useState<ProjectExecutionRecord>(() =>
-    loadExecutionRecord(project)
+    buildDefaultExecutionRecord(project)
   );
   const [activeSection, setActiveSection] = useState<SectionId | null>(null);
   const [reportSections, setReportSections] = useState<ExecutionReportSection[]>([...executionReportSections]);
   const [showPrintDialog, setShowPrintDialog] = useState(false);
   const [documentPreview, setDocumentPreview] = useState<{ label: string; name: string; data?: string; code?: string } | null>(null);
 
-  useEffect(() => {
-    setRecord(loadExecutionRecord(project));
-    setActiveSection(null);
-  }, [project]);
+  const [revision,setRevision]=useState<number|null>(null);
+  const [ready,setReady]=useState(false);
+  const [loadError,setLoadError]=useState(false);
+  useEffect(()=>{
+    let live=true;setReady(false);setLoadError(false);setActiveSection(null);setRevision(null);
+    if(currentUser)readExecution(project).then(result=>{if(live){setRecord(result.record);setRevision(result.revision);setReady(true);}}).catch(()=>{if(live)setLoadError(true);});
+    return()=>{live=false;};
+  },[project.id,currentUser?.id]);
   const nowTimestamp = () => {
     const d = new Date();
     return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(d);
@@ -56,16 +58,18 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
     setShowPrintDialog(false);
   };
 
-  const saveSection = (next: ProjectExecutionRecord, actions: string[]) => {
-    if (!currentUser || !activeSection || next.projectId !== project.id) return false;
+  const saveSection = async (next: ProjectExecutionRecord, actions: string[]) => {
+    if (!ready || !currentUser || currentUser.role==="viewer" || !activeSection || next.projectId !== project.id) return false;
     const timestamp = nowTimestamp();
     const section = visibleSectionLabel(activeSection);
     const updated = { ...next, validation: { ...next.validation, auditTrail: [...record.validation.auditTrail, ...actions.map(action => ({ timestamp, user: currentUser.name, role: currentUser.department || currentUser.role, section, action }))] } };
-    try { saveExecutionRecord(updated); setRecord(updated); showToast("Sección guardada correctamente", true); return true; }
-    catch { showToast("No se pudo guardar la sección. Revise el espacio disponible.", false); return false; }
+    try { setRevision(await writeExecution(updated,revision)); setRecord(updated); showToast("Sección guardada correctamente", true); return true; }
+    catch { showToast("No se pudo guardar la sección. Verifique conexión, permisos o cambios simultáneos.", false); return false; }
   };
 
-  const sectionEdit = (id: SectionId) => currentUser ? <button type="button" className="execution-section-pencil" aria-label={"Editar sección " + id + ": " + sectionTitles[id]} title={"Editar " + sectionTitles[id]} onClick={() => setActiveSection(id)}><Pencil size={15}/></button> : null;
+  const sectionEdit = (id: SectionId) => currentUser && currentUser.role!=="viewer" && ready ? <button type="button" className="execution-section-pencil" aria-label={"Editar sección " + id + ": " + sectionTitles[id]} title={"Editar " + sectionTitles[id]} onClick={() => setActiveSection(id)}><Pencil size={15}/></button> : null;
+  if(!currentUser)return null;
+  if(!ready)return <div role="status">{loadError?"No se pudo cargar el seguimiento. Vuelva a abrir la ficha.":"Cargando seguimiento…"}</div>;
   return (
     <div>
       {/* Barra de Herramientas idéntica a Ficha Técnica */}
@@ -298,7 +302,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                   marginBottom: "4px",
                 }}
               >
-                Bitácora cronológica de trazabilidad (historial inmutable):
+                Bitácora de seguimiento:
               </div>
               <table className="apec-cell-table" style={{ marginBottom: "8px" }}>
                 <thead>

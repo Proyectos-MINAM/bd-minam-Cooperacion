@@ -24,7 +24,7 @@ type Field = { key:string; label:string; kind?:"text"|"date"|"date-detail"|"mult
 type Doc = { key:string; label:string; url?:string; baseIndex?:number; legacyPath?:Path };
 type Row = Record<string,unknown>;
 type Attachment = {name:string;data:string};
-type Props = { section:SectionId; record:ProjectExecutionRecord; startYear:number; actor:string; today:string; onClose:()=>void; onSave:(record:ProjectExecutionRecord,actions:string[])=>boolean };
+type Props = { section:SectionId; record:ProjectExecutionRecord; startYear:number; actor:string; today:string; onClose:()=>void; onSave:(record:ProjectExecutionRecord,actions:string[])=>Promise<boolean> };
 const f=(key:string,label:string,kind:Field["kind"]="text",required=false):Field=>({key,label,kind,required});
 const sel=(key:string,label:string,options:string[]):Field=>({key,label,kind:"select",options});
 const t=(key:string,label:string)=>f(key,label,"multiline");
@@ -179,7 +179,7 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
       case "XIV":return <>{card("Elaboración",<>{fields(["validation"],[f("preparedBy","Elaborado por"),f("preparedRole","Cargo"),d("preparedDate","Fecha"),t("preparedComments","Comentarios")])}{doc(docAt("XIV. Validación|firma-elaboracion","Documento con firma digital de elaboración"))}</>,"prepared")}{card("Revisión",<>{fields(["validation"],[f("reviewedBy","Revisado por"),f("reviewedRole","Cargo"),d("reviewedDate","Fecha"),t("reviewedComments","Comentarios")])}{doc(docAt("XIV. Validación|firma-revision","Documento con firma digital de revisión"))}</>,"reviewed")}<p>Adjunte documentos firmados externamente. La plataforma no emite ni verifica firmas digitales criptográficas.</p><p>Visto bueno histórico: {draft.validation.approvalSignature}</p><p>La bitácora se genera automáticamente y no es editable.</p></>;
     }
   };
-  const submit=(e:React.FormEvent)=>{
+  const submit=async(e:React.FormEvent)=>{
     e.preventDefault();if(busy)return;setError("");
     const next=normalizeExecutionDates(structuredClone(draft));const actions:string[]=[];
     for(const [key,url] of Object.entries(next.documentLinks||{})){if(url&&url!==(record.documentLinks||{})[key]&&!/^https?:\/\//i.test(url)){setError("Los enlaces deben comenzar con http:// o https://.");return;}}
@@ -200,7 +200,7 @@ export function ExecutionSectionEditor({section,record,startYear,actor,today,onC
     if(section==="III"){const dates=(next.governance.sessions||[]).map(s=>s.effectiveDate).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));if(dates.length)next.governance.lastSessionDate=[next.governance.lastSessionDate,...dates].filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort().at(-1)||next.governance.lastSessionDate;}
     actions.push(`Se actualizó la sección ${visibleSectionLabel(section)}.`);
     for(const {path,label} of Object.values(changes))if(!path||JSON.stringify(get(record,path))!==JSON.stringify(get(next,path)))actions.push(`Se actualizó: ${label}.`);
-    if(onSave(next,actions))onClose();else setError("No se pudo guardar. Compruebe el espacio disponible y vuelva a intentar.");
+    setBusy(true);try{if(await onSave(next,actions))onClose();else setError("No se pudo guardar. Compruebe conexión, permisos y cambios simultáneos.");}finally{setBusy(false);}
   };
   return <div className="modal-overlay execution-section-overlay"><div ref={dialog} tabIndex={-1} className="modal-content execution-section-dialog" role="dialog" aria-modal="true" aria-labelledby="execution-section-title" onKeyDown={e=>{
     if(e.key==="Escape"){e.stopPropagation();close();}

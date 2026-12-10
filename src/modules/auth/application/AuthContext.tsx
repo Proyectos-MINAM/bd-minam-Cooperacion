@@ -1,79 +1,43 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
-import type { AuthUser } from "../domain/User";
-
+import React, {createContext,useContext,useEffect,useState} from "react";
+import type {AuthUser} from "../domain/User";
+import {supabase} from "../../../core/infrastructure/supabase";
 interface AuthContextType {
-  currentUser: AuthUser | null;
-  login: (email: string, name?: string) => void;
-  logout: () => void;
-  isAuthModalOpen: boolean;
-  openAuthModal: () => void;
-  closeAuthModal: () => void;
+ currentUser: AuthUser|null;
+ login:(email:string,password:string)=>Promise<void>;
+ logout:()=>void;
+ isAuthModalOpen:boolean;
+ openAuthModal:()=>void;
+ closeAuthModal:()=>void;
 }
-
-const AUTH_STORAGE_KEY = "minam_auth_user_react_v1";
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
-    try {
-      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
+const AuthContext=createContext<AuthContextType|undefined>(undefined);
+async function resolveUser():Promise<AuthUser|null>{
+ const {data:{user},error}=await supabase.auth.getUser();
+ if(error||!user)return null;
+ const {data,error:membershipError}=await supabase.from("institutional_users").select("role,active").eq("user_id",user.id).maybeSingle();
+ if(membershipError)throw membershipError;
+ if(!data?.active)return null;
+ return {id:user.id,email:user.email||"",name:user.email||"",role:data.role==="admin"?"admin_ogcai":data.role==="editor"?"cooperation_official":"viewer",department:"OGCAI"};
+}
+export const AuthProvider:React.FC<{children:React.ReactNode}>=({children})=>{
+ const [currentUser,setCurrentUser]=useState<AuthUser|null>(null);
+ const [isAuthModalOpen,setOpen]=useState(false);
+ useEffect(()=>{
+  let live=true; let generation=0;
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+   const n=++generation;
+   if(!session||event==="SIGNED_OUT"){setCurrentUser(null);return;}
+   setTimeout(()=>{void resolveUser().then(u=>{if(live&&n===generation)setCurrentUser(u);}).catch(()=>{if(live&&n===generation)setCurrentUser(null);});},0);
   });
-
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-
-  useEffect(() => {
-    try {
-      if (currentUser) {
-        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(currentUser));
-      } else {
-        localStorage.removeItem(AUTH_STORAGE_KEY);
-      }
-    } catch (e) {
-      console.warn("Error guardando sesión en localStorage", e);
-    }
-  }, [currentUser]);
-
-  const login = (email: string, name?: string) => {
-    const user: AuthUser = {
-      id: "usr-" + Date.now(),
-      name: name || "Cooperación Internacional - OGCAI",
-      email: email || "cooperacion@minam.gob.pe",
-      role: "admin_ogcai",
-      department: "Oficina General de Cooperación y Asuntos Internacionales",
-    };
-    setCurrentUser(user);
-    setIsAuthModalOpen(false);
-  };
-
-  const logout = () => {
-    setCurrentUser(null);
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        currentUser,
-        login,
-        logout,
-        isAuthModalOpen,
-        openAuthModal: () => setIsAuthModalOpen(true),
-        closeAuthModal: () => setIsAuthModalOpen(false),
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  return()=>{live=false;subscription.unsubscribe();};
+ },[]);
+ const login=async(email:string,password:string)=>{
+  const {error}=await supabase.auth.signInWithPassword({email,password});
+  if(error)throw new Error("Correo o contraseña incorrectos.");
+  const u=await resolveUser();
+  if(!u){await supabase.auth.signOut();throw new Error("Cuenta sin autorización institucional.");}
+  setCurrentUser(u);setOpen(false);
+ };
+ const logout=()=>{setCurrentUser(null);void supabase.auth.signOut().then(({error})=>{if(error)console.error("No se pudo cerrar la sesión",error.message);});};
+ return <AuthContext.Provider value={{currentUser,login,logout,isAuthModalOpen,openAuthModal:()=>setOpen(true),closeAuthModal:()=>setOpen(false)}}>{children}</AuthContext.Provider>;
 };
-
-export const useAuth = (): AuthContextType => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return ctx;
-};
+export const useAuth=()=>{const ctx=useContext(AuthContext);if(!ctx)throw new Error("AuthProvider requerido");return ctx;};

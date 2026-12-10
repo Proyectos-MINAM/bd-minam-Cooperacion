@@ -1,21 +1,19 @@
 import React, { useState } from "react";
-import { Lock, X, ShieldCheck, Mail, KeyRound, Building2 } from "lucide-react";
+import { Lock, X, Mail, KeyRound, Building2 } from "lucide-react";
 import { useAuth } from "../application/AuthContext";
 
 export const LoginModal: React.FC = () => {
   const { isAuthModalOpen, closeAuthModal, login } = useAuth();
-  const [email, setEmail] = useState("cooperacion@minam.gob.pe");
-  const [name, setName] = useState("Oficina General de Cooperación (OGCAI)");
+  const [email, setEmail] = useState("");
+  const [password,setPassword]=useState("");
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
 
   if (!isAuthModalOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    login(email, name);
-  };
-
-  const handleQuickLogin = () => {
-    login("cooperacion@minam.gob.pe", "Equipo de Cooperación OGCAI");
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault(); if(busy)return; setBusy(true);setError("");
+    try {await login(email,password);setPassword("");} catch(e){setError(e instanceof Error?e.message:"No se pudo iniciar sesión.");} finally{setBusy(false);}
   };
 
   return (
@@ -71,51 +69,6 @@ export const LoginModal: React.FC = () => {
             Sistema de gestión y monitoreo de cooperación internacional ambiental. Ingrese con sus credenciales institucionales para registrar proyectos, actualizar presupuestos y expedientes oficiales.
           </p>
 
-          {/* Opción 1: Acceso Directo con Cuenta Institucional (SSO) */}
-          <button
-            type="button"
-            onClick={handleQuickLogin}
-            style={{
-              width: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-              background: "#ffffff",
-              border: "1.5px solid var(--primary)",
-              color: "var(--primary)",
-              padding: "10px 14px",
-              borderRadius: "6px",
-              fontSize: "13px",
-              fontWeight: 700,
-              cursor: "pointer",
-              marginBottom: "18px",
-              transition: "background 0.2s",
-            }}
-            onMouseOver={(e) => (e.currentTarget.style.background = "var(--primary-light)")}
-            onMouseOut={(e) => (e.currentTarget.style.background = "#ffffff")}
-          >
-            <ShieldCheck size={16} />
-            <span>Ingresar con cuenta @minam.gob.pe</span>
-          </button>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              textAlign: "center",
-              margin: "14px 0",
-              color: "var(--ink-faint)",
-              fontSize: "11px",
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-            }}
-          >
-            <div style={{ flex: 1, height: "1px", background: "var(--border)" }} />
-            <span style={{ padding: "0 10px", color: "var(--ink-muted)" }}>o con credenciales</span>
-            <div style={{ flex: 1, height: "1px", background: "var(--border)" }} />
-          </div>
-
           {/* Formulario Tradicional */}
           <form onSubmit={handleSubmit}>
             <div className="form-group" style={{ marginBottom: "12px" }}>
@@ -134,21 +87,6 @@ export const LoginModal: React.FC = () => {
               />
             </div>
 
-            <div className="form-group" style={{ marginBottom: "12px" }}>
-              <label htmlFor="authName" style={{ fontSize: "12px", fontWeight: 600, display: "flex", alignItems: "center", gap: "5px" }}>
-                <Building2 size={12} />
-                Área / Cargo
-              </label>
-              <input
-                id="authName"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                style={{ fontSize: "13px" }}
-              />
-            </div>
-
             <div className="form-group" style={{ marginBottom: "18px" }}>
               <label htmlFor="authPass" style={{ fontSize: "12px", fontWeight: 600, display: "flex", alignItems: "center", gap: "5px" }}>
                 <KeyRound size={12} />
@@ -157,7 +95,9 @@ export const LoginModal: React.FC = () => {
               <input
                 id="authPass"
                 type="password"
-                defaultValue="••••••••••••"
+                value={password}
+                onChange={e=>setPassword(e.target.value)}
+                autoComplete="current-password"
                 required
                 style={{ fontSize: "13px" }}
               />
@@ -174,12 +114,14 @@ export const LoginModal: React.FC = () => {
               </button>
               <button
                 type="submit"
+                disabled={busy}
                 className="btn btn-primary"
                 style={{ fontSize: "12.5px", padding: "8px 18px" }}
               >
-                Ingresar al Sistema
+                {busy?"Ingresando…":"Ingresar al Sistema"}
               </button>
             </div>
+            {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
           </form>
 
           {/* Nota de Seguridad */}

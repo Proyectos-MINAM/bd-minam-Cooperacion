@@ -1,0 +1,23 @@
+import {supabase} from "../../../core/infrastructure/supabase";
+import type {Project} from "../../projects/domain/Project";
+import type {ProjectExecutionRecord} from "../domain/ExecutionRecord";
+import {buildDefaultExecutionRecord} from "./mockExecutionData";
+import {normalizeExecutionDates} from "./executionDates";
+import {migrateExecutionDocumentKeys} from "./executionDocumentKeys";
+import {migrateGovernance} from "./governanceMigration";
+import {migrateDocumentCatalog} from "./documentCatalog";
+import {migrateOgcaiSheet} from "./ogcaiSheet";
+export type LoadedExecution={record:ProjectExecutionRecord;revision:number|null};
+export async function readExecution(project:Project):Promise<LoadedExecution>{
+ const {data,error}=await supabase.from("execution_records").select("record,revision").eq("project_id",project.id).maybeSingle();
+ if(error)throw error;
+ const record=migrateOgcaiSheet(migrateDocumentCatalog(migrateGovernance(normalizeExecutionDates(migrateExecutionDocumentKeys(data?data.record as ProjectExecutionRecord:buildDefaultExecutionRecord(project))))));
+ return {record,revision:data?.revision??null};
+}
+export async function writeExecution(record:ProjectExecutionRecord,revision:number|null):Promise<number>{
+ const q=revision===null?supabase.from("execution_records").insert({project_id:record.projectId,record}):supabase.from("execution_records").update({record}).eq("project_id",record.projectId).eq("revision",revision);
+ const {data,error}=await q.select("revision").maybeSingle();
+ if(error)throw error;
+ if(!data)throw new Error("El seguimiento cambió o no tiene permiso. Recargue la ficha.");
+ return data.revision;
+}

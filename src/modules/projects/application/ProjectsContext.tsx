@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
 import type { Project, ProjectFilters } from "../domain/Project";
 import type { ProjectDocument, DocumentVisibility } from "../../documents/domain/Document";
-import { projectRepository } from "../infrastructure/LocalStorageProjectRepository";
+import { listProjects, saveProjectRemote } from "../infrastructure/SupabaseProjectRepository";
 import { useAuth } from "../../auth/application/AuthContext";
 
 export type ActiveCategory =
@@ -75,12 +75,12 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [filters, setFilters] = useState<ProjectFilters>({});
   const [toast, setToast] = useState<{ message: string; isSuccess: boolean } | null>(null);
 
-  // Load from repository on mount
   useEffect(() => {
-    projectRepository.getAll().then((data) => {
-      setProjects(data);
-    });
-  }, []);
+    let live=true;
+    setProjects([]);setSelectedProject(null);setActiveView("directory");setIsEditModalOpen(false);setEditingProject(null);
+    listProjects(!!currentUser).then(data=>{if(live)setProjects(data);}).catch(()=>{if(live)setToast({message:"No se pudo consultar Supabase.",isSuccess:false});});
+    return()=>{live=false;};
+  }, [currentUser?.id]);
 
   const showToast = (message: string, isSuccess = true) => {
     setToast({ message, isSuccess });
@@ -225,11 +225,12 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const saveProject = async (project: Project) => {
-    await projectRepository.save(project);
-    const updatedList = await projectRepository.getAll();
+    if(!currentUser||currentUser.role==="viewer")throw new Error("Sin permiso de edición.");
+    try {await saveProjectRemote(project);}catch(e){showToast(e instanceof Error?e.message:"No se pudo guardar.",false);throw e;}
+    const updatedList = await listProjects(!!currentUser);
     setProjects(updatedList);
     if (selectedProject?.id === project.id) {
-      setSelectedProject(project);
+      setSelectedProject(updatedList.find(p=>p.id===project.id)||null);
     }
     setIsEditModalOpen(false);
     setEditingProject(null);
@@ -237,21 +238,15 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const deleteProject = async (id: string) => {
-    await projectRepository.delete(id);
-    const updatedList = await projectRepository.getAll();
-    setProjects(updatedList);
-    if (selectedProject?.id === id) {
-      setSelectedProject(null);
-      setActiveView("directory");
-    }
-    showToast(`Proyecto ${id} eliminado.`);
+    showToast("La eliminación está deshabilitada para proteger el expediente "+id+".",false);
   };
 
   const importProjects = async (newProjects: Project[]) => {
     for (const p of newProjects) {
-      await projectRepository.save(p);
+      if(!currentUser||currentUser.role==="viewer")throw new Error("Sin permiso de edición.");
+      await saveProjectRemote(p);
     }
-    const updatedList = await projectRepository.getAll();
+    const updatedList = await listProjects(!!currentUser);
     setProjects(updatedList);
     setIsBulkImportOpen(false);
     showToast(`Se han importado ${newProjects.length} proyectos exitosamente.`);
