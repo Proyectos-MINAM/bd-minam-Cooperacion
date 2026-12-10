@@ -1800,3 +1800,35 @@ button, input, select, textarea {
   font-weight: 400 !important;
   color: #0f172a !important;
 }
+
+/* Full-size document viewer: the header and download remain visible. */
+.pdf-viewer-overlay { padding: 14px; }
+.modal-content.pdf-viewer-dialog {
+  width: min(1500px, 100%);
+  max-width: none;
+  height: min(94dvh, 1200px);
+  max-height: 100%;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.pdf-viewer-dialog .modal-header { flex-shrink: 0; margin-bottom: 12px; padding-bottom: 12px; gap: 12px; }
+.pdf-viewer-body { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 10px; }
+.pdf-viewer-filename { margin: 0; overflow-wrap: anywhere; font-size: 14px; }
+.private-pdf-content { min-width: 0; }
+.pdf-viewer-dialog .private-pdf-content { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 12px; }
+.pdf-viewer-dialog .execution-section-pdf, .pdf-viewer-frame {
+  display: block; width: 100%; height: auto; min-height: 0; flex: 1; margin: 0;
+  border: 1px solid var(--border); border-radius: 5px; background: #f4f6f5;
+}
+.pdf-download-actions { display: flex; justify-content: flex-end; padding-top: 4px; flex-shrink: 0; }
+.pdf-download-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 11px 22px; font-size: 14px; text-decoration: none; box-sizing: border-box; }
+.pdf-download-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .pdf-viewer-overlay { padding: 6px; }
+  .modal-content.pdf-viewer-dialog { height: 98dvh; padding: 12px; border-radius: 8px; }
+  .pdf-download-button { width: 100%; }
+  .pdf-viewer-dialog .modal-header h3 { font-size: 15px; }
+}
