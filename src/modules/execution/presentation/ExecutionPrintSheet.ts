@@ -198,7 +198,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               ${trackingCatalog.map(r=>`<tr><td>${r.id}. ${r.label}</td><td>${trackingValue(record.monitoring.pir,r.field)}${"key" in r?"<br>"+evidence(r.key):""}</td><td>${record.monitoring.pir.trackingComments?.[r.id]||""}</td></tr>`).join("")}
             </tbody></table>
             <table class="apec-cell-table"><thead><tr><th>PIR</th><th>Fecha</th><th>Observaciones</th></tr></thead><tbody>
-              ${record.monitoring.pir.pirDocuments.map(p=>`<tr><td>${p.label}<br>${evidence(pirDocumentKey(p.label))}</td><td>${p.date}</td><td>${p.summary}</td></tr>`).join("")}
+              ${record.monitoring.pir.pirDocuments.length===0?'<tr><td colspan="3">Pendiente de definir año y duración</td></tr>':""}${record.monitoring.pir.pirDocuments.map(p=>`<tr><td>${p.label}<br>${evidence(pirDocumentKey(p.label))}</td><td>${p.date}</td><td>${p.summary}</td></tr>`).join("")}
             </tbody></table>
             <h4>B. Reportes financieros trimestrales</h4>
             <table class="apec-cell-table"><thead><tr><th>Información</th><th>Período reportado</th><th>Fecha de remisión a la Agencia implementadora FMAM</th></tr></thead><tbody>

@@ -56,7 +56,7 @@ export interface ExecutionGovernance {
   steeringCommitteeMembers: string;
   committeeChair: string;
   lastSessionDate: string;
-  pfoParticipation: "Voz y voto" | "Solo voz" | "N/A";
+  pfoParticipation: "Voz y voto" | "Solo voz" | "N/A" | "Pendiente";
   documents: ExecutionGovernanceDoc[];
   sessions?: { id: string; effectiveDate: string; agenda: string; minutes: string; comments: string }[];
   agreementAddendums?: { id: string; number: number; approvalDate: string; agreement: string; documentCode: string; comments: string }[];
@@ -196,6 +196,7 @@ export interface ExecutionPirSummary {
   terminalFinalReport?: string;
   trackingComments?: Record<string,string>;
   durationYears?: number;
+  pirStartYear?: number;
   archivedPirDocuments?: { label: string; date: string; summary: string }[];
   pirPeriod: string;
   actualExecutionStart: string;

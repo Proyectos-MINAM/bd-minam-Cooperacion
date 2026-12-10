@@ -257,9 +257,9 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
             <table className="apec-cell-table execution-tracking-catalog"><thead><tr><th>Información</th><th>Dato / evidencia</th><th>Comentarios</th></tr></thead><tbody>
               {trackingCatalog.map(row=><tr key={row.id}><td>{row.id}. {row.label}</td><td>{"key" in row?documentLink(trackingValue(record.monitoring.pir,row.field),row.key):trackingValue(record.monitoring.pir,row.field)}</td><td>{record.monitoring.pir.trackingComments?.[row.id]||""}</td></tr>)}
             </tbody></table>
-            <p>Duración del proyecto: {record.monitoring.pir.durationYears||record.monitoring.pir.pirDocuments.length} años · {Math.max(0,record.monitoring.pir.pirDocuments.length-1)} PIR y un informe final</p>
+            <p>Duración del proyecto: {record.monitoring.pir.durationYears ? record.monitoring.pir.durationYears+" años" : "Pendiente"}{record.monitoring.pir.pirDocuments.length>0 ? " · "+Math.max(0,record.monitoring.pir.pirDocuments.length-1)+" PIR y un informe final" : " · Períodos pendientes de definición"}</p>
             <table className="apec-cell-table"><thead><tr><th>PIR (documento)</th><th>Fecha</th><th>Observaciones / Calificación</th></tr></thead><tbody>
-              {record.monitoring.pir.pirDocuments.map(p=><tr key={p.label}><td>{documentLink(p.label,pirDocumentKey(p.label))}</td><td>{p.date}</td><td>{p.summary}</td></tr>)}
+              {!record.monitoring.pir.pirDocuments.length&&<tr><td colSpan={3}>Pendiente de definir año y duración</td></tr>}{record.monitoring.pir.pirDocuments.map(p=><tr key={p.label}><td>{documentLink(p.label,pirDocumentKey(p.label))}</td><td>{p.date}</td><td>{p.summary}</td></tr>)}
             </tbody></table>
             <h4>B. Reportes financieros trimestrales</h4>
             <table className="apec-cell-table execution-financial-reports"><thead><tr><th>Información</th><th>Período reportado</th><th>Fecha de remisión del reporte a la Agencia implementadora FMAM</th></tr></thead><tbody>
@@ -347,7 +347,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
         </tbody>
       </table>
       </fieldset>
-      {activeSection && currentUser && <ExecutionSectionEditor key={activeSection} section={activeSection} record={record} startYear={Number((project.start || "2024").slice(0,4)) || 2024} actor={currentUser.name} today={todayISO()} onClose={() => setActiveSection(null)} onSave={saveSection}/>}
+      {activeSection && currentUser && <ExecutionSectionEditor key={activeSection} section={activeSection} record={record} startYear={Number((project.start || "").slice(0,4)) || 0} actor={currentUser.name} today={todayISO()} onClose={() => setActiveSection(null)} onSave={saveSection}/>}
       {documentPreview && <div className="modal-overlay" onClick={()=>setDocumentPreview(null)}><div className="modal-content" style={{width:"min(900px, 95vw)",maxWidth:"900px"}} onClick={e=>e.stopPropagation()}><div className="modal-header"><h3>{documentPreview.label}</h3><button type="button" className="btn btn-secondary btn-sm" onClick={()=>setDocumentPreview(null)}>Cerrar</button></div><div style={{padding:"16px"}}><p>{documentPreview.name}</p>{documentPreview.code && <p>Registro: {documentPreview.code}</p>}{documentPreview.data ? <><iframe title="Vista previa PDF" src={documentPreview.data} style={{width:"100%",height:"55vh",border:"1px solid var(--border)"}}/><a href={documentPreview.data} download={documentPreview.name}>Descargar PDF</a></> : <p>El expediente está registrado, pero todavía no dispone de un archivo digital vinculado.</p>}</div></div></div>}
     </div>
   );

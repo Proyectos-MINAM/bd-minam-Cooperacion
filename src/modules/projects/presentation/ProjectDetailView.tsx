@@ -204,7 +204,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
           <span>DOCUMENTOS DE RESPALDO</span>
         </button>
 
-        {currentUser && !official && (
+        {currentUser && (
           <button
             type="button"
             className={`apec-folder-tab ${activeTab === "execution" ? "active" : ""}`}

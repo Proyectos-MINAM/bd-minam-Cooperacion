@@ -7,6 +7,7 @@ import { baseDocumentCatalog, planningDocumentCatalog } from "../src/modules/exe
 
 import { SEED_PROJECTS as FIXTURES } from "./fixtures/demoProjects.ts";
 
+import { buildDemoExecutionRecord } from "./fixtures/demoExecution.ts";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const profile = await mkdtemp(join(tmpdir(), "minam-ogcai-smoke-"));
 const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", "4179", "--strictPort"], { stdio: "ignore" });
@@ -56,6 +57,7 @@ try {
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('minam_projects_db_react_v9')).length===1&&JSON.parse(localStorage.getItem('minam_projects_db_react_v9_archived_demo_v1')).length===14"),true);
   console.log("PASS: cartera limpia y migración de 14 registros semilla anteriores");
   // Existing execution regression cases use isolated browser fixtures only.
+  for(const p of FIXTURES.filter(p=>p.id==="GEF8_PE_01")){await evaluate(`localStorage.setItem(${JSON.stringify("minam_execution_tracking_v1_"+p.id)},${JSON.stringify(JSON.stringify(buildDemoExecutionRecord(p)))});`);}
   await evaluate(`localStorage.setItem('minam_projects_db_react_v9',${JSON.stringify(JSON.stringify(FIXTURES))});`);
   await send("Page.reload");
   await waitFor(async () => evaluate("document.body.innerText.includes('11 proyectos')"));
@@ -362,7 +364,7 @@ try {
   console.log("PASS: catálogo idéntico en los 10 proyectos anteriores");
   assert.equal(await clickText("Construyendo bienestar humano"),true);
   await waitFor(()=>evaluate("document.body.innerText.includes('7,909,260 ha')"));
-  assert.equal(await evaluate("document.body.innerText.includes('15,599,083')&&document.body.innerText.includes('742,813')&&document.body.innerText.includes('Coviriali')&&!document.body.innerText.includes('48,500 personas')&&!document.body.innerText.includes('Miguel Ángel Vásquez')&&!document.body.innerText.includes('SEGUIMIENTO DE EJECUCIÓN')"),true);
+  assert.equal(await evaluate("document.body.innerText.includes('15,599,083')&&document.body.innerText.includes('742,813')&&document.body.innerText.includes('Coviriali')&&!document.body.innerText.includes('48,500 personas')&&!document.body.innerText.includes('Miguel Ángel Vásquez')&&document.body.innerText.includes('SEGUIMIENTO DE EJECUCIÓN')"),true);
   assert.equal(await evaluate("Array.from(document.querySelectorAll('.project-value-plain .apec-value,.project-value-plain .apec-form-val td')).every(e=>getComputedStyle(e).fontWeight==='400'&&getComputedStyle(e).color==='rgb(15, 23, 42)')"),true);
   assert.equal(await evaluate("Array.from(document.querySelectorAll('.project-value-plain .apec-cell-table th')).every(e=>getComputedStyle(e).fontWeight==='700'&&getComputedStyle(e).color==='rgb(0, 90, 54)')"),true);
   console.log("PASS: valores uniformes y encabezados institucionales conservados");
@@ -373,6 +375,11 @@ try {
   assert.equal(await evaluate(`(()=>{const rows=Array.from(new DOMParser().parseFromString(window.__aslPrint,'text/html').querySelectorAll('.apec-form-table > tbody > tr'));const i=rows.findIndex(r=>r.cells[0].textContent==='Agencia implementadora FMAM');return i>=0&&rows[i+1].cells[0].textContent==='Entidad Ejecutora'&&rows[i+1].cells[1].textContent==='Pendiente'&&rows[i+2].cells[0].textContent==='Entidad de Apoyo en la ejecución'&&rows[i+2].cells[1].textContent==='Pendiente';})()`),true);
   console.log("PASS: entidades independientes, orden correcto y sin asignaciones ficticias");
   console.log("PASS: ASL2 real, ficha y impresión sin datos ficticios");
+  assert.equal(await clickText("SEGUIMIENTO DE EJECUCIÓN"),true);
+  await waitFor(()=>evaluate("document.querySelectorAll('.execution-section-pencil').length===8"));
+  assert.equal(await evaluate("document.querySelectorAll('.execution-base-documents tbody tr').length===10&&document.querySelectorAll('.execution-planning-documents tbody tr').length===14&&document.querySelectorAll('.execution-project-milestones tbody tr').length===4&&document.querySelectorAll('.execution-physical-reports tbody tr').length===10&&document.querySelectorAll('.execution-closure-catalog tbody tr').length===12"),true);
+  assert.equal(await evaluate("document.body.innerText.includes('Duración del proyecto: Pendiente')&&!document.body.innerText.includes('Carmen Rosa')&&!document.body.innerText.includes('Voz y voto')&&!document.body.innerText.includes('850,000 ha')&&!document.body.innerText.includes('Avance acumulado')"),true);
+  console.log("PASS: seguimiento ASL2 completo y sin registros inventados");
   console.log("PASS: smoke funcional (navegador Chrome aislado)");
 } finally {
   socket?.close();
