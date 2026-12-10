@@ -550,7 +550,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
 
                 {/* 11. Agencia implementadora GEF */}
                 <tr>
-                  <td className="apec-form-label">Agencia implementadora GEF</td>
+                  <td className="apec-form-label">Agencia implementadora FMAM</td>
                   <td className="apec-form-val" style={{ padding: 0 }}>
                     <table className="apec-cell-row-table">
                       <tbody>
@@ -563,6 +563,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                       </tbody>
                     </table>
                   </td>
+                </tr>
+
+                <tr>
+                  <td className="apec-form-label">Entidad Ejecutora</td>
+                  <td className="apec-form-val">{project.governance?.executingEntity || "Pendiente"}</td>
+                </tr>
+                <tr>
+                  <td className="apec-form-label">Entidad de Apoyo en la ejecución</td>
+                  <td className="apec-form-val">{project.governance?.executionSupportEntity || "Pendiente"}</td>
                 </tr>
 
                 {/* 12. Gobernanzas */}

@@ -76,6 +76,7 @@ export interface GovernanceDetails {
   leadingEntity?: string; // MINAM o Sector
   leadingSector?: string; // De ser otro sector, precisar Sector (ej. PRODUCE, MIDAGRI)
   minamDirection: string; // Dirección General encargada (ej. DGDB, DGCCD, DGCA, DGRS)
+  executionSupportEntity?: string; // Entidad de apoyo en la ejecución
   executingEntity?: string; // Entidad ejecutora (compatibilidad)
   nationalDirector?: StaffContact | string; // Director Nacional (Nombre, correo, cargo)
   specialist?: StaffContact | string; // Especialista encargado (Nombre, correo, cargo)

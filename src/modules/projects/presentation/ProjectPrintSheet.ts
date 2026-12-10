@@ -734,7 +734,7 @@ export function printProjectTechSheet(p: Project): void {
 
           <!-- 11. Agencia implementadora GEF -->
           <tr>
-            <td class="apec-form-label">Agencia implementadora GEF</td>
+            <td class="apec-form-label">Agencia implementadora FMAM</td>
             <td class="apec-form-val" style="padding: 0;">
               <table class="apec-cell-row-table">
                 <tbody>
@@ -747,6 +747,15 @@ export function printProjectTechSheet(p: Project): void {
                 </tbody>
               </table>
             </td>
+          </tr>
+
+          <tr>
+            <td class="apec-form-label">Entidad Ejecutora</td>
+            <td class="apec-form-val">${p.governance?.executingEntity || "Pendiente"}</td>
+          </tr>
+          <tr>
+            <td class="apec-form-label">Entidad de Apoyo en la ejecución</td>
+            <td class="apec-form-val">${p.governance?.executionSupportEntity || "Pendiente"}</td>
           </tr>
 
           <!-- 12. Gobernanzas -->

@@ -369,6 +369,9 @@ try {
   await evaluate("window.open=()=>({document:{write:html=>window.__aslPrint=html,close:()=>{}}})");
   assert.equal(await clickText("Imprimir Ficha"),true);
   assert.equal(await evaluate("window.__aslPrint.includes('7,909,260 ha')&&window.__aslPrint.includes('742,813')&&!window.__aslPrint.includes('48,500 personas')"),true);
+  assert.equal(await evaluate(`(()=>{const rows=Array.from(document.querySelectorAll('.project-value-plain > tbody > tr'));const i=rows.findIndex(r=>r.cells[0].textContent==='Agencia implementadora FMAM');return i>=0&&rows[i+1].cells[0].textContent==='Entidad Ejecutora'&&rows[i+1].cells[1].textContent==='Pendiente'&&rows[i+2].cells[0].textContent==='Entidad de Apoyo en la ejecución'&&rows[i+2].cells[1].textContent==='Pendiente';})()`),true);
+  assert.equal(await evaluate(`(()=>{const rows=Array.from(new DOMParser().parseFromString(window.__aslPrint,'text/html').querySelectorAll('.apec-form-table > tbody > tr'));const i=rows.findIndex(r=>r.cells[0].textContent==='Agencia implementadora FMAM');return i>=0&&rows[i+1].cells[0].textContent==='Entidad Ejecutora'&&rows[i+1].cells[1].textContent==='Pendiente'&&rows[i+2].cells[0].textContent==='Entidad de Apoyo en la ejecución'&&rows[i+2].cells[1].textContent==='Pendiente';})()`),true);
+  console.log("PASS: entidades independientes, orden correcto y sin asignaciones ficticias");
   console.log("PASS: ASL2 real, ficha y impresión sin datos ficticios");
   console.log("PASS: smoke funcional (navegador Chrome aislado)");
 } finally {
