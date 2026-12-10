@@ -222,7 +222,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         {/* =========================================================================
             CABECERA DE LA FICHA: SOLO ID - REPOSICIÓN GEF - ACRÓNIMO
             ========================================================================= */}
-        <table className="apec-summary-table">
+        <table className="apec-summary-table project-value-plain">
           <tbody>
             <tr>
               <th className="apec-label" style={{ width: "12%" }}>ID:</th>
@@ -304,7 +304,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </div>
 
             {/* Formulario de Ficha Técnica - Orden Oficial Solicitado */}
-            <table className="apec-form-table">
+            <table className="apec-form-table project-value-plain">
               <tbody>
                 {/* 1. Nombre */}
                 <tr>

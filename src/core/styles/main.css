@@ -1789,3 +1789,14 @@ button, input, select, textarea {
 .execution-date-control { display:grid; gap:6px; min-width:0; }
 .execution-date-control input[type=date] { cursor:pointer; min-height:38px; }
 .execution-date-pending { font-size:11px; color:var(--ink-secondary); font-weight:400; }
+
+/* Ficha técnica: valores uniformes; conservar encabezados y enlaces. */
+.project-value-plain .apec-value,
+.project-value-plain .apec-form-val,
+.project-value-plain .apec-form-val td,
+.project-value-plain .apec-form-val strong,
+.project-value-plain .apec-form-val b,
+.project-value-plain .apec-form-val span {
+  font-weight: 400 !important;
+  color: #0f172a !important;
+}

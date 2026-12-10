@@ -441,6 +441,13 @@ export function printProjectTechSheet(p: Project): void {
           color: #0f172a;
         }
 
+        .apec-summary-table .apec-value,
+        .apec-form-table .apec-form-val,
+        .apec-form-table .apec-form-val td,
+        .apec-form-table .apec-form-val strong,
+        .apec-form-table .apec-form-val b,
+        .apec-form-table .apec-form-val span { font-weight: 400 !important; color: #0f172a !important; }
+
         /* Inline sub-table for divided rows without headers */
         .apec-cell-row-table {
           width: 100%;

@@ -363,6 +363,9 @@ try {
   assert.equal(await clickText("Construyendo bienestar humano"),true);
   await waitFor(()=>evaluate("document.body.innerText.includes('7,909,260 ha')"));
   assert.equal(await evaluate("document.body.innerText.includes('15,599,083')&&document.body.innerText.includes('742,813')&&document.body.innerText.includes('Coviriali')&&!document.body.innerText.includes('48,500 personas')&&!document.body.innerText.includes('Miguel Ángel Vásquez')&&!document.body.innerText.includes('SEGUIMIENTO DE EJECUCIÓN')"),true);
+  assert.equal(await evaluate("Array.from(document.querySelectorAll('.project-value-plain .apec-value,.project-value-plain .apec-form-val td')).every(e=>getComputedStyle(e).fontWeight==='400'&&getComputedStyle(e).color==='rgb(15, 23, 42)')"),true);
+  assert.equal(await evaluate("Array.from(document.querySelectorAll('.project-value-plain .apec-cell-table th')).every(e=>getComputedStyle(e).fontWeight==='700'&&getComputedStyle(e).color==='rgb(0, 90, 54)')"),true);
+  console.log("PASS: valores uniformes y encabezados institucionales conservados");
   await evaluate("window.open=()=>({document:{write:html=>window.__aslPrint=html,close:()=>{}}})");
   assert.equal(await clickText("Imprimir Ficha"),true);
   assert.equal(await evaluate("window.__aslPrint.includes('7,909,260 ha')&&window.__aslPrint.includes('742,813')&&!window.__aslPrint.includes('48,500 personas')"),true);
