@@ -18,6 +18,8 @@ interface OfficialHeading {
 }
 
 const OFFICIAL_HEADINGS: OfficialHeading[] = [
+  {id:"ceo-approval",title:"Documento del proyecto aprobado por el Director Ejecutivo FMAM",matches:d=>/ceo[ _-]*endorsement|documento del proyecto aprobado por el director ejecutivo/i.test(d.type+" "+d.name)},
+  {id:"first-disbursement",title:"Carta de primer desembolso del proyecto",matches:d=>/primer[ _-]*desembolso/i.test(d.type+" "+d.name)},
   // Hoja 1
   {
     id: "pif",
@@ -90,7 +92,7 @@ const OFFICIAL_HEADINGS: OfficialHeading[] = [
     title: "CARTA DE ENDOSO DEL GEF",
     matches: (d) => {
       const t = (d.type + " " + d.name).toLowerCase();
-      return t.includes("endoso") || t.includes("endorsement");
+      return t.includes("endoso");
     },
   },
   {
@@ -98,7 +100,7 @@ const OFFICIAL_HEADINGS: OfficialHeading[] = [
     title: "Convenios",
     matches: (d) => {
       const t = (d.type + " " + d.name).toLowerCase();
-      return t.includes("convenio") || t.includes("acuerdo marco");
+      return t.includes("convenio") || t.includes("acuerdo marco") || t.includes("adenda") || /\bopa\b/i.test(t);
     },
   },
   {
@@ -169,7 +171,7 @@ const OFFICIAL_HEADINGS: OfficialHeading[] = [
         t.includes("supervision") ||
         t.includes("monitoreo") ||
         t.includes("informe_gestion") ||
-        t.includes("informe de gestión") ||
+        t.includes("informe de gestión") || t.includes("projectimplementationreport") ||
         /(^|[^a-z0-9])pir([^a-z0-9]|$)/i.test(t) ||
         /(^|[^a-z0-9])mtr([^a-z0-9]|$)/i.test(t) ||
         t.includes("auditor") ||

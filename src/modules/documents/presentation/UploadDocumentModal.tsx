@@ -1,193 +1,67 @@
-import React, { useState, useEffect } from "react";
-import { UploadCloud, X, FileCheck } from "lucide-react";
-import { useProjects } from "../../projects/application/ProjectsContext";
-import {uploadDocument,documentEvents} from "../infrastructure/DocumentStorage";
+import React,{useEffect,useState} from "react";
+import {UploadCloud,X} from "lucide-react";
+import {useProjects} from "../../projects/application/ProjectsContext";
 import {useAuth} from "../../auth/application/AuthContext";
-
-export const UploadDocumentModal: React.FC = () => {
-  const { isUploadModalOpen, closeUploadModal, projects, selectedProject, showToast, uploadTargetProjectId } = useProjects();
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(selectedProject?.id || (projects[0]?.id || ""));
-  const [docName, setDocName] = useState("");
-  const [docType, setDocType] = useState("Convenio");
-  const [file,setFile]=useState<File|null>(null);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState("");
-  const {currentUser}=useAuth();
-  useEffect(()=>{if(isUploadModalOpen){setSelectedProjectId(uploadTargetProjectId||selectedProject?.id||projects[0]?.id||"");setFile(null);setDocName("");setError("");}},[isUploadModalOpen,uploadTargetProjectId]);
-  const [fileSize, setFileSize] = useState("2.5 MB");
-  const [isDragOver, setIsDragOver] = useState(false);
-
-  if (!isUploadModalOpen || !currentUser || currentUser.role==="viewer") return null;
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setFile(file);setDocName(file.name);
-      setFileSize((file.size / (1024 * 1024)).toFixed(1) + " MB");
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      setFile(file);setDocName(file.name);
-      setFileSize((file.size / (1024 * 1024)).toFixed(1) + " MB");
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!file || !selectedProjectId || busy) return;
-    setBusy(true);setError("");
-    try {await uploadDocument(selectedProjectId,docType,file);documentEvents.dispatchEvent(new Event("changed"));showToast("Documento registrado correctamente.");closeUploadModal();}
-    catch(e){setError(e instanceof Error?e.message:"No se pudo subir el documento.");}finally{setBusy(false);}
-  };
-
-  return (
-    <div className="modal-overlay" onClick={()=>{if(!busy)closeUploadModal();}}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <UploadCloud size={20} color="#005a36" />
-            <h3>Carga de Documentos y Expedientes Oficiales</h3>
-          </div>
-          <button
-            type="button"
-            className="preview-close-btn"
-            onClick={()=>{if(!busy)closeUploadModal();}}
-            aria-label="Cerrar modal"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="uploadProjectId">Asociar al Proyecto</label>
-            <select
-              id="uploadProjectId"
-              value={selectedProjectId}
-              onChange={(e) => setSelectedProjectId(e.target.value)}
-              required
-            >
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  [{p.id}] {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div
-            className={`file-dropzone ${isDragOver ? "dragover" : ""}`}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragOver(true);
-            }}
-            onDragLeave={() => setIsDragOver(false)}
-            onDrop={handleDrop}
-            onClick={() => document.getElementById("fileInputUpload")?.click()}
-            style={{ marginBottom: "16px" }}
-          >
-            <input
-              id="fileInputUpload"
-              type="file"
-              accept=".pdf,.docx,.xlsx"
-              style={{ display: "none" }}
-              onChange={handleFileChange}
-            />
-            {docName ? (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
-                <FileCheck size={28} color="#005a36" />
-                <strong style={{ color: "#0f172a", fontSize: "14px" }}>{docName}</strong>
-                <span style={{ fontSize: "12px", color: "#64748b" }}>Tamaño: {fileSize} · Haga clic para cambiar</span>
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
-                <UploadCloud size={30} color="#64748b" />
-                <strong style={{ color: "#0f172a", fontSize: "13.5px" }}>
-                  Arrastre su archivo aquí o haga clic para examinar
-                </strong>
-                <span style={{ fontSize: "11.5px", color: "#64748b" }}>
-                  Formatos permitidos: PDF, DOCX, XLSX (Hasta 50 MB)
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="uploadDocType">Tipo de Documento</label>
-              <select
-                id="uploadDocType"
-                value={docType}
-                onChange={(e) => setDocType(e.target.value)}
-              >
-                <optgroup label="Formulación y Aprobación GEF">
-                  <option value="Nota Conceptual / PIF">Nota Conceptual o PIF (Documento presentado al GEF)</option>
-                  <option value="PRODOC y Anexos Oficiales">PRODOC y Anexos Oficiales (Presentado por Agencia)</option>
-                  <option value="Carta de Intención">Carta de Intención (MINAM)</option>
-                  <option value="Carta de Cofinanciamiento País">Carta de Cofinanciamiento País</option>
-                  <option value="Carta de Desembolso PPG">Carta de Desembolso del Project Preparation Grant (PPG)</option>
-                  <option value="Carta de Endoso del GEF">Carta de Endoso del GEF (CEO Endorsement)</option>
-                </optgroup>
-                <optgroup label="Planes e Instrumentos Operativos">
-                  <option value="Plan Operativo (Multianual/Anual)">Plan Operativo (Desglose de componentes, metas y resultados)</option>
-                  <option value="Plan de Adquisición y Contrataciones (PAC)">Plan de Adquisición y Contrataciones (PAC)</option>
-                  <option value="Manual Operativo del Proyecto (MOP)">Manual Operativo del Proyecto (MOP)</option>
-                  <option value="Plan de Género y Salvaguardas">Plan de Acción de Género / Salvaguardas Ambientales y Sociales</option>
-                </optgroup>
-                <optgroup label="Convenios y Gobernanza">
-                  <option value="Convenio Interinstitucional">Convenio MINAM - Agencia / MINAM - Ejecutora / Beneficiarios</option>
-                  <option value="Acta de Comité Directivo">Acta de Sesión de Comité Directivo (Ordinaria / Extraordinaria)</option>
-                  <option value="Revisión Sustantiva">Documento de Revisión Sustantiva</option>
-                </optgroup>
-                <optgroup label="Reportes Financieros">
-                  <option value="Reporte Financiero Trimestral">Reporte Financiero Trimestral (Desembolsos y saldos)</option>
-                  <option value="Reporte Combinado de Gastos (CDR)">Reporte Combinado de Gastos (CDR)</option>
-                </optgroup>
-                <optgroup label="Contrataciones y Adquisiciones">
-                  <option value="Contratación de Servicios">Contratación de Servicios (TDR, contratos staff, conformidades, pagos)</option>
-                  <option value="Adquisición de Bienes">Adquisición de Bienes (TDR, órdenes de compra, licitaciones, actas)</option>
-                </optgroup>
-                <optgroup label="Supervisión, Monitoreo y Auditorías">
-                  <option value="Informe de Gestión">Informe de Gestión (Periodicidad trimestral)</option>
-                  <option value="Informe de Medio Término (MTR)">Informe de Evaluación de Medio Término (MTR)</option>
-                  <option value="Informe de Implementación (PIR)">Informe de Implementación del Proyecto (PIR corte junio-junio)</option>
-                  <option value="Auditoría Financiera">Auditorías y Revisiones Independientes</option>
-                  <option value="Informe de Evaluación Final">Informe de Evaluación Final (TE)</option>
-                </optgroup>
-                <optgroup label="Evidencias y Cierre">
-                  <option value="Taller de Inicio / Término">Actas y Memorias de Taller de Inicio / Término</option>
-                  <option value="Misión de Campo">Evidencias y Reportes de Misiones de Campo</option>
-                  <option value="Documento de Cierre del Proyecto">Informe de Cierre, Entregas de Cargo y Actas de Transferencia</option>
-                </optgroup>
-              </select>
-            </div>
-
-          </div>
-
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "20px" }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={()=>{if(!busy)closeUploadModal();}}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={!file||busy}
-            >
-              {busy?"Subiendo…":"Guardar documento"}
-            </button>
-          </div>
-          {error&&<p role="alert">{error}</p>}
-        </form>
-      </div>
-    </div>
-  );
+import {uploadDocument,listDocuments,documentBlob,documentEvents} from "../infrastructure/DocumentStorage";
+import {classifyDocument,documentTypes} from "../application/documentClassification";
+type Item={id:string;file:File;section:string;status:"pending"|"uploading"|"done"|"duplicate"|"failed";error?:string};
+const hash=async(blob:Blob)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer()))).map(v=>v.toString(16).padStart(2,"0")).join("");
+export const UploadDocumentModal:React.FC=()=>{
+ const {isUploadModalOpen,closeUploadModal,projects,selectedProject,showToast,uploadTargetProjectId}=useProjects();
+ const {currentUser}=useAuth();
+ const [projectId,setProjectId]=useState("");
+ const [items,setItems]=useState<Item[]>([]);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [drag,setDrag]=useState(false);
+ useEffect(()=>{if(isUploadModalOpen){setProjectId(uploadTargetProjectId||selectedProject?.id||projects[0]?.id||"");setItems([]);setError("");}},[isUploadModalOpen,uploadTargetProjectId]);
+ if(!isUploadModalOpen||!currentUser||currentUser.role==="viewer")return null;
+ const add=(files:File[])=>{
+  setError("");
+  setItems(prev=>[...prev,...files.filter(f=>!prev.some(p=>p.file.name===f.name&&p.file.size===f.size&&p.file.lastModified===f.lastModified)).map(file=>({id:crypto.randomUUID(),file,section:classifyDocument(file.name),status:"pending" as const}))]);
+ };
+ const patch=(id:string,change:Partial<Item>)=>setItems(prev=>prev.map(x=>x.id===id?{...x,...change}:x));
+ const pending=items.filter(i=>i.status==="pending"||i.status==="failed");
+ const done=items.filter(i=>i.status==="done"||i.status==="duplicate").length;
+ const submit=async(e:React.FormEvent)=>{
+  e.preventDefault();if(!projectId||busy||!pending.length)return;
+  setBusy(true);setError("");
+  let success=0,failed=0,duplicates=0;
+  try{
+   const existing=await listDocuments(projectId);
+   for(const item of pending){
+    patch(item.id,{status:"uploading",error:undefined});
+    try{
+     const sameName=existing.filter(d=>d.name===item.file.name&&d.objectPath);
+     let duplicate=false;
+     if(sameName.length){
+      const digest=await hash(item.file);
+      for(const d of sameName){if(await hash(await documentBlob(d.objectPath!))===digest){duplicate=true;break;}}
+     }
+     if(duplicate){patch(item.id,{status:"duplicate"});duplicates++;continue;}
+     const doc=await uploadDocument(projectId,item.section,item.file);existing.push(doc);
+     patch(item.id,{status:"done"});success++;
+    }catch(e){patch(item.id,{status:"failed",error:e instanceof Error?e.message:"Error de carga"});failed++;}
+   }
+   documentEvents.dispatchEvent(new Event("changed"));
+   showToast(`${success} registrados · ${duplicates} ya existentes · ${failed} con error`,failed===0);
+  }catch(e){setError(e instanceof Error?e.message:"No se pudo consultar el expediente.");}
+  finally{setBusy(false);}
+ };
+ return <div className="modal-overlay" onClick={()=>{if(!busy)closeUploadModal();}}>
+  <div className="modal-content" style={{maxWidth:"1040px"}} role="dialog" aria-modal="true" aria-label="Carga de documentos" onClick={e=>e.stopPropagation()}>
+   <div className="modal-header"><h3>Carga de Documentos y Expedientes Oficiales</h3><button type="button" className="preview-close-btn" disabled={busy} onClick={closeUploadModal} aria-label="Cerrar"><X size={18}/></button></div>
+   <form onSubmit={submit}>
+    <div className="form-group"><label htmlFor="uploadProjectId">Asociar al proyecto</label><select id="uploadProjectId" value={projectId} disabled={busy||done>0} required onChange={e=>setProjectId(e.target.value)}>{projects.map(p=><option key={p.id} value={p.id}>[{p.id}] {p.name}</option>)}</select></div>
+    <label className={`file-dropzone ${drag?"dragover":""}`} style={{display:"flex",flexDirection:"column",gap:8,alignItems:"center",marginBottom:16,cursor:busy?"default":"pointer"}} onDragOver={e=>{e.preventDefault();if(!busy)setDrag(true);}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);if(!busy)add(Array.from(e.dataTransfer.files));}}>
+     <UploadCloud size={28} aria-hidden="true"/><strong>Seleccionar archivos</strong><span>PDF, DOCX y XLSX · hasta 50 MB por archivo · selección múltiple</span>
+     <input aria-label="Seleccionar archivos" type="file" multiple accept=".pdf,.docx,.xlsx" disabled={busy} onChange={e=>{add(Array.from(e.target.files||[]));e.target.value="";}}/>
+    </label>
+    {items.length>0&&<><p aria-live="polite">{items.length} archivos seleccionados · {done} registrados o ya existentes. Revise la clasificación antes de guardar.</p>
+    <div style={{overflowX:"auto"}}><table className="apec-cell-table"><thead><tr><th>Archivo</th><th>Tipo de documento</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{items.map(i=><tr key={i.id}><td style={{overflowWrap:"anywhere"}}>{i.file.name}<small style={{display:"block"}}>{(i.file.size/1048576).toFixed(2)} MB</small></td><td><select aria-label={`Tipo: ${i.file.name}`} value={i.section} disabled={busy||i.status==="done"||i.status==="duplicate"} onChange={e=>patch(i.id,{section:e.target.value})}>{documentTypes.map(t=><option key={t}>{t}</option>)}</select></td><td>{({pending:"Pendiente",uploading:"Subiendo…",done:"Registrado",duplicate:"Ya existe (idéntico)",failed:"Error"})[i.status]}{i.error&&<small role="alert" style={{display:"block",color:"#991b1b"}}>{i.error}</small>}</td><td>{i.status!=="done"&&i.status!=="duplicate"&&<button type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={()=>setItems(prev=>prev.filter(x=>x.id!==i.id))}>Quitar</button>}</td></tr>)}</tbody></table></div></>}
+    {error&&<p role="alert">{error}</p>}
+    <div style={{display:"flex",gap:10,justifyContent:"flex-end",marginTop:20}}><button type="button" disabled={busy} className="btn btn-secondary" onClick={closeUploadModal}>{done?"Cerrar":"Cancelar"}</button><button className="btn btn-primary" type="submit" disabled={busy||!pending.length}>{busy?"Subiendo archivos…":`Guardar ${pending.length||""} documento${pending.length===1?"":"s"}`}</button></div>
+   </form>
+  </div>
+ </div>;
 };
