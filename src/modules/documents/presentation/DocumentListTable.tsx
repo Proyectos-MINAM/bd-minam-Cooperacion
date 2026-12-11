@@ -3,7 +3,7 @@ import type { Project } from "../../projects/domain/Project";
 import type { ProjectDocument } from "../domain/Document";
 import { useProjects } from "../../projects/application/ProjectsContext";
 import { useAuth } from "../../auth/application/AuthContext";
-import {listDocuments,downloadDocument,uploadDocument,documentEvents} from "../infrastructure/DocumentStorage";
+import {listDocuments,listPublicDocuments,downloadDocument,uploadDocument,documentEvents} from "../infrastructure/DocumentStorage";
 import { DocumentPreviewModal } from "./DocumentPreviewModal";
 
 interface DocumentListTableProps {
@@ -92,7 +92,7 @@ const OFFICIAL_HEADINGS: OfficialHeading[] = [
     title: "CARTA DE ENDOSO DEL GEF",
     matches: (d) => {
       const t = (d.type + " " + d.name).toLowerCase();
-      return t.includes("endoso");
+      return t.includes("endoso") || /\bcarta pfo\b/i.test(t);
     },
   },
   {
@@ -202,16 +202,16 @@ const OFFICIAL_HEADINGS: OfficialHeading[] = [
 export const DocumentListTable: React.FC<DocumentListTableProps> = ({project})=>{
  const {openUploadModal,showToast}=useProjects();const {currentUser}=useAuth();
  const [docs,setDocs]=useState<ProjectDocument[]>([]);const [error,setError]=useState("");const [loading,setLoading]=useState(false);const [search,setSearch]=useState("");const [all,setAll]=useState(false);const [history,setHistory]=useState(false);const [preview,setPreview]=useState<ProjectDocument|null>(null);const [busy,setBusy]=useState(false);
- useEffect(()=>{let active=true;const load=()=>{setLoading(true);setError("");void listDocuments(project.id).then(rows=>{if(active)setDocs(rows);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});};setDocs([]);setPreview(null);if(currentUser){load();documentEvents.addEventListener("changed",load);}return()=>{active=false;documentEvents.removeEventListener("changed",load);};},[project.id,currentUser?.id]);
+ useEffect(()=>{let active=true;const load=()=>{setLoading(true);setError("");void (currentUser?listDocuments(project.id):listPublicDocuments(project.id)).then(rows=>{if(active)setDocs(rows);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});};setDocs([]);setPreview(null);load();documentEvents.addEventListener("changed",load);return()=>{active=false;documentEvents.removeEventListener("changed",load);};},[project.id,currentUser?.id]);
  const canEdit=!!currentUser&&currentUser.role!=="viewer";
- if(!currentUser)return <p style={{padding:"16px"}}>Inicie sesión institucional para consultar los documentos de respaldo.</p>;
+
  const replaced=new Set(docs.map(d=>d.replacesId).filter(Boolean));
  const filtered=docs.filter(d=>(history||!replaced.has(d.id))&&(d.name+" "+d.type).toLowerCase().includes(search.toLowerCase())&&!d.type.startsWith("Nivel 2 |"));
  const assigned=new Set<string>();const groups=OFFICIAL_HEADINGS.map(h=>{const rows=filtered.filter(d=>!assigned.has(d.id)&&h.matches(d));rows.forEach(d=>assigned.add(d.id));return {...h,rows};});groups.push({id:"other",title:"Otros documentos",matches:()=>true,rows:filtered.filter(d=>!assigned.has(d.id))});
- return <div><div className="apec-doc-toolbar"><input aria-label="Buscar documento" placeholder="Buscar documento" value={search} onChange={e=>setSearch(e.target.value)}/><label><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/> Ver requisitos ANEXO 2</label><label><input type="checkbox" checked={history} onChange={e=>setHistory(e.target.checked)}/> Ver versiones anteriores</label>{canEdit&&<button className="btn btn-primary btn-sm" onClick={()=>openUploadModal(project.id)}>Subir documento</button>}</div>
+ return <div><div className="apec-doc-toolbar"><input aria-label="Buscar documento" placeholder="Buscar documento" value={search} onChange={e=>setSearch(e.target.value)}/><label><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/> Ver requisitos ANEXO 2</label>{currentUser&&<label><input type="checkbox" checked={history} onChange={e=>setHistory(e.target.checked)}/> Ver versiones anteriores</label>}{canEdit&&<button className="btn btn-primary btn-sm" onClick={()=>openUploadModal(project.id)}>Subir documento</button>}</div>
  {error&&<p role="alert">{error}</p>}{loading&&<p role="status">Cargando documentos…</p>}
  <div style={{overflowX:"auto"}}><table className="apec-doc-table"><thead><tr><th>Documento</th><th>Fecha de carga</th><th>Tamaño</th><th>Acciones</th></tr></thead><tbody>
- {groups.filter(g=>g.rows.length||(all&&g.id!=="other")).map(g=><React.Fragment key={g.id}><tr className="apec-doc-section-row"><td colSpan={4}>{g.title}</td></tr>{g.rows.length?g.rows.map(d=><tr key={d.id}><td><button className="project-name-btn" onClick={()=>setPreview(d)}>{d.name}</button>{replaced.has(d.id)&&" (versión anterior)"}</td><td>{new Date(d.uploadDate).toLocaleString("es-PE")}</td><td>{d.size}</td><td><button className="btn btn-secondary btn-sm" onClick={()=>void downloadDocument(d).catch(e=>showToast(e.message,false))}>Descargar</button>{canEdit&&!replaced.has(d.id)&&<label className="btn btn-secondary btn-sm">Reemplazar<input type="file" accept=".pdf,.docx,.xlsx" style={{display:"none"}} disabled={busy} onChange={async e=>{const file=e.target.files?.[0];if(!file||busy)return;setBusy(true);try{await uploadDocument(project.id,d.type,file,d.id);documentEvents.dispatchEvent(new Event("changed"));showToast("Nueva versión registrada.");}catch(e){showToast(e instanceof Error?e.message:"Error de carga.",false);}finally{setBusy(false);}}}/></label>}</td></tr>):<tr><td colSpan={4}>— Sin documentos registrados</td></tr>}</React.Fragment>)}
+ {groups.filter(g=>g.rows.length||(all&&g.id!=="other")).map(g=><React.Fragment key={g.id}><tr className="apec-doc-section-row"><td colSpan={4}>{g.title}</td></tr>{g.rows.length?g.rows.map(d=><tr key={d.id}><td>{d.objectPath?<button className="project-name-btn" onClick={()=>setPreview(d)}>{d.name}</button>:<span>{d.name}</span>}{replaced.has(d.id)&&" (versión anterior)"}</td><td>{new Date(d.uploadDate).toLocaleString("es-PE")}</td><td>{d.size}</td><td>{d.objectPath?<button className="btn btn-secondary btn-sm" onClick={()=>void downloadDocument(d).catch(e=>showToast(e.message,false))}>Descargar</button>:<span style={{fontSize:"12px"}}>Original disponible con sesión institucional</span>}{canEdit&&!replaced.has(d.id)&&<label className="btn btn-secondary btn-sm">Reemplazar<input type="file" accept=".pdf,.docx,.xlsx" style={{display:"none"}} disabled={busy} onChange={async e=>{const file=e.target.files?.[0];if(!file||busy)return;setBusy(true);try{await uploadDocument(project.id,d.type,file,d.id);documentEvents.dispatchEvent(new Event("changed"));showToast("Nueva versión registrada.");}catch(e){showToast(e instanceof Error?e.message:"Error de carga.",false);}finally{setBusy(false);}}}/></label>}</td></tr>):<tr><td colSpan={4}>— Sin documentos registrados</td></tr>}</React.Fragment>)}
  {!filtered.length&&!all&&<tr><td colSpan={4}>No se registran documentos de respaldo.</td></tr>}</tbody></table></div>
  {preview&&<DocumentPreviewModal doc={preview} project={project} isOpen onClose={()=>setPreview(null)}/>}</div>;
 };

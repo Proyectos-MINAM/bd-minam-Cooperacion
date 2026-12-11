@@ -19,6 +19,10 @@ function mapRow(r:any):ProjectDocument{return {id:r.id,name:r.original_name||r.t
 export async function listDocuments(projectId:string):Promise<ProjectDocument[]>{
  const {data,error}=await supabase.from("project_documents").select("*").eq("project_id",projectId).order("created_at",{ascending:false});if(error)throw new Error(error.message);return (data||[]).map(mapRow);
 }
+export async function listPublicDocuments(projectId:string):Promise<ProjectDocument[]> {
+ const {data,error}=await supabase.from("document_publications").select("id,project_id,title,original_name,section,size_bytes,mime_type,created_at,replaces_id,object_path").eq("project_id",projectId).order("created_at",{ascending:false});
+ if(error)throw new Error(error.message);return (data||[]).map(r=>({...mapRow(r),visibility:"public" as const}));
+}
 export async function documentBlob(path:string):Promise<Blob>{const {data,error}=await bucket.download(path);if(error)throw new Error(error.message);return data;}
 export async function downloadDocument(doc:ProjectDocument){
  if(!doc.objectPath)throw new Error("No existe un archivo original asociado.");
