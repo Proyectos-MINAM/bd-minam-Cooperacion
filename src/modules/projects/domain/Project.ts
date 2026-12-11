@@ -20,6 +20,7 @@ export interface ProjectTeamMember {
   role: string;
   organization?: string;
   isPermanent?: boolean;
+  email?: string;
 }
 
 // Project Technical Component
@@ -60,6 +61,8 @@ export interface RegionalGlobalFinanceDetails {
 // Comprehensive Financial Structure
 export interface FinancialDetails {
   donationUSD: number; // Donación neta principal no reembolsable
+  feeBreakdownUSD?: number[];
+  sourceNote?: string;
   totalProjectUSD?: number; // Monto total de inversión (Donación + Contrapartida)
   national?: NationalFinanceDetails;
   regionalGlobal?: RegionalGlobalFinanceDetails;
@@ -80,6 +83,7 @@ export interface GovernanceDetails {
   executingEntity?: string; // Entidad ejecutora (compatibilidad)
   nationalDirector?: StaffContact | string; // Director Nacional (Nombre, correo, cargo)
   specialist?: StaffContact | string; // Especialista encargado (Nombre, correo, cargo)
+  implementingAgencyContacts?: StaffContact[];
   implementingAgencyContact?: StaffContact; // Agencia Implementadora y punto de contacto
   executingEntityContact?: StaffContact; // Entidad Ejecutora y punto de contacto
   projectTeam?: ProjectTeamMember[]; // Equipo del Proyecto (staff contratado permanente)

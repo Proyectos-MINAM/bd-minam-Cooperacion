@@ -256,7 +256,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         {activeTab === "proposal" && (
           <div>
             {proposalView === "budget" ? (
-              official ? <div><button className="apec-toolbar-link" onClick={()=>setProposalView("sheet")}>Volver</button><table className="apec-cell-table"><thead><tr><th>Componente</th><th>Presupuesto GEF (USD)</th></tr></thead><tbody>{components.map(c=><tr key={c.number}><td>{c.title}</td><td>{formatUSD(c.budgetUSD)}</td></tr>)}<tr><td>PMC</td><td>{formatUSD(official.pmcUSD)}</td></tr><tr><td>Total GEF</td><td>{formatUSD(finance.donationUSD)}</td></tr></tbody></table></div> : <ProposalBudgetView project={project} onBack={() => setProposalView("sheet")}/>
+              official ? <div><button className="apec-toolbar-link" onClick={()=>setProposalView("sheet")}>Volver</button><table className="apec-cell-table"><thead><tr><th>Componente</th><th>Presupuesto GEF (USD)</th></tr></thead><tbody>{components.map(c=><tr key={c.number}><td>{c.title}</td><td>{formatUSD(c.budgetUSD)}</td></tr>)}<tr><td>PMC</td><td>{formatUSD(official.pmcUSD)}</td></tr><tr><td>Total presupuesto por componentes y PMC</td><td>{formatUSD(components.reduce((sum,c)=>sum+(c.budgetUSD??0),0)+official.pmcUSD)}</td></tr></tbody></table></div> : <ProposalBudgetView project={project} onBack={() => setProposalView("sheet")}/>
             ) : (
               <div>
                 {/* Barra de Herramientas Estilo APEC */}
@@ -518,26 +518,26 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         <tr>
                           <td>- Financiamiento Perú (Contrapartida Nacional y Socios)</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700, color: "#0284c7" }}>
-                            {official ? "Pendiente" : formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}
+                            {official ? formatUSD(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD) : formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}
                           </td>
                         </tr>
                         <tr>
                           <td>- PPG (Project Preparation Grant)</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)" }}>
-                            {official ? "Pendiente" : formatUSD(finance.national?.ppgUSD || 200000)}
+                            {official ? formatUSD(finance.ppgUSD ?? finance.national?.ppgUSD) : formatUSD(finance.national?.ppgUSD || 200000)}
                           </td>
                         </tr>
                         <tr>
                           <td>- FEE de la Agencia Implementadora</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)" }}>
-                            {official ? "Pendiente" : formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}
+                            {finance.feeBreakdownUSD?.length ? formatUSD(finance.feeUSD)+" ("+finance.feeBreakdownUSD.map(n=>n.toLocaleString("en-US")).join(" + ")+")" : official ? formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD) : formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}
                           </td>
                         </tr>
-                        {official && <tr><td>Project Management Cost (PMC) — incluido en la donación GEF</td><td style={{textAlign:"right"}}>{formatUSD(official.pmcUSD)}</td></tr>}
+                        {official && <tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td style={{textAlign:"right"}}>{formatUSD(official.pmcUSD)}</td></tr>}
                         <tr style={{ background: "var(--surface-alt)", fontWeight: 700 }}>
                           <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", color: "var(--primary)" }}>
-                            {official ? "Pendiente" : formatUSD(
+                            {official ? formatUSD(finance.totalProjectUSD) : formatUSD(
                               finance.donationUSD +
                                 (finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))
                             )}
@@ -545,6 +545,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         </tr>
                       </tbody>
                     </table>
+                    {finance.sourceNote&&<p style={{fontSize:"12px",whiteSpace:"pre-line"}}>{finance.sourceNote}</p>}
                   </td>
                 </tr>
 
@@ -554,12 +555,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                   <td className="apec-form-val" style={{ padding: 0 }}>
                     <table className="apec-cell-row-table">
                       <tbody>
-                        <tr>
-                          <td style={{ width: "22%", fontWeight: 700 }}>{project.agency || "PNUD"}</td>
-                          <td style={{ width: "28%" }}>{agencyContact.contactPerson || agencyContact.name}</td>
-                          <td style={{ width: "28%" }}>{agencyContact.role}</td>
-                          <td style={{ width: "22%" }}>{agencyContact.email}</td>
-                        </tr>
+                        {(governance.implementingAgencyContacts?.length ? governance.implementingAgencyContacts : [agencyContact]).map((contact,i)=><tr key={i}>
+                          <td style={{width:"22%"}}>{contact.name}</td><td style={{width:"28%"}}>{contact.contactPerson || "Pendiente"}</td><td style={{width:"28%"}}>{contact.role || "Pendiente"}</td><td style={{width:"22%",overflowWrap:"anywhere"}}>{contact.email || "Pendiente"}</td>
+                        </tr>)}
                       </tbody>
                     </table>
                   </td>
@@ -592,7 +590,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                       </div>
                       <div>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Beneficiarios:</span>{" "}
-                        {governance.beneficiaryRep || (official ? "Pendiente" : "Comunidades nativas, gobiernos regionales y organizaciones locales de productores")}
+                        <span style={{whiteSpace:"pre-line"}}>{governance.beneficiaryRep || (official ? "Pendiente" : "Comunidades nativas, gobiernos regionales y organizaciones locales de productores")}</span>
                       </div>
                       <div>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Ejecutora:</span>{" "}
@@ -647,7 +645,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                             <td style={{ fontWeight: 600 }}>{m.name}</td>
                             <td>{m.role}</td>
                             <td>{m.organization || "Unidad de Gestión del Proyecto (UGP)"}</td>
-                            <td>{official ? "Pendiente" : "contacto@proyecto-minam.gob.pe"}</td>
+                            <td>{m.email || "Pendiente"}</td>
                           </tr>
                         ))}
                       </tbody>

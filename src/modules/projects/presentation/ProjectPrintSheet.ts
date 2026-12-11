@@ -167,7 +167,7 @@ export function printProjectTechSheet(p: Project): void {
         <td>${m.name}</td>
         <td>${m.role}</td>
         <td>${m.organization || "Unidad de Gestión del Proyecto (UGP)"}</td>
-        <td>${official ? "Pendiente" : "contacto@proyecto-minam.gob.pe"}</td>
+        <td>${m.email || "Pendiente"}</td>
       </tr>`
     )
     .join("");
@@ -712,23 +712,24 @@ export function printProjectTechSheet(p: Project): void {
                   </tr>
                   <tr>
                     <td>- Financiamiento Perú (Contrapartida Nacional y Socios)</td>
-                    <td style="text-align: right; font-weight: 700; color: #0284c7;">${official ? "Pendiente" : formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}</td>
+                    <td style="text-align: right; font-weight: 700; color: #0284c7;">${official ? formatUSD(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD) : formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}</td>
                   </tr>
                   <tr>
                     <td>- PPG (Project Preparation Grant)</td>
-                    <td style="text-align: right;">${official ? "Pendiente" : formatUSD(finance.national?.ppgUSD || 200000)}</td>
+                    <td style="text-align: right;">${official ? formatUSD(finance.ppgUSD ?? finance.national?.ppgUSD) : formatUSD(finance.national?.ppgUSD || 200000)}</td>
                   </tr>
                   <tr>
                     <td>- FEE de la Agencia Implementadora</td>
-                    <td style="text-align: right;">${official ? "Pendiente" : formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}</td>
+                    <td style="text-align: right;">${finance.feeBreakdownUSD?.length ? formatUSD(finance.feeUSD)+" ("+finance.feeBreakdownUSD.map(n=>n.toLocaleString("en-US")).join(" + ")+")" : official ? formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD) : formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}</td>
                   </tr>
-                  ${official ? `<tr><td>Project Management Cost (PMC) — incluido en la donación GEF</td><td>${formatUSD(official.pmcUSD)}</td></tr>` : ""}
+                  ${official ? `<tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td>${formatUSD(official.pmcUSD)}</td></tr>` : ""}
                   <tr style="background: #f1f5f9; font-weight: 700;">
                     <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
-                    <td style="text-align: right; color: #005a36;">${official ? "Pendiente" : formatUSD(finance.donationUSD + (finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5)))}</td>
+                    <td style="text-align: right; color: #005a36;">${official ? formatUSD(finance.totalProjectUSD) : formatUSD(finance.donationUSD + (finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5)))}</td>
                   </tr>
                 </tbody>
               </table>
+              ${finance.sourceNote ? `<p>${finance.sourceNote}</p>` : ""}
             </td>
           </tr>
 
@@ -738,12 +739,7 @@ export function printProjectTechSheet(p: Project): void {
             <td class="apec-form-val" style="padding: 0;">
               <table class="apec-cell-row-table">
                 <tbody>
-                  <tr>
-                    <td style="width: 22%; font-weight: 700;">${p.agency || "PNUD"}</td>
-                    <td style="width: 28%;">${agencyContact.contactPerson || agencyContact.name}</td>
-                    <td style="width: 28%;">${agencyContact.role}</td>
-                    <td style="width: 22%;">${agencyContact.email}</td>
-                  </tr>
+                  ${(governance.implementingAgencyContacts?.length ? governance.implementingAgencyContacts : [agencyContact]).map(c=>`<tr><td>${c.name}</td><td>${c.contactPerson||"Pendiente"}</td><td>${c.role||"Pendiente"}</td><td>${c.email||"Pendiente"}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
