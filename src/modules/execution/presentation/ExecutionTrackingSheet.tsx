@@ -1,3 +1,4 @@
+import {BulkEvidenceModal} from "./BulkEvidenceModal";
 import {PrivatePdf} from "../../documents/presentation/PrivatePdf";
 import React, { useState, useEffect } from "react";
 import { ArrowLeft, Printer, Pencil } from "lucide-react";
@@ -24,6 +25,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   const [record, setRecord] = useState<ProjectExecutionRecord>(() =>
     buildDefaultExecutionRecord(project)
   );
+  const [bulkOpen,setBulkOpen]=useState(false);
   const [activeSection, setActiveSection] = useState<SectionId | null>(null);
   const [reportSections, setReportSections] = useState<ExecutionReportSection[]>([...executionReportSections]);
   const [showPrintDialog, setShowPrintDialog] = useState(false);
@@ -33,7 +35,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   const [ready,setReady]=useState(false);
   const [loadError,setLoadError]=useState(false);
   useEffect(()=>{
-    let live=true;setReady(false);setLoadError(false);setActiveSection(null);setRevision(null);
+    let live=true;setReady(false);setLoadError(false);setActiveSection(null);setBulkOpen(false);setRevision(null);
     if(currentUser)readExecution(project).then(result=>{if(live){setRecord(result.record);setRevision(result.revision);setReady(true);}}).catch(()=>{if(live)setLoadError(true);});
     return()=>{live=false;};
   },[project.id,currentUser?.id]);
@@ -75,7 +77,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
     <div>
       {/* Barra de Herramientas idéntica a Ficha Técnica */}
       <div className="apec-toolbar">
-        <span>Ficha de seguimiento</span>
+        <span>Ficha de seguimiento</span>{currentUser.role==="admin_ogcai"&&<><span className="apec-toolbar-sep">|</span><button type="button" className="apec-toolbar-link" onClick={()=>setBulkOpen(true)}>Carga masiva de evidencias</button></>}
         <span className="apec-toolbar-sep">|</span>
         <button
           type="button"
@@ -354,6 +356,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
         </tbody>
       </table>
       </fieldset>
+      {bulkOpen&&currentUser.role==="admin_ogcai"&&<BulkEvidenceModal record={record} revision={revision} onClose={()=>setBulkOpen(false)} onSaved={(r,v)=>{setRecord(r);setRevision(v);}}/>}
       {activeSection && currentUser && <ExecutionSectionEditor key={activeSection} section={activeSection} record={record} startYear={Number((project.start || "").slice(0,4)) || 0} actor={currentUser.name} today={todayISO()} onClose={() => setActiveSection(null)} onSave={saveSection}/>}
       {documentPreview && <div className="modal-overlay pdf-viewer-overlay" onClick={()=>setDocumentPreview(null)}><div className="modal-content pdf-viewer-dialog" role="dialog" aria-modal="true" aria-label={documentPreview.label} onClick={e=>e.stopPropagation()}><div className="modal-header"><h3>{documentPreview.label}</h3><button type="button" className="btn btn-secondary btn-sm" onClick={()=>setDocumentPreview(null)}>Cerrar</button></div><div className="pdf-viewer-body"><p className="pdf-viewer-filename">{documentPreview.name}</p>{documentPreview.code && <p>Registro: {documentPreview.code}</p>}{documentPreview.data ? <PrivatePdf data={documentPreview.data} name={documentPreview.name} preview/> : <p>El expediente está registrado, pero todavía no dispone de un archivo digital vinculado.</p>}</div></div></div>}
     </div>

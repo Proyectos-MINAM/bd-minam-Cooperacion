@@ -2,13 +2,13 @@ import {supabase} from "../../../core/infrastructure/supabase";
 import type {ProjectDocument} from "../domain/Document";
 const bucket=supabase.storage.from("minam-evidence");
 const mime:Record<string,string>={pdf:"application/pdf",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"};
-export async function uploadDocument(projectId:string,section:string,file:File,replacesId?:string):Promise<ProjectDocument>{
+export async function uploadDocument(projectId:string,section:string,file:File,replacesId?:string,bulk=false):Promise<ProjectDocument>{
  const ext=file.name.split(".").pop()?.toLowerCase()||"";
  if(!mime[ext]||file.size<1||file.size>50*1024*1024)throw new Error("Seleccione PDF, DOCX o XLSX de hasta 50 MB.");
  const signature=new Uint8Array(await file.slice(0,5).arrayBuffer());
  if(ext==="pdf"?String.fromCharCode(...signature)!=="%PDF-":signature[0]!==80||signature[1]!==75)throw new Error("El contenido no corresponde al formato seleccionado.");
  if(!/^[a-zA-Z0-9_-]+$/.test(projectId))throw new Error("ID de proyecto inválido.");
- const id=crypto.randomUUID(),path=projectId+"/"+id+"."+ext;
+ const id=crypto.randomUUID(),path=projectId+"/"+(bulk?"bulk/":"")+id+"."+ext;
  const {error}=await bucket.upload(path,file,{contentType:mime[ext],upsert:false});
  if(error)throw new Error(error.message);
  const {data,error:dbError}=await supabase.from("project_documents").insert({id,project_id:projectId,title:file.name,section,object_path:path,original_name:file.name,mime_type:mime[ext],size_bytes:file.size,replaces_id:replacesId||null}).select().single();
