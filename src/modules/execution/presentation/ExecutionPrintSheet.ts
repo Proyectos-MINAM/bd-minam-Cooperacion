@@ -162,9 +162,9 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
         <tbody>
           <tr data-section="I"><td colspan="2" class="apec-form-val"><h3>I. Elementos para el seguimiento</h3>
               <table class="apec-cell-table">
-                <thead><tr><th>Componente / Indicador Core FMAM</th><th>Indicadores y metas</th><th>Resultados</th></tr></thead>
+                <thead><tr><th>Componente / Indicador Core FMAM</th><th>Indicadores y metas</th><th>Resultados</th><th>Evidencia (archivo o enlace)</th></tr></thead>
                 <tbody>
-                  ${record.coreIndicators.map((c) => `<tr><td><strong>${c.code}.</strong> ${c.componentOrIndicator}</td><td>${c.targets}</td><td>${c.results}</td></tr>`).join("")}
+                  ${record.coreIndicators.map((c) => `<tr><td><strong>${c.code}.</strong> ${c.componentOrIndicator}</td><td style="white-space:pre-wrap;vertical-align:top">${c.targets}</td><td style="white-space:pre-wrap;vertical-align:top">${c.results}</td><td style="overflow-wrap:anywhere;vertical-align:top">${evidence("I. Indicadores|"+c.code+"|evidencia")}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>

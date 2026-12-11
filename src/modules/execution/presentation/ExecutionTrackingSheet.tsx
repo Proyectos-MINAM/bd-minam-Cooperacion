@@ -164,9 +164,10 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
               <table className="apec-cell-table">
                 <thead>
                   <tr>
-                    <th style={{ width: "36%" }}>Componente / Core Indicators FMAM</th>
-                    <th style={{ width: "32%" }}>Indicadores y metas</th>
-                    <th style={{ width: "32%" }}>Resultados</th>
+                    <th style={{ width: "21%" }}>Componente / Core Indicators FMAM</th>
+                    <th style={{ width: "29%" }}>Indicadores y metas</th>
+                    <th style={{ width: "35%" }}>Resultados</th>
+                    <th style={{ width: "15%" }}>Evidencia (archivo o enlace)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -177,8 +178,9 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                         {item.componentOrIndicator}
 
                       </td>
-                      <td>{item.targets}{documentLink(`Evidencia ${item.code}`,`I. Indicadores|${item.code}|evidencia`)}</td>
-                      <td>{item.results}</td>
+                      <td style={{whiteSpace:"pre-wrap",verticalAlign:"top"}}>{item.targets}</td>
+                      <td style={{whiteSpace:"pre-wrap",verticalAlign:"top"}}>{item.results}</td>
+                      <td style={{overflowWrap:"anywhere",verticalAlign:"top"}}>{documentLink(`Evidencia ${item.code}`,`I. Indicadores|${item.code}|evidencia`)}</td>
                     </tr>
                   ))}
                 </tbody>
