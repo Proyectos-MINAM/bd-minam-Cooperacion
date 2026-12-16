@@ -5,12 +5,13 @@ import { visibleSectionLabel } from "../application/visibleSections";
 
 const kinds: { key: GovernanceCommitteeKind; name: string; leader: string }[] = [
   { key: "directivo", name: "Comité Directivo", leader: "Presidente del Comité Directivo" },
-  { key: "tecnico", name: "Comité Técnico", leader: "Coordinador del Comité Técnico" },
+  { key: "tecnico", name: "Comité Técnico Consultivo", leader: "Coordinador del Comité Técnico" },
   { key: "consultivo", name: "Comité Consultivo", leader: "Coordinador del Comité Consultivo" },
 ];
 interface Props {
   governance: ExecutionGovernance;
   edit: React.ReactNode;
+  editCommittee: (kind:GovernanceCommitteeKind,label:string)=>React.ReactNode;
   document: (label: string, key: string) => React.ReactNode;
 }
 const display = (value?: string) => value?.trim() || "Pendiente";
@@ -20,13 +21,13 @@ const membersList = (value?: string) => {
   const parts = content.split(/[\r\n;]/u.test(content) ? /\r?\n|;/u : /,(?![^()]*\))/u).map(part=>part.trim().replace(/^\d+[.)]\s*/u,"")).filter(Boolean);
   return <ol className="execution-committee-members">{parts.map((part,i)=><li key={i}>{part}</li>)}</ol>;
 };
-export function ExecutionGovernanceView({ governance, edit, document }: Props) {
+export function ExecutionGovernanceView({ governance, edit, editCommittee, document }: Props) {
   return <section className="execution-governance">
     <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("III")}</h3>{edit}</div>
     {kinds.map(({ key, name, leader }) => {
       const committee = governance.committees?.[key];
       return <div className="execution-committee" key={key}>
-        <h4>{name}</h4>
+        <div className="execution-subheading"><h4>{name}</h4>{editCommittee(key,name)}</div>
         <table className="apec-cell-table">
           <thead><tr><th style={{width:"50px"}}>N.°</th><th>Datos generales</th><th>Información</th></tr></thead>
           <tbody>
