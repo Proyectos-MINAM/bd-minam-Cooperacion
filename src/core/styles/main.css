@@ -1835,3 +1835,13 @@ button, input, select, textarea {
 
 .execution-remove-attachment { display:inline-flex; align-items:center; gap:6px; color:#991b1b; border-color:#e7c6c6; }
 .execution-remove-attachment:hover:not(:disabled) { background:#fff1f2; border-color:#b91c1c; }
+
+/* Preserve institutional text structure in the monitoring sheet. */
+.execution-formatted-text { min-width:0; overflow-wrap:anywhere; }
+.execution-text-point { display:flex; align-items:flex-start; gap:6px; margin:0 0 5px; }
+.execution-text-point > span:first-child { flex:0 0 1.8em; }
+.execution-text-point > span:last-child { flex:1; min-width:0; white-space:pre-wrap; }
+.execution-text-paragraph { white-space:pre-wrap; }
+.execution-formatted-text:empty { display:none; }
+.execution-section-pencil { width:auto; min-width:30px; padding:0 9px; gap:6px; white-space:nowrap; font-size:11px; font-weight:600; }
+@media(max-width:620px){ .execution-section-pencil { white-space:normal; height:auto; min-height:30px; } }

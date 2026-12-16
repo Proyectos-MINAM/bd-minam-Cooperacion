@@ -1,3 +1,4 @@
+import {formattedLines} from "../application/formattedText";
 import type { Project } from "../../projects/domain/Project";
 import { formatGefCycleWithPeriod } from "../../projects/domain/GefPhases";
 import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
@@ -46,16 +47,17 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
     const file = record.documentAttachments?.[key]?.name;
     return [link ? "Enlace: "+link : "", file ? "Archivo: "+file : ""].filter(Boolean).join("<br>");
   };
+  const formatted = (value?:string) => !value?"":formattedLines(value).map(l=>l.marker?`<div class="execution-text-point"><span>${l.marker}</span><span>${l.text}</span></div>`:`<div class="execution-text-paragraph">${l.text||"&nbsp;"}</div>`).join("");
   const governanceHtml = (["directivo","tecnico","consultivo"] as const).map((kind,i)=>{
     const name = ["Comité Directivo","Comité Técnico","Comité Consultivo"][i];
     const committee = record.governance.committees?.[kind];
     return `<h4>${name}</h4><table class="apec-cell-table"><thead><tr><th>N.°</th><th>Datos generales</th><th>Información</th></tr></thead><tbody>
-    <tr><td>1</td><td>Miembros</td><td>${committee?.members || "Pendiente"}</td></tr>
+    <tr><td>1</td><td>Miembros</td><td>${formatted(committee?.members || "Pendiente")}</td></tr>
     <tr><td>2</td><td>Documentos de designación</td><td>${committee?.designationDocuments.map(d=>d.title+"<br>"+evidence(governanceDesignationKey(kind,d.id))).join("<br>") || "Pendiente"}</td></tr>
     <tr><td>3</td><td>${kind==="directivo"?"Presidente":"Coordinador"}</td><td>${committee?.leader || "Pendiente"}</td></tr>
     ${kind==="directivo"?'<tr><td>4</td><td>Participación del Punto Focal Operativo</td><td>'+record.governance.pfoParticipation+'</td></tr>':""}
     </tbody></table><h4>Sesiones</h4><table class="apec-cell-table"><thead><tr><th>N.°</th><th>Sesión</th><th>Fecha</th><th>Documentos</th><th>Sumilla</th></tr></thead><tbody>
-    ${committee?.sessions.map((session,j)=>`<tr><td>${j+1}</td><td>${session.name}</td><td>${session.date}</td><td>${evidenceKinds.map(e=>e.label+": "+(evidence(governanceSessionKey(kind,session.id,e.key))||"Pendiente")).join("<br>")}${session.legacyAgenda?"<br>"+session.legacyAgenda+" "+evidence("III. Gobernanza|sesion|"+session.id+"|agenda"):""}${session.legacyMinutes?"<br>"+session.legacyMinutes+" "+evidence("III. Gobernanza|sesion|"+session.id+"|acta"):""}${session.id.startsWith("legacy-document-")?"<br>"+evidence("III. Gobernanza|"+session.id.split("-").at(-1)):""}</td><td>${session.summary}</td></tr>`).join("") || '<tr><td colspan="5">Pendiente</td></tr>'}</tbody></table>`;
+    ${committee?.sessions.map((session,j)=>`<tr><td>${j+1}</td><td>${session.name}</td><td>${session.date}</td><td>${evidenceKinds.map(e=>e.label+": "+(evidence(governanceSessionKey(kind,session.id,e.key))||"Pendiente")).join("<br>")}${session.legacyAgenda?"<br>"+session.legacyAgenda+" "+evidence("III. Gobernanza|sesion|"+session.id+"|agenda"):""}${session.legacyMinutes?"<br>"+session.legacyMinutes+" "+evidence("III. Gobernanza|sesion|"+session.id+"|acta"):""}${session.id.startsWith("legacy-document-")?"<br>"+evidence("III. Gobernanza|"+session.id.split("-").at(-1)):""}</td><td>${formatted(session.summary)}</td></tr>`).join("") || '<tr><td colspan="5">Pendiente</td></tr>'}</tbody></table>`;
   }).join("");
   const html = `
     <!DOCTYPE html>
@@ -77,6 +79,10 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
+        .execution-text-point { display:flex; align-items:flex-start; gap:6px; margin:0 0 4px; }
+        .execution-text-point > span:first-child { flex:0 0 1.7em; }
+        .execution-text-point > span:last-child { flex:1; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+        .execution-text-paragraph { white-space:pre-wrap; overflow-wrap:anywhere; }
         .mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; }
         .no-print {
           display: flex; justify-content: space-between; align-items: center;
@@ -164,7 +170,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               <table class="apec-cell-table">
                 <thead><tr><th>Componente / Indicador Core FMAM</th><th>Indicadores y metas</th><th>Resultados</th><th>Evidencia (archivo o enlace)</th></tr></thead>
                 <tbody>
-                  ${record.coreIndicators.map((c) => `<tr><td><strong>${c.code}.</strong> ${c.componentOrIndicator}</td><td style="white-space:pre-wrap;vertical-align:top">${c.targets}</td><td style="white-space:pre-wrap;vertical-align:top">${c.results}</td><td style="overflow-wrap:anywhere;vertical-align:top">${evidence("I. Indicadores|"+c.code+"|evidencia")}</td></tr>`).join("")}
+                  ${record.coreIndicators.map((c) => `<tr><td><strong>${c.code}.</strong> ${c.componentOrIndicator}</td><td style="white-space:pre-wrap;vertical-align:top">${formatted(c.targets)}</td><td style="white-space:pre-wrap;vertical-align:top">${formatted(c.results)}</td><td style="overflow-wrap:anywhere;vertical-align:top">${evidence("I. Indicadores|"+c.code+"|evidencia")}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
@@ -174,7 +180,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               <table class="apec-cell-table">
                 <thead><tr><th>III. Documentos base</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
                 <tbody>
-                  ${record.baseDocuments.map((d,i) => `<tr><td>${i+1}. ${d.document}${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl ? `<br>Enlace: ${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl}` : ""}${d.attachment ? `<br>Archivo: ${d.attachment.name}` : ""}</td><td class="mono">${d.date}</td><td>${d.comments}</td></tr>`).join("")}
+                  ${record.baseDocuments.map((d,i) => `<tr><td>${i+1}. ${d.document}${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl ? `<br>Enlace: ${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl}` : ""}${d.attachment ? `<br>Archivo: ${d.attachment.name}` : ""}</td><td class="mono">${d.date}</td><td>${formatted(d.comments)}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
@@ -183,41 +189,41 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               <table class="apec-cell-table">
                 <thead><tr><th rowspan="2">IV. Documentos de planificación y gestión</th><th colspan="2">Fecha de aprobación</th><th rowspan="2">Sumilla</th></tr><tr><th>Por Director Nacional del Proyecto</th><th>Por Comité Directivo</th></tr></thead>
                 <tbody>
-                  ${record.planningInstruments.map((p,i) => `<tr><td>${i+1}. ${p.instrument}</td><td class="mono">${p.directorApprovalDate || "Pendiente"}</td><td class="mono">${p.committeeApprovalDate || "Pendiente"}</td><td>${i===11?"<strong>Alertas: </strong>":""}${p.comments}${record.documentLinks?.[`IV. Planificación|${i}`] ? `<br>Enlace: ${record.documentLinks[`IV. Planificación|${i}`]}` : ""}${record.documentAttachments?.[`IV. Planificación|${i}`] ? `<br>Archivo: ${record.documentAttachments[`IV. Planificación|${i}`].name}` : ""}</td></tr>`).join("")}
+                  ${record.planningInstruments.map((p,i) => `<tr><td>${i+1}. ${p.instrument}</td><td class="mono">${p.directorApprovalDate || "Pendiente"}</td><td class="mono">${p.committeeApprovalDate || "Pendiente"}</td><td>${i===11?"<strong>Alertas: </strong>":""}${formatted(p.comments)}${record.documentLinks?.[`IV. Planificación|${i}`] ? `<br>Enlace: ${record.documentLinks[`IV. Planificación|${i}`]}` : ""}${record.documentAttachments?.[`IV. Planificación|${i}`] ? `<br>Archivo: ${record.documentAttachments[`IV. Planificación|${i}`].name}` : ""}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
           </tr>
           <tr data-section="VIII"><td colspan="2" class="apec-form-val">
             <table class="apec-cell-table"><thead><tr><th>V. Taller de incepción</th><th>Fecha</th><th>Sumilla</th></tr></thead><tbody>
-              ${record.inceptionWorkshop.map((r,i)=>`<tr><td>${i+1}. ${r.aspect}<br>${evidence(r.evidenceKey||"VIII. Taller de inicio|"+i)}</td><td>${r.date}</td><td>${r.comment}</td></tr>`).join("")}
+              ${record.inceptionWorkshop.map((r,i)=>`<tr><td>${i+1}. ${r.aspect}<br>${evidence(r.evidenceKey||"VIII. Taller de inicio|"+i)}</td><td>${r.date}</td><td>${formatted(r.comment)}</td></tr>`).join("")}
             </tbody></table></td></tr>
           <tr data-section="IX"><td colspan="2" class="apec-form-val"><h3>VI. Monitoreo, reportes y evaluaciones</h3>
             <h4>A. Reportes anuales de ejecución (PIR) y Evaluaciones externas</h4>
             <table class="apec-cell-table"><thead><tr><th>Información</th><th>Dato / evidencia</th><th>Comentarios</th></tr></thead><tbody>
-              ${trackingCatalog.map(r=>`<tr><td>${r.id}. ${r.label}</td><td>${trackingValue(record.monitoring.pir,r.field)}${"key" in r?"<br>"+evidence(r.key):""}</td><td>${record.monitoring.pir.trackingComments?.[r.id]||""}</td></tr>`).join("")}
+              ${trackingCatalog.map(r=>`<tr><td>${r.id}. ${r.label}</td><td>${trackingValue(record.monitoring.pir,r.field)}${"key" in r?"<br>"+evidence(r.key):""}</td><td>${formatted(record.monitoring.pir.trackingComments?.[r.id])}</td></tr>`).join("")}
             </tbody></table>
             <table class="apec-cell-table"><thead><tr><th>PIR</th><th>Fecha</th><th>Observaciones</th></tr></thead><tbody>
-              ${record.monitoring.pir.pirDocuments.length===0?'<tr><td colspan="3">Pendiente de definir año y duración</td></tr>':""}${record.monitoring.pir.pirDocuments.map(p=>`<tr><td>${p.label}<br>${evidence(pirDocumentKey(p.label))}</td><td>${p.date}</td><td>${p.summary}</td></tr>`).join("")}
+              ${record.monitoring.pir.pirDocuments.length===0?'<tr><td colspan="3">Pendiente de definir año y duración</td></tr>':""}${record.monitoring.pir.pirDocuments.map(p=>`<tr><td>${p.label}<br>${evidence(pirDocumentKey(p.label))}</td><td>${p.date}</td><td>${formatted(p.summary)}</td></tr>`).join("")}
             </tbody></table>
             <h4>B. Reportes financieros trimestrales</h4>
             <table class="apec-cell-table"><thead><tr><th>Información</th><th>Período reportado</th><th>Fecha de remisión a la Agencia implementadora FMAM</th></tr></thead><tbody>
               ${record.monitoring.quarterlyFinancial.map((q,i)=>`<tr><td>${q.reportLabel}<br>${evidence("IX. Monitoreo|financiero|"+i)}</td><td>${q.periodReported}</td><td>${q.agencySubmissionDate}<br>${q.submissionDoc}<br>${evidence("IX. Monitoreo|remision|"+i)}</td></tr>`).join("")}
             </tbody></table>
             <h4>C. Reporte trimestral de ejecución física y financiera</h4>
-            ${(["UO","OGCAI"] as const).map(source=>`<h4>${source==="UO"?"Reportes de ejecución":"Informe consolidado OGCAI"}</h4><table class="apec-cell-table"><thead><tr><th>Documento</th><th>Período reportado</th><th>Problemas identificados y Alertas</th></tr></thead><tbody>${record.monitoring.quarterlyPhysicalFinancial.filter(q=>q.source===source).map(q=>`<tr><td>${q.reportLabel}<br>${evidence(q.evidenceKey||"")}</td><td>${q.periodReported}</td><td>${q.issuesAndActions}<br>${q.alertsRequiringAttention}</td></tr>`).join("")}</tbody></table>`).join("")}
-            <h4>Alertas y seguimiento</h4><p>${record.riskManagement.mainRisksSummary}</p><p>${record.riskManagement.riskResponsesSummary}</p>
-            <table class="apec-cell-table"><thead><tr><th>Alerta</th><th>Acción</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead><tbody>${record.alerts.map(a=>`<tr><td>${a.alertDescription}</td><td>${a.requiredAction}</td><td>${a.responsible}</td><td>${a.deadline}</td><td>${a.status}</td></tr>`).join("")}</tbody></table>
+            ${(["UO","OGCAI"] as const).map(source=>`<h4>${source==="UO"?"Reportes de ejecución":"Informe consolidado OGCAI"}</h4><table class="apec-cell-table"><thead><tr><th>Documento</th><th>Período reportado</th><th>Problemas identificados y Alertas</th></tr></thead><tbody>${record.monitoring.quarterlyPhysicalFinancial.filter(q=>q.source===source).map(q=>`<tr><td>${q.reportLabel}<br>${evidence(q.evidenceKey||"")}</td><td>${q.periodReported}</td><td>${formatted(q.issuesAndActions)}<br>${formatted(q.alertsRequiringAttention)}</td></tr>`).join("")}</tbody></table>`).join("")}
+            <h4>Alertas y seguimiento</h4>${formatted(record.riskManagement.mainRisksSummary)}${formatted(record.riskManagement.riskResponsesSummary)}
+            <table class="apec-cell-table"><thead><tr><th>Alerta</th><th>Acción</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead><tbody>${record.alerts.map(a=>`<tr><td>${formatted(a.alertDescription)}</td><td>${formatted(a.requiredAction)}</td><td>${a.responsible}</td><td>${a.deadline}</td><td>${a.status}</td></tr>`).join("")}</tbody></table>
             </td></tr>
           <tr data-section="XIII"><td colspan="2" class="apec-form-val">
             <table class="apec-cell-table"><thead><tr><th>VII. Cierre administrativo y financiero</th><th>Sumilla</th></tr></thead><tbody>
-              ${record.closure.items.map((r,i)=>`<tr><td>${closureCatalog[i]?.[0]}. ${r.aspect}<br>${evidence(r.evidenceKey||"XIII. Cierre|"+i)}</td><td>${["2","3"].includes(closureCatalog[i]?.[0])?(r.date||"Pendiente")+"<br>":""}${r.comments}</td></tr>`).join("")}
+              ${record.closure.items.map((r,i)=>`<tr><td>${closureCatalog[i]?.[0]}. ${r.aspect}<br>${evidence(r.evidenceKey||"XIII. Cierre|"+i)}</td><td>${["2","3"].includes(closureCatalog[i]?.[0])?(r.date||"Pendiente")+"<br>":""}${formatted(r.comments)}</td></tr>`).join("")}
             </tbody></table></td></tr>
           <tr data-section="XIV"><td colspan="2" class="apec-form-val"><h3>VIII. Registro y validación de la ficha</h3>
             <table class="apec-cell-table"><thead><tr><th>Dato</th><th>Información</th><th>Comentarios</th></tr></thead><tbody>
-              <tr><td>Elaborado por</td><td>${record.validation.preparedBy}</td><td rowspan="4">${record.validation.preparedComments||""}</td></tr>
+              <tr><td>Elaborado por</td><td>${record.validation.preparedBy}</td><td rowspan="4">${formatted(record.validation.preparedComments||"")}</td></tr>
               <tr><td>Cargo</td><td>${record.validation.preparedRole}</td></tr><tr><td>Fecha</td><td>${record.validation.preparedDate}</td></tr><tr><td>Firma digital</td><td>${evidence("XIV. Validación|firma-elaboracion")||"Pendiente"}</td></tr>
-              <tr><td>Revisado por</td><td>${record.validation.reviewedBy}</td><td rowspan="4">${record.validation.reviewedComments||""}</td></tr>
+              <tr><td>Revisado por</td><td>${record.validation.reviewedBy}</td><td rowspan="4">${formatted(record.validation.reviewedComments||"")}</td></tr>
               <tr><td>Cargo</td><td>${record.validation.reviewedRole}</td></tr><tr><td>Fecha</td><td>${record.validation.reviewedDate}</td></tr><tr><td>Firma digital</td><td>${evidence("XIV. Validación|firma-revision")||"Pendiente"}</td></tr>
             </tbody></table>
               <table class="apec-cell-table"><thead><tr><th>Fecha y hora</th><th>Usuario / cargo</th><th>Sección</th><th>Acción</th></tr></thead><tbody>${record.validation.auditTrail.map(a=>`<tr><td class="mono">${a.timestamp}</td><td>${a.user} — ${a.role}</td><td>${a.section}</td><td>${a.action}</td></tr>`).join("")}</tbody></table>

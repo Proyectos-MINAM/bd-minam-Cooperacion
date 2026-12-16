@@ -1,3 +1,4 @@
+import {FormattedText} from "./FormattedText";
 import type { ExecutionGovernance, GovernanceCommitteeKind } from "../domain/ExecutionRecord";
 import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
 import { visibleSectionLabel } from "../application/visibleSections";
@@ -48,7 +49,7 @@ export function ExecutionGovernanceView({ governance, edit, document }: Props) {
                 {session.legacyAgenda && <div>{document(session.legacyAgenda,`III. Gobernanza|sesion|${session.id}|agenda`)}</div>}
                 {session.legacyMinutes && <div>{document(session.legacyMinutes,`III. Gobernanza|sesion|${session.id}|acta`)}</div>}
                 {session.id.startsWith("legacy-document-") && <div>{document("Documento histórico",`III. Gobernanza|${session.id.split("-").at(-1)}`)}</div>}
-              </td><td>{display(session.summary)}</td>
+              </td><td>{<FormattedText value={display(session.summary)}/> }</td>
             </tr>) : <tr><td colSpan={5}>Pendiente</td></tr>}</tbody>
         </table></div>
       </div>;
