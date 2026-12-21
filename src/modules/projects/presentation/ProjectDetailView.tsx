@@ -13,6 +13,7 @@ import { DocumentListTable } from "../../documents/presentation/DocumentListTabl
 import { ProposalBudgetView } from "./ProposalBudgetView";
 import { ExecutionTrackingSheet } from "../../execution/presentation/ExecutionTrackingSheet";
 import { ProcurementSheet } from "../../procurement/ProcurementSheet";
+import { confirmNavigation } from "../../../core/unsavedChanges";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
 import type { Project, ProjectTeamMember, StaffContact } from "../domain/Project";
 
@@ -193,7 +194,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         <button
           type="button"
           className={`apec-folder-tab ${activeTab === "proposal" ? "active" : ""}`}
-          onClick={() => setActiveTab("proposal")}
+          onClick={() => {if(activeTab==="proposal"||confirmNavigation())setActiveTab("proposal");}}
         >
           <span>FICHA TÉCNICA</span>
         </button>
@@ -201,7 +202,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         <button
           type="button"
           className={`apec-folder-tab ${activeTab === "documents" ? "active" : ""}`}
-          onClick={() => setActiveTab("documents")}
+          onClick={() => {if(activeTab==="documents"||confirmNavigation())setActiveTab("documents");}}
         >
           <span>DOCUMENTOS DE RESPALDO</span>
         </button>
@@ -210,7 +211,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
           <button
             type="button"
             className={`apec-folder-tab ${activeTab === "execution" ? "active" : ""}`}
-            onClick={() => setActiveTab("execution")}
+            onClick={() => {if(activeTab==="execution"||confirmNavigation())setActiveTab("execution");}}
             title="Nivel 2 Interno — Registro y Seguimiento de la Ejecución GEF"
           >
             <Lock size={12} />
@@ -218,7 +219,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
           </button>
         )}
         {canAccessProcurement && (
-          <button type="button" className={`apec-folder-tab ${activeTab === "procurement" ? "active" : ""}`} onClick={() => setActiveTab("procurement")} title="Nivel 3 — Contrataciones en proyectos GEF">
+          <button type="button" className={`apec-folder-tab ${activeTab === "procurement" ? "active" : ""}`} onClick={() => {if(activeTab==="procurement"||confirmNavigation())setActiveTab("procurement");}} title="Nivel 3 — Contrataciones en proyectos GEF">
             <Lock size={12}/><span>CONTRATACIONES EN PROYECTO</span>
           </button>
         )}

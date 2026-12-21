@@ -3,6 +3,8 @@ import type { Project, ProjectFilters } from "../domain/Project";
 import type { ProjectDocument, DocumentVisibility } from "../../documents/domain/Document";
 import { listProjects, saveProjectRemote } from "../infrastructure/SupabaseProjectRepository";
 import { useAuth } from "../../auth/application/AuthContext";
+import {confirmNavigation} from "../../../core/unsavedChanges";
+import {supabase} from "../../../core/infrastructure/supabase";
 
 export type ActiveCategory =
   | "fund_gef"
@@ -83,6 +85,26 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     listProjects(!!currentUser).then(data=>{if(live)setProjects(data);}).catch(()=>{if(live)setToast({message:"No se pudo consultar Supabase.",isSuccess:false});});
     return()=>{live=false;};
   }, [currentUser?.id]);
+
+  // Read only the newest server audit metadata; no private record content in notices.
+  useEffect(()=>{
+    if(!currentUser)return;
+    let live=true, last:number|null=null, lastProcurement:number|null=null, busy=false;
+    const check=async()=>{
+      if(busy)return;busy=true;
+      try{
+        const r=await supabase.from("change_audit").select("id,entity,actor_id").in("entity",["projects","execution_records","project_documents"]).order("id",{ascending:false}).limit(1).maybeSingle();
+        if(!live)return;
+        if(!r.error&&r.data){const id=Number(r.data.id);if(last!==null&&id>last&&r.data.actor_id!==currentUser.id){setToast({message:"Hay información institucional nueva o actualizada. Consulte la ficha correspondiente.",isSuccess:true});}last=id;}
+        if(currentUser.role==="admin_ogcai"){
+          const p=await supabase.from("procurement_versions").select("revision,actor_id").eq("project_id","10248").order("revision",{ascending:false}).limit(1).maybeSingle();
+          if(live&&!p.error){const revision=p.data?.revision||0;if(lastProcurement!==null&&revision>lastProcurement&&p.data?.actor_id!==currentUser.id)setToast({message:"Nueva información en contrataciones ASL2.",isSuccess:true});lastProcurement=revision;}
+        }
+      }finally{busy=false;}
+    };
+    void check();const timer=window.setInterval(()=>void check(),30000);const focus=()=>void check();window.addEventListener("focus",focus);
+    return()=>{live=false;clearInterval(timer);window.removeEventListener("focus",focus);};
+  },[currentUser?.id,currentUser?.role]);
 
   const showToast = (message: string, isSuccess = true) => {
     setToast({ message, isSuccess });
@@ -218,6 +240,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [visibleProjects, activeCategory, filters]);
 
   const selectProject = (p: Project | null) => {
+    if(p?.id!==selectedProject?.id&&!confirmNavigation())return;
     setSelectedProject(p);
     setActiveView(p ? "detail" : "directory");
   };
@@ -311,6 +334,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         toast,
         selectProject,
         setActiveCategory: (cat) => {
+          if(!confirmNavigation())return;
           setActiveCategory(cat);
           setSelectedProject(null);
           setActiveView("directory");

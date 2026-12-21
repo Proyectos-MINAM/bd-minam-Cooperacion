@@ -1,5 +1,6 @@
 export type Stage = { title: string; inputs: string[] };
-export type StageValue = { status: string; date: string; evidence: string; notes: string };
+export type ProcurementAttachment = {name:string;path:string};
+export type StageValue = { status: string; date: string; evidence: string; notes: string; attachments?:ProcurementAttachment[];details?:Record<string,string>[] };
 export type Process = { id: string; name: string; stages: Record<string, StageValue> };
 export type Alert = { description: string; responsible: string; status: string };
 export type ProcurementRecord = {
@@ -62,6 +63,14 @@ export const goodsStages: Stage[] = [
   {title:"Calificación de la calidad del servicio brindado",inputs:["Documento de calificación de la calidad del servicio brindado por el contratado o proveedor (satisfactorio, regular, insatisfactorio)"]},
 ];
 export const blankStage = (): StageValue => ({status:"",date:"",evidence:"",notes:""});
+export const structuredStageFields=(title:string):string[]=>{
+  if(title==="Contratación")return ["Número de contrato","Contratado / proveedor","Fecha de suscripción","Monto","Fecha de inicio","Fecha de fin"];
+  if(title==="Adendas")return ["Número de adenda","Fecha de suscripción","Motivo","Monto adicional","Nueva fecha de fin"];
+  if(title==="Ficha individual del contratado")return ["Entregable / informe","Fecha prevista","Fecha de entrega","Fecha de observaciones","Fecha de subsanación","Fecha de aprobación","Conformidad de pago","Penalidades","Devengado / pago","Custodia documental"];
+  if(title==="Registro de servicio culminado")return ["Fecha de culminación","Comunicación de cierre","Calificación"];
+  if(title==="Calificación de la calidad del servicio brindado")return ["Calificación","Fecha de calificación","Responsable"];
+  return [];
+};
 export const blankProcess = (id: string): Process => ({id,name:"",stages:{}});
 export const blankAlert = (): Alert => ({description:"",responsible:"",status:""});
 export const blankRecord = (): ProcurementRecord => ({

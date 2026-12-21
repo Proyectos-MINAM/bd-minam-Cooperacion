@@ -1,6 +1,7 @@
 .procurement-sheet { padding: 18px 0; color: var(--ink-primary); font-size: 13px; min-width: 0; }
 .procurement-sheet h2 { font-size: 19px; color: var(--primary); text-align: center; margin: 8px 0 24px; }
 .procurement-sheet section { margin: 24px 0; }
+.procurement-fieldset { padding:0;margin:0;border:0;min-width:0; }
 .procurement-sheet section p { color: var(--ink-secondary); margin: 8px 0 14px; }
 .procurement-scroll { overflow-x: auto; margin: 8px 0; }
 .procurement-scroll table { width: 100%; min-width: 560px; }
@@ -26,4 +27,9 @@
 .procurement-save div { display: flex; gap: 8px; }
 .procurement-notice { background: var(--primary-light); padding: 10px; color: var(--primary); }
 .procurement-sheet a { color: var(--primary); }
+.procurement-file {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:5px 0;overflow-wrap:anywhere}
+.procurement-details {display:grid;gap:8px;margin-top:10px}
+.procurement-detail {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:1px solid var(--border);padding:8px}
+.procurement-detail label {font-size:11px;min-width:0}
+.apec-tab-row { flex-wrap:wrap; }
 @media(max-width:620px) { .procurement-sheet h2 {font-size: 16px;} .procurement-save {position: static;} }

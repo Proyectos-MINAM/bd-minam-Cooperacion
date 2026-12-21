@@ -13,7 +13,6 @@ export const Sidebar: React.FC = () => {
   const {
     activeCategory,
     setActiveCategory,
-    selectProject,
     clearFilters,
     openNewProjectModal,
     openBulkImportModal,
@@ -21,7 +20,6 @@ export const Sidebar: React.FC = () => {
   const { currentUser } = useAuth();
 
   const handleNav = (category: ActiveCategory) => {
-    selectProject(null);
     clearFilters();
     setActiveCategory(category);
   };

@@ -17,16 +17,17 @@ client.from=(table:string)=>{
   const q:any={
     select(s:string){selected=s;return q;},
     eq(k:string,v:unknown){if(k==="revision")revision=Number(v);return q;},
-    order(){return q;},
+    order(){return q;},limit(){return q;},
     insert(p:Record<string,unknown>){payload=p;return q;},
     maybeSingle:async()=>({data:{role,active:true},error:null}),
     single:async()=>{
-      if(payload){const row={...payload,created_at:new Date().toISOString()};versions.unshift(row);return {data:row,error:null};}
+      if(payload){const row={...payload,actor_account:"qa@example.test",actor_id:"qa-user",created_at:new Date().toISOString()};versions.unshift(row);return {data:row,error:null};}
       return {data:versions.find(v=>v.revision===revision),error:null};
     },
     then(resolve:(v:unknown)=>void){resolve({data:table==="procurement_versions"?versions.map(v=>selected==="record"?{record:v.record}:v):[],error:null});}
   };return q;
 };
+client.storage.from=()=>({upload:async()=>({error:null}),download:async()=>({data:new Blob(["%PDF-1.4\n%%EOF"],{type:"application/pdf"}),error:null})});
 function Harness(){
   const {login,currentUser}=useAuth();
   return <><button onClick={()=>{role="admin";void login("qa@example.test","fixture");}}>QA admin</button><button onClick={()=>{role="editor";void login("qa@example.test","fixture");}}>QA editor</button>{currentUser&&<ProcurementSheet projectId="10248"/>}</>;

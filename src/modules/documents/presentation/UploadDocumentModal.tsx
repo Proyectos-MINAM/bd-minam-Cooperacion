@@ -4,6 +4,7 @@ import {useProjects} from "../../projects/application/ProjectsContext";
 import {useAuth} from "../../auth/application/AuthContext";
 import {uploadDocument,listDocuments,documentBlob,documentEvents} from "../infrastructure/DocumentStorage";
 import {classifyDocument,documentTypes} from "../application/documentClassification";
+import {useUnsavedChanges,confirmNavigation} from "../../../core/unsavedChanges";
 type Item={id:string;file:File;section:string;status:"pending"|"uploading"|"done"|"duplicate"|"failed";error?:string};
 const hash=async(blob:Blob)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer()))).map(v=>v.toString(16).padStart(2,"0")).join("");
 export const UploadDocumentModal:React.FC=()=>{
@@ -14,6 +15,8 @@ export const UploadDocumentModal:React.FC=()=>{
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [drag,setDrag]=useState(false);
+ useUnsavedChanges(isUploadModalOpen&&(busy||items.some(i=>i.status==="pending"||i.status==="failed")));
+ const close=()=>{if(!busy&&confirmNavigation())closeUploadModal();};
  useEffect(()=>{if(isUploadModalOpen){setProjectId(uploadTargetProjectId||selectedProject?.id||projects[0]?.id||"");setItems([]);setError("");}},[isUploadModalOpen,uploadTargetProjectId]);
  if(!isUploadModalOpen||!currentUser||currentUser.role==="viewer")return null;
  const admin=currentUser.role==="admin_ogcai";
@@ -50,9 +53,9 @@ export const UploadDocumentModal:React.FC=()=>{
   }catch(e){setError(e instanceof Error?e.message:"No se pudo consultar el expediente.");}
   finally{setBusy(false);}
  };
- return <div className="modal-overlay" onClick={()=>{if(!busy)closeUploadModal();}}>
+ return <div className="modal-overlay" onClick={close}>
   <div className="modal-content" style={{maxWidth:"1040px"}} role="dialog" aria-modal="true" aria-label="Carga de documentos" onClick={e=>e.stopPropagation()}>
-   <div className="modal-header"><h3>Carga de Documentos y Expedientes Oficiales</h3><button type="button" className="preview-close-btn" disabled={busy} onClick={closeUploadModal} aria-label="Cerrar"><X size={18}/></button></div>
+   <div className="modal-header"><h3>Carga de Documentos y Expedientes Oficiales</h3><button type="button" className="preview-close-btn" disabled={busy} onClick={close} aria-label="Cerrar"><X size={18}/></button></div>
    <form onSubmit={submit}>
     <div className="form-group"><label htmlFor="uploadProjectId">Asociar al proyecto</label><select id="uploadProjectId" value={projectId} disabled={busy||done>0} required onChange={e=>setProjectId(e.target.value)}>{projects.map(p=><option key={p.id} value={p.id}>[{p.id}] {p.name}</option>)}</select></div>
     <label className={`file-dropzone ${drag?"dragover":""}`} style={{display:"flex",flexDirection:"column",gap:8,alignItems:"center",marginBottom:16,cursor:busy?"default":"pointer"}} onDragOver={e=>{e.preventDefault();if(!busy)setDrag(true);}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);if(!busy)add(Array.from(e.dataTransfer.files));}}>
@@ -62,7 +65,7 @@ export const UploadDocumentModal:React.FC=()=>{
     {items.length>0&&<><p aria-live="polite">{items.length} archivos seleccionados · {done} registrados o ya existentes. Revise la clasificación antes de guardar.</p>
     <div style={{overflowX:"auto"}}><table className="apec-cell-table"><thead><tr><th>Archivo</th><th>Tipo de documento</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{items.map(i=><tr key={i.id}><td style={{overflowWrap:"anywhere"}}>{i.file.name}<small style={{display:"block"}}>{(i.file.size/1048576).toFixed(2)} MB</small></td><td><select aria-label={`Tipo: ${i.file.name}`} value={i.section} disabled={busy||i.status==="done"||i.status==="duplicate"} onChange={e=>patch(i.id,{section:e.target.value})}>{documentTypes.map(t=><option key={t}>{t}</option>)}</select></td><td>{({pending:"Pendiente",uploading:"Subiendo…",done:"Registrado",duplicate:"Ya existe (idéntico)",failed:"Error"})[i.status]}{i.error&&<small role="alert" style={{display:"block",color:"#991b1b"}}>{i.error}</small>}</td><td>{i.status!=="done"&&i.status!=="duplicate"&&<button type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={()=>setItems(prev=>prev.filter(x=>x.id!==i.id))}>Quitar</button>}</td></tr>)}</tbody></table></div></>}
     {error&&<p role="alert">{error}</p>}
-    <div style={{display:"flex",gap:10,justifyContent:"flex-end",marginTop:20}}><button type="button" disabled={busy} className="btn btn-secondary" onClick={closeUploadModal}>{done?"Cerrar":"Cancelar"}</button><button className="btn btn-primary" type="submit" disabled={busy||!pending.length}>{busy?"Subiendo archivos…":`Guardar ${pending.length||""} documento${pending.length===1?"":"s"}`}</button></div>
+    <div style={{display:"flex",gap:10,justifyContent:"flex-end",marginTop:20}}><button type="button" disabled={busy} className="btn btn-secondary" onClick={close}>{done?"Cerrar":"Cancelar"}</button><button className="btn btn-primary" type="submit" disabled={busy||!pending.length}>{busy?"Subiendo archivos…":`Guardar ${pending.length||""} documento${pending.length===1?"":"s"}`}</button></div>
    </form>
   </div>
  </div>;

@@ -3,6 +3,7 @@ import { Edit3, PlusCircle, X, MapPin } from "lucide-react";
 import { useProjects } from "../application/ProjectsContext";
 import { DEPARTMENT_COORDS, DEPARTMENTS_LIST, GEF_FOCAL_AREAS, COOPERATING_AGENCIES } from "../../gis/domain/coordinates";
 import type { Project, ProjectStatus, ProjectType, ProjectScope } from "../domain/Project";
+import {useUnsavedChanges,confirmNavigation} from "../../../core/unsavedChanges";
 
 export const ProjectEditModal: React.FC = () => {
   const { isEditModalOpen, closeEditModal, editingProject, saveProject } = useProjects();
@@ -26,8 +27,12 @@ export const ProjectEditModal: React.FC = () => {
   const [start, setStart] = useState("2026-01-01");
   const [end, setEnd] = useState("2029-12-31");
   const [description, setDescription] = useState("");
+  const [dirty,setDirty]=useState(false);
+  useUnsavedChanges(isEditModalOpen&&dirty);
+  const requestClose=()=>{if(confirmNavigation())closeEditModal();};
 
   useEffect(() => {
+    setDirty(false);
     if (editingProject) {
       setId(editingProject.id);
       setName(editingProject.name);
@@ -130,7 +135,7 @@ export const ProjectEditModal: React.FC = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={closeEditModal}>
+    <div className="modal-overlay" onClick={requestClose}>
       <div className="modal-content" style={{ maxWidth: "680px" }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -140,14 +145,14 @@ export const ProjectEditModal: React.FC = () => {
           <button
             type="button"
             className="preview-close-btn"
-            onClick={closeEditModal}
+            onClick={requestClose}
             aria-label="Cerrar modal"
           >
             <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} onChangeCapture={()=>setDirty(true)}>
           <div className="form-row">
             <div className="form-group">
               <label htmlFor="modalProjId">ID</label>
@@ -302,7 +307,7 @@ export const ProjectEditModal: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={closeEditModal}
+                onClick={requestClose}
               >
                 Cancelar
               </button>

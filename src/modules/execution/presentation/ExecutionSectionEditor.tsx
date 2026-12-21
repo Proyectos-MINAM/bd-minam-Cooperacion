@@ -10,6 +10,7 @@ import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from ".
 import { visibleSectionLabel } from "../application/visibleSections";
 import { countWords } from "../application/documentCatalog";
 import { trackingCatalog, closureCatalog } from "../application/ogcaiSheet";
+import {useUnsavedChanges} from "../../../core/unsavedChanges";
 import type { GovernanceCommitteeKind } from "../domain/ExecutionRecord";
 
 export const sectionTitles = {
@@ -61,6 +62,7 @@ export function ExecutionSectionEditor({section,focus,focusLabel,record,startYea
   const [changes,setChanges]=useState<Record<string,{path?:Path;label:string}>>({});
   const dialog=useRef<HTMLDivElement>(null);
   const changed=JSON.stringify(draft)!==JSON.stringify(record);
+  useUnsavedChanges(changed||busy);
   useEffect(()=>{const last=document.activeElement as HTMLElement|null;const previousOverflow=document.body.style.overflow;document.body.style.overflow="hidden";dialog.current?.focus();return()=>{document.body.style.overflow=previousOverflow;last?.focus();};},[]);
   const update=(path:Path,value:unknown,label?:string)=>{setDraft(prev=>{const next=structuredClone(prev);put(next,path,value);return next;});if(label)setChanges(prev=>({...prev,[JSON.stringify(path)]:{path,label}}));setError("");};
   const add=(path:Path,row:Row,label="Nuevo registro")=>update(path,[...asRows(draft,path),row],label);
@@ -188,7 +190,7 @@ export function ExecutionSectionEditor({section,focus,focusLabel,record,startYea
     e.preventDefault();if(busy)return;setError("");
     const next=structuredClone(draft);const actions:string[]=[];
     for(const [key,url] of Object.entries(next.documentLinks||{})){if(url&&url!==(record.documentLinks||{})[key]&&!/^https?:\/\//i.test(url)){setError("Los enlaces deben comenzar con http:// o https://.");return;}}
-    if(section==="II")for(let i=record.baseDocuments.length;i<next.baseDocuments.length;i++){const item=next.baseDocuments[i];if(!item.attachment&&!item.documentUrl&&!next.documentAttachments?.["II. Documentos base|"+i]){setError("Cada documento nuevo requiere un PDF o enlace.");return;}}
+    if(section==="II")for(let i=record.baseDocuments.length;i<next.baseDocuments.length;i++){const item=next.baseDocuments[i];if(!item.attachment&&!item.documentUrl&&!next.documentAttachments?.["II. Documentos base|"+i]){setError("Cada documento nuevo requiere un archivo (PDF, DOCX o XLSX) o enlace.");return;}}
     if(section==="IV"){const invalid=next.planningInstruments.findIndex((r,i)=>r.comments!==record.planningInstruments[i]?.comments&&countWords(r.comments)>20);if(invalid>=0){setError(`La sumilla del documento ${invalid+1} debe tener como máximo 20 palabras.`);return;}}
     if(section==="V"){
       for(const cc of next.changeControls){
