@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {mkdtemp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+const profile=await mkdtemp(join(tmpdir(),"procurement-browser-"));
+const vite=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","4181","--strictPort"],{stdio:"ignore"});
+const chrome=spawn("/usr/bin/google-chrome",["--headless=new","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--remote-debugging-port=9225","--user-data-dir="+profile,"about:blank"],{stdio:"ignore"});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function wait(fn){for(let i=0;i<100;i++){try{const r=await fn();if(r)return r;}catch{}await sleep(100);}throw Error("Timeout waiting for browser state");}
+let socket;
+try{
+ await wait(async()=>(await fetch("http://127.0.0.1:4181/tests/procurement-browser.html")).ok);
+ const tab=await wait(async()=>(await(await fetch("http://127.0.0.1:9225/json")).json()).find(x=>x.type==="page"));
+ socket=new WebSocket(tab.webSocketDebuggerUrl);await new Promise(r=>socket.onopen=r);
+ let n=0;const pending=new Map();socket.onmessage=e=>{const m=JSON.parse(e.data);if(pending.has(m.id)){pending.get(m.id)(m);pending.delete(m.id);}};
+ const send=(method,params={})=>new Promise(r=>{const id=++n;pending.set(id,r);socket.send(JSON.stringify({id,method,params}));});
+ const ev=async expression=>{const r=(await send("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
+ const click=async expression=>ev("("+expression+").click()");
+ await send("Page.navigate",{url:"http://127.0.0.1:4181/tests/procurement-browser.html"});
+ await wait(()=>ev("document.body.innerText.includes('QA admin')"));
+ await click("document.querySelectorAll('button')[0]");
+ await wait(()=>ev("document.querySelectorAll('.procurement-stages').length===2"));
+ assert.deepEqual(await ev("[...document.querySelectorAll('.procurement-stages')].map(t=>t.tBodies[0].rows.length)"),[13,14]);
+ assert.equal(await ev("[...document.querySelectorAll('.procurement-value')].every(x=>!x.textContent.trim())"),true);
+ await click("document.querySelector('.procurement-sheet section button')");
+ await wait(()=>ev("!!document.querySelector('.procurement-save')"));
+ const input=async(selector,value)=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});const proto=e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ await input('textarea[aria-label="Nombre del proyecto"]',"QA aislada");
+ await input(".procurement-save label:nth-of-type(1) input","QA operador");
+ await input(".procurement-save label:nth-of-type(2) input","QA cargo");
+ await click("document.querySelector('.procurement-save .btn-primary')");
+ await wait(()=>ev("document.body.innerText.includes('Nueva información registrada')"));
+ assert.equal(await ev("document.querySelector('.procurement-identification').innerText.includes('QA aislada')"),true);
+ assert.equal(await ev("document.querySelector('.procurement-sheet section:last-child tbody tr').innerText.includes('QA operador')"),true);
+ await click("document.querySelectorAll('.procurement-sheet section')[1].querySelector('button')");
+ await click("document.querySelectorAll('.procurement-sheet section')[1].querySelector('.btn-secondary')");
+ assert.equal(await ev("document.querySelectorAll('.procurement-stages').length"),3);
+ await click("document.querySelector('.procurement-save .btn-secondary')");
+ assert.equal(await ev("document.querySelectorAll('.procurement-stages').length"),2);
+ await click("document.querySelectorAll('button')[1]");
+ await wait(()=>ev("!document.querySelector('.procurement-sheet')"));
+ console.log("PASS: ficha vacía, 13/14 etapas, edición/guardado/historial, alta y cancelación de proceso, usuario editor sin acceso (mock aislado).");
+}finally{socket?.close();vite.kill();chrome.kill();await sleep(400);await rm(profile,{recursive:true,force:true});}

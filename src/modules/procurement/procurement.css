@@ -1,0 +1,29 @@
+.procurement-sheet { padding: 18px 0; color: var(--ink-primary); font-size: 13px; min-width: 0; }
+.procurement-sheet h2 { font-size: 19px; color: var(--primary); text-align: center; margin: 8px 0 24px; }
+.procurement-sheet section { margin: 24px 0; }
+.procurement-sheet section p { color: var(--ink-secondary); margin: 8px 0 14px; }
+.procurement-scroll { overflow-x: auto; margin: 8px 0; }
+.procurement-scroll table { width: 100%; min-width: 560px; }
+.procurement-identification td { width: 50%; vertical-align: top; }
+.procurement-identification strong { display: block; font-weight: 500; margin-bottom: 5px; }
+.procurement-value { display: block; min-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.procurement-stages { table-layout: fixed; }
+.procurement-stages th:first-child { width: 25%; }
+.procurement-stages th:nth-child(2) { width: 50%; }
+.procurement-stages th:last-child { width: 25%; }
+.procurement-stages td { vertical-align: top; overflow-wrap: anywhere; }
+.procurement-stages ul { padding: 0 0 0 18px; margin: 0; }
+.procurement-stages li { margin-bottom: 4px; }
+.procurement-process { margin: 10px 0; border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
+.procurement-process summary { cursor: pointer; font-weight: 600; color: var(--primary); padding: 6px 2px; }
+.procurement-sheet input,.procurement-sheet textarea,.procurement-sheet select { display: block; width: 100%; min-width: 0; box-sizing: border-box; padding: 8px; border: 1px solid var(--border-strong); border-radius: 5px; background: white; color: var(--ink-primary); font: inherit; }
+.procurement-sheet textarea { resize: vertical; }
+.procurement-name,.procurement-evidence { display: block; margin-top: 10px; font-size: 12px; color: var(--ink-secondary); }
+.procurement-controls { display: grid; gap: 7px; }
+.procurement-save { position: sticky; bottom: 0; z-index: 5; padding: 12px; border: 1px solid var(--primary-border); background: white; box-shadow: var(--shadow-md); display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.procurement-save strong { flex: 1 0 100%; }
+.procurement-save label { flex: 1; min-width: 140px; }
+.procurement-save div { display: flex; gap: 8px; }
+.procurement-notice { background: var(--primary-light); padding: 10px; color: var(--primary); }
+.procurement-sheet a { color: var(--primary); }
+@media(max-width:620px) { .procurement-sheet h2 {font-size: 16px;} .procurement-save {position: static;} }

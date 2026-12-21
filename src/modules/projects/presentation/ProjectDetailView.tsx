@@ -12,6 +12,7 @@ import { printProjectTechSheet } from "./ProjectPrintSheet";
 import { DocumentListTable } from "../../documents/presentation/DocumentListTable";
 import { ProposalBudgetView } from "./ProposalBudgetView";
 import { ExecutionTrackingSheet } from "../../execution/presentation/ExecutionTrackingSheet";
+import { ProcurementSheet } from "../../procurement/ProcurementSheet";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
 import type { Project, ProjectTeamMember, StaffContact } from "../domain/Project";
 
@@ -24,14 +25,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
   const { currentUser } = useAuth();
 
   // Carpetas estilo APEC: Nivel 1 (Ficha Técnica / Documentos) + Nivel 2 interno (Seguimiento de Ejecución)
-  const [activeTab, setActiveTab] = useState<"proposal" | "documents" | "execution">("proposal");
+  const canAccessProcurement = currentUser?.role === "admin_ogcai" && project.id === "10248";
+  const [activeTab, setActiveTab] = useState<"proposal" | "documents" | "execution" | "procurement">("proposal");
   const [proposalView, setProposalView] = useState<"sheet" | "budget">("sheet");
 
   useEffect(() => {
-    if (!currentUser && activeTab === "execution") {
+    if ((!currentUser && activeTab === "execution") || (!canAccessProcurement && activeTab === "procurement")) {
       setActiveTab("proposal");
     }
-  }, [currentUser, activeTab]);
+  }, [currentUser, activeTab, canAccessProcurement]);
 
   // Formato USD oficial institucional
   const formatUSD = (n?: number) => {
@@ -213,6 +215,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
           >
             <Lock size={12} />
             <span>SEGUIMIENTO DE EJECUCIÓN</span>
+          </button>
+        )}
+        {canAccessProcurement && (
+          <button type="button" className={`apec-folder-tab ${activeTab === "procurement" ? "active" : ""}`} onClick={() => setActiveTab("procurement")} title="Nivel 3 — Contrataciones en proyectos GEF">
+            <Lock size={12}/><span>CONTRATACIONES EN PROYECTO</span>
           </button>
         )}
       </div>
@@ -674,6 +681,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         {activeTab === "execution" && currentUser && (
           <ExecutionTrackingSheet project={project} />
         )}
+        {activeTab === "procurement" && canAccessProcurement && <ProcurementSheet key={project.id} projectId={project.id}/>}
       </div>
     </div>
   );
