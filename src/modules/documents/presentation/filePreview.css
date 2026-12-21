@@ -1,0 +1,12 @@
+.office-sheet { border:1px solid var(--border); border-radius:5px; background:white; padding:10px; max-width:100%; min-width:0; }
+.office-sheet-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 10px; font-size:12px; }
+.office-sheet-controls label { display:flex; align-items:center; gap:8px; }
+.office-sheet-controls select { max-width: min(300px, 70vw); padding:6px; border:1px solid var(--border-strong); }
+.office-sheet-scroll { overflow:auto; height:min(60vh,560px); border:1px solid var(--border); }
+.office-sheet-scroll table { border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; font-size:12px; }
+.office-sheet-scroll th,.office-sheet-scroll td { border-right:1px solid #dce5df; border-bottom:1px solid #dce5df; padding:7px 10px; max-width:320px; white-space:pre-wrap; overflow-wrap:anywhere; text-align:left; vertical-align:top; }
+.office-sheet-scroll th { background:#e6f2ec; color:var(--primary); }
+.office-sheet-scroll thead th { position:sticky; top:0; z-index:2; }
+.office-sheet-scroll tbody th { position:sticky; left:0; }
+.office-sheet > small { display:block; color:var(--ink-secondary); padding-top:8px; }
+.office-docx-frame { background:#e7ece9; }
