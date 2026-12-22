@@ -4,7 +4,7 @@ import {mkdtemp,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 const profile=await mkdtemp(join(tmpdir(),"procurement-browser-"));
-const vite=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","4181","--strictPort"],{stdio:"ignore"});
+const vite=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","4181","--strictPort"],{stdio:"ignore",env:{...process.env,VITE_SUPABASE_URL:"http://127.0.0.1:19999",VITE_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_qa-fixture"}});
 const chrome=spawn("/usr/bin/google-chrome",["--headless=new","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--remote-debugging-port=9225","--user-data-dir="+profile,"about:blank"],{stdio:"ignore"});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function wait(fn){for(let i=0;i<100;i++){try{const r=await fn();if(r)return r;}catch{}await sleep(100);}throw Error("Timeout waiting for browser state");}

@@ -38,10 +38,10 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   const [ready,setReady]=useState(false);
   const [loadError,setLoadError]=useState(false);
   useEffect(()=>{
-    let live=true;setReady(false);setLoadError(false);setActiveSection(null);setBulkOpen(false);setRevision(null);
+    let live=true;setReady(false);setLoadError(false);setActiveSection(null);setBulkOpen(false);setDocumentPreview(null);setShowPrintDialog(false);setRevision(null);
     if(currentUser)readExecution(project).then(result=>{if(live){setRecord(result.record);setRevision(result.revision);setReady(true);}}).catch(()=>{if(live)setLoadError(true);});
     return()=>{live=false;};
-  },[project.id,currentUser?.id]);
+  },[project.id,currentUser?.id,currentUser?.role]);
   const nowTimestamp = () => {
     const d = new Date();
     return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(d);
@@ -69,7 +69,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
     const timestamp = nowTimestamp();
     const section = visibleSectionLabel(activeSection)+(editFocus?" · "+editFocus.label:"");
     const updated = { ...next, validation: { ...next.validation, auditTrail: [...record.validation.auditTrail, ...actions.map(action => ({ timestamp, user: currentUser.name, role: currentUser.department || currentUser.role, section, action }))] } };
-    try { setRevision(await writeExecution(updated,revision)); setRecord(updated); showToast("Sección guardada correctamente", true); return true; }
+    try { const saved=await writeExecution(updated,revision);setRevision(saved.revision); setRecord(saved.record); showToast("Sección guardada correctamente", true); return true; }
     catch { showToast("No se pudo guardar la sección. Verifique conexión, permisos o cambios simultáneos.", false); return false; }
   };
 

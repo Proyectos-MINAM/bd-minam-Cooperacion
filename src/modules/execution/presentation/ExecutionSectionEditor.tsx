@@ -1,4 +1,7 @@
 import {uploadDocument,listDocuments} from "../../documents/infrastructure/DocumentStorage";
+import {validateEvidenceFile} from "../../documents/application/fileIntegrity";
+import type {ProjectDocument} from "../../documents/domain/Document";
+import {FilePreview} from "../../documents/presentation/FilePreview";
 import {PrivatePdf} from "../../documents/presentation/PrivatePdf";
 import { useEffect, useRef, useState } from "react";
 import { FileText, Plus, X, Trash2 } from "lucide-react";
@@ -59,6 +62,8 @@ export function ExecutionSectionEditor({section,focus,focusLabel,record,startYea
   const [draft,setDraft]=useState(()=>structuredClone(record));
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
+  const [pendingFiles,setPendingFiles]=useState<Record<string,File>>({});
+  const [available,setAvailable]=useState<{key:string;docs:ProjectDocument[]}|null>(null);
   const [previewKey,setPreviewKey]=useState<string|null>(null);
   const [confirmClose,setConfirmClose]=useState(false);
   const [changes,setChanges]=useState<Record<string,{path?:Path;label:string}>>({});
@@ -102,11 +107,13 @@ export function ExecutionSectionEditor({section,focus,focusLabel,record,startYea
     };
     return <div className="execution-section-document" key={item.key}>
       <div className="execution-section-document-title"><FileText size={16}/><strong>{item.label}</strong></div>
-      {attachment?<><div className="execution-section-file-actions"><span>{attachment.name}</span><button type="button" className="execution-link-button" onClick={()=>setPreviewKey(previewKey===item.key?null:item.key)}>{previewKey===item.key?"Ocultar vista previa":"Ver archivo"}</button><button type="button" className="btn btn-secondary btn-sm execution-remove-attachment" disabled={busy} onClick={()=>{setPreviewKey(null);changeDoc({attachment:null});}} aria-label={`Quitar archivo: ${item.label}`}><Trash2 size={14} aria-hidden="true"/> Quitar archivo</button></div><PrivatePdf data={attachment.data} name={attachment.name} preview={previewKey===item.key}/></>:url&&/^https?:\/\//i.test(url)?<a href={url} target="_blank" rel="noopener noreferrer">Abrir documento vinculado</a>:<small>Sin archivo adjunto</small>}
+      {attachment?<><div className="execution-section-file-actions"><span>{attachment.name}</span><button type="button" className="execution-link-button" onClick={()=>setPreviewKey(previewKey===item.key?null:item.key)}>{previewKey===item.key?"Ocultar vista previa":"Ver archivo"}</button><button type="button" className="btn btn-secondary btn-sm execution-remove-attachment" disabled={busy} onClick={()=>{setPreviewKey(null);setPendingFiles(prev=>{const copy={...prev};delete copy[item.key];return copy;});changeDoc({attachment:null});}} aria-label={`Quitar archivo: ${item.label}`}><Trash2 size={14} aria-hidden="true"/> Quitar archivo</button></div>{attachment.data.startsWith("pending:")?<>{previewKey===item.key&&pendingFiles[item.key]&&<FilePreview blob={pendingFiles[item.key]} name={attachment.name}/>}<small>Archivo seleccionado; se registrará al guardar.</small></>:<PrivatePdf data={attachment.data} name={attachment.name} preview={previewKey===item.key}/> }</>:url&&/^https?:\/\//i.test(url)?<a href={url} target="_blank" rel="noopener noreferrer">Abrir documento vinculado</a>:<small>Sin archivo adjunto</small>}
+      <div className="execution-section-file-actions"><button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={async()=>{if(available?.key===item.key){setAvailable(null);return;}setBusy(true);try{const rows=await listDocuments(record.projectId);const replaced=new Set(rows.map(d=>d.replacesId));setAvailable({key:item.key,docs:rows.filter(d=>d.objectPath&&(d.type==="Nivel 2 | "+item.key||(!d.type.startsWith("Nivel 2 |")&&!d.type.startsWith("Nivel 3 |")&&!replaced.has(d.id))))});}catch(e){setError(e instanceof Error?e.message:"No se pudo consultar el expediente.");}finally{setBusy(false);}}}>{available?.key===item.key?"Cerrar archivos registrados":"Vincular archivo registrado"}</button></div>
+      {available?.key===item.key&&<div className="execution-section-fields"><label><span>Seleccione evidencia existente del proyecto</span><select value="" disabled={busy} onChange={e=>{const row=available.docs.find(d=>d.id===e.target.value);if(row?.objectPath){changeDoc({attachment:{name:row.name,data:"storage:"+row.objectPath}});setAvailable(null);}}}><option value="">Seleccione un archivo</option>{available.docs.map(d=><option key={d.id} value={d.id}>{d.name} · {d.type.startsWith("Nivel 2 |")?"Seguimiento":"Documentos de respaldo"} · {new Date(d.uploadDate).toLocaleDateString("es-PE")}</option>)}</select></label>{!available.docs.length&&<small>Sin archivos disponibles para este destino.</small>}</div>}
       <div className="execution-section-fields"><label><span>{attachment?"Reemplazar archivo":"Adjuntar archivo"}</span><input className="execution-field" type="file" accept=".pdf,.docx,.xlsx" aria-label={`Adjuntar archivo: ${item.label}`} disabled={busy} onChange={async e=>{
         const file=e.target.files?.[0];e.target.value="";if(!file)return;
         if(!/\.(pdf|docx|xlsx)$/i.test(file.name)||file.size>50*1024*1024){setError("Seleccione un archivo PDF, DOCX o XLSX de hasta 50 MB.");return;}
-        setBusy(true);try{const category="Nivel 2 | "+item.key;const rows=await listDocuments(record.projectId);const replaced=new Set(rows.map(d=>d.replacesId));const previous=rows.find(d=>d.type===category&&!replaced.has(d.id));const uploaded=await uploadDocument(record.projectId,category,file,previous?.id);changeDoc({attachment:{name:uploaded.name,data:"storage:"+uploaded.objectPath}});}catch(e){setError(e instanceof Error?e.message:"No se pudo subir el archivo.");}finally{setBusy(false);}
+        setBusy(true);try{await validateEvidenceFile(file,file.name);setPendingFiles(prev=>({...prev,[item.key]:file}));changeDoc({attachment:{name:file.name,data:"pending:"+item.key}});}catch(e){setError(e instanceof Error?e.message:"Archivo inválido.");}finally{setBusy(false);}
       }}/><small>Hasta 50 MB</small></label><label><span>Enlace al documento</span><input type="url" className="execution-field" value={url} placeholder="https://" onChange={e=>changeDoc({url:e.target.value})}/>{url&&<button type="button" className="execution-link-button" disabled={busy} onClick={()=>changeDoc({url:""})}>Quitar enlace</button>}</label></div>
     </div>;
   };
@@ -210,7 +217,28 @@ export function ExecutionSectionEditor({section,focus,focusLabel,record,startYea
     if(section==="III"&&!focus){const dates=(next.governance.sessions||[]).map(s=>s.effectiveDate).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));if(dates.length)next.governance.lastSessionDate=[next.governance.lastSessionDate,...dates].filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort().at(-1)||next.governance.lastSessionDate;}
     actions.push(`Se actualizó la sección ${visibleSectionLabel(section)}${focusLabel?" · "+focusLabel:""}.`);
     for(const {path,label} of Object.values(changes))if(!path||JSON.stringify(get(record,path))!==JSON.stringify(get(next,path)))actions.push(`Se actualizó: ${label}.`);
-    setBusy(true);try{if(await onSave(next,actions))onClose();else setError("No se pudo guardar. Compruebe conexión, permisos y cambios simultáneos.");}finally{setBusy(false);}
+    setBusy(true);try{
+      const attachments:Array<{key:string;attachment:Attachment}>=Object.entries(next.documentAttachments||{}).filter(([,a])=>a.data.startsWith("pending:")).map(([key,attachment])=>({key,attachment}));
+      next.baseDocuments.forEach((base,i)=>{if(base.attachment?.data.startsWith("pending:"))attachments.push({key:"II. Documentos base|"+i,attachment:base.attachment});});
+      if(attachments.length){
+        const rows=await listDocuments(record.projectId);
+        for(const {key,attachment} of attachments){
+          const file=pendingFiles[attachment.data.slice(8)];
+          if(!file)throw Error("Vuelva a seleccionar el archivo "+attachment.name);
+          const category="Nivel 2 | "+key;
+          const replaced=new Set(rows.map(d=>d.replacesId));
+          const previous=rows.find(d=>d.type===category&&!replaced.has(d.id));
+          const uploaded=await uploadDocument(record.projectId,category,file,previous?.id);
+          const saved={name:uploaded.name,data:"storage:"+uploaded.objectPath};
+          const index=key.startsWith("II. Documentos base|")?Number(key.split("|")[1]):-1;
+          if(index>=0&&next.baseDocuments[index]?.attachment?.data===attachment.data)next.baseDocuments[index].attachment=saved;
+          else next.documentAttachments={...next.documentAttachments,[key]:saved};
+          rows.unshift(uploaded);
+          setDraft(structuredClone(next));setPendingFiles(prev=>{const copy={...prev};delete copy[attachment.data.slice(8)];return copy;});
+        }
+      }
+      if(await onSave(next,actions))onClose();else setError("No se pudo guardar la ficha. Los archivos ya registrados se conservan para reintentar; no vuelva a seleccionarlos.");
+    }catch(err){setError(err instanceof Error?err.message:"Error al registrar los documentos.");}finally{setBusy(false);}
   };
   return <div className="modal-overlay execution-section-overlay"><div ref={dialog} tabIndex={-1} className="modal-content execution-section-dialog" role="dialog" aria-modal="true" aria-labelledby="execution-section-title" onKeyDown={e=>{
     if(e.key==="Escape"){e.stopPropagation();close();}
@@ -218,7 +246,7 @@ export function ExecutionSectionEditor({section,focus,focusLabel,record,startYea
   }}><header className="execution-section-header"><div><small>Seguimiento de ejecución · Nivel 2</small><h3 id="execution-section-title">{visibleSectionLabel(section)}{focusLabel?" · "+focusLabel:""}</h3></div><button type="button" className="preview-close-btn" aria-label="Cerrar edición" onClick={close}><X size={20}/></button></header>
     <form className="execution-section-form" onSubmit={submit} onInvalid={e=>{let parent=(e.target as HTMLElement).parentElement;while(parent){if(parent.tagName==="DETAILS")(parent as HTMLDetailsElement).open=true;parent=parent.parentElement;}}}>
       <div className="execution-section-body">{content()}</div>
-      <footer className="execution-section-footer">{error&&<p role="alert" className="execution-section-error">{error}</p>}{confirmClose?<div className="execution-section-confirm"><strong>¿Descartar los cambios de esta sección?</strong><button type="button" className="btn btn-secondary" onClick={()=>setConfirmClose(false)}>Continuar editando</button><button type="button" className="btn btn-primary" onClick={onClose}>Descartar</button></div>:<div className="execution-section-footer-row"><small>{busy?"Procesando PDF…":changed?"Cambios pendientes de guardar":"Sin cambios pendientes"}</small><button type="button" className="btn btn-secondary" onClick={close}>Cancelar</button><button type="submit" className="btn btn-primary" disabled={!changed||busy}>{focus?"Guardar cambios":"Guardar sección"}</button></div>}</footer>
+      <footer className="execution-section-footer">{error&&<p role="alert" className="execution-section-error">{error}</p>}{confirmClose?<div className="execution-section-confirm"><strong>¿Descartar los cambios de esta sección?</strong><button type="button" className="btn btn-secondary" onClick={()=>setConfirmClose(false)}>Continuar editando</button><button type="button" className="btn btn-primary" onClick={onClose}>Descartar</button></div>:<div className="execution-section-footer-row"><small>{busy?"Procesando documentos…":changed?"Cambios pendientes de guardar":"Sin cambios pendientes"}</small><button type="button" className="btn btn-secondary" onClick={close}>Cancelar</button><button type="submit" className="btn btn-primary" disabled={!changed||busy}>{focus?"Guardar cambios":"Guardar sección"}</button></div>}</footer>
     </form>
   </div></div>;
 }

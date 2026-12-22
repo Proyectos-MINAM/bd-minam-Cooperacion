@@ -5,6 +5,7 @@ import { useProjects } from "../../projects/application/ProjectsContext";
 import { useAuth } from "../../auth/application/AuthContext";
 import {listDocuments,listPublicDocuments,downloadDocument,uploadDocument,documentEvents} from "../infrastructure/DocumentStorage";
 import { DocumentPreviewModal } from "./DocumentPreviewModal";
+import {reviewedGroup,levelOneDocuments} from "../application/documentGroups";
 
 interface DocumentListTableProps {
   project: Project;
@@ -205,9 +206,8 @@ export const DocumentListTable: React.FC<DocumentListTableProps> = ({project})=>
  useEffect(()=>{let active=true;const load=()=>{setLoading(true);setError("");void (currentUser?listDocuments(project.id):listPublicDocuments(project.id)).then(rows=>{if(active)setDocs(rows);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});};setDocs([]);setPreview(null);load();documentEvents.addEventListener("changed",load);return()=>{active=false;documentEvents.removeEventListener("changed",load);};},[project.id,currentUser?.id]);
  const canEdit=!!currentUser&&currentUser.role!=="viewer";
 
- const replaced=new Set(docs.map(d=>d.replacesId).filter(Boolean));
- const filtered=docs.filter(d=>(history||!replaced.has(d.id))&&(d.name+" "+d.type).toLowerCase().includes(search.toLowerCase())&&!d.type.startsWith("Nivel 2 |"));
- const assigned=new Set<string>();const groups=OFFICIAL_HEADINGS.map(h=>{const rows=filtered.filter(d=>!assigned.has(d.id)&&h.matches(d));rows.forEach(d=>assigned.add(d.id));return {...h,rows};});groups.push({id:"other",title:"Otros documentos",matches:()=>true,rows:filtered.filter(d=>!assigned.has(d.id))});
+ const {visible:filtered,replaced}=levelOneDocuments(docs,history,search);
+ const assigned=new Set<string>();const groups=OFFICIAL_HEADINGS.map(h=>{const rows=filtered.filter(d=>!assigned.has(d.id)&&(reviewedGroup(d.type)?reviewedGroup(d.type)===h.id:h.matches(d)));rows.forEach(d=>assigned.add(d.id));return {...h,rows};});groups.push({id:"other",title:"Otros documentos",matches:()=>true,rows:filtered.filter(d=>!assigned.has(d.id))});
  return <div><div className="apec-doc-toolbar"><input aria-label="Buscar documento" placeholder="Buscar documento" value={search} onChange={e=>setSearch(e.target.value)}/><label><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/> Ver requisitos ANEXO 2</label>{currentUser&&<label><input type="checkbox" checked={history} onChange={e=>setHistory(e.target.checked)}/> Ver versiones anteriores</label>}{canEdit&&<button className="btn btn-primary btn-sm" onClick={()=>openUploadModal(project.id)}>Subir documento</button>}</div>
  {error&&<p role="alert">{error}</p>}{loading&&<p role="status">Cargando documentos…</p>}
  <div style={{overflowX:"auto"}}><table className="apec-doc-table"><thead><tr><th>Documento</th><th>Fecha de carga</th><th>Tamaño</th><th>Acciones</th></tr></thead><tbody>

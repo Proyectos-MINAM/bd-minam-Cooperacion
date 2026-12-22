@@ -54,12 +54,15 @@ const MainContent: React.FC = () => {
   );
 };
 
+function ScopedProjects(){
+ const {currentUser}=useAuth();
+ const scope=currentUser?currentUser.id+":"+currentUser.role+":"+Boolean(currentUser.canReport):"public";
+ return <ProjectsProvider key={scope}><MainContent/></ProjectsProvider>;
+}
 export const App: React.FC = () => {
   return (
     <AuthProvider>
-      <ProjectsProvider>
-        <MainContent />
-      </ProjectsProvider>
+      <ScopedProjects/>
     </AuthProvider>
   );
 };

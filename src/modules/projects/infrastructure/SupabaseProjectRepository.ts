@@ -1,17 +1,17 @@
 import {supabase} from "../../../core/infrastructure/supabase";
 import type {Project} from "../domain/Project";
-const revisions=new Map<string,number>();
+const revisions=new WeakMap<Project,number>();
 export async function listProjects(institutional:boolean):Promise<Project[]>{
  if(!institutional){const {data,error}=await supabase.from("project_publications").select("public_data");if(error)throw error;return (data||[]).map(r=>({...r.public_data,approved:true} as Project));}
  const {data,error}=await supabase.from("projects").select("id,technical_data,published,revision");
- if(error)throw error;revisions.clear();return (data||[]).map(r=>{revisions.set(r.id,r.revision);return {...r.technical_data,approved:r.published} as Project;});
+ if(error)throw error;return (data||[]).map(r=>{const p={...r.technical_data,approved:r.published} as Project;revisions.set(p,r.revision);return p;});
 }
-export async function saveProjectRemote(p:Project):Promise<void>{
- const revision=revisions.get(p.id);
+export async function saveProjectRemote(p:Project,source?:Project):Promise<void>{
+ const revision=source?revisions.get(source):undefined;
  const payload={name:p.name,acronym:p.acronym,technical_data:{...p,approved:false}};
- if(revision===undefined){const {error}=await supabase.from("projects").insert({id:p.id,...payload,published:false});if(error)throw error;return;}
+ if(revision===undefined)throw new Error("No hay una versión institucional vigente. Recargue el expediente antes de editar.");
  const {data,error}=await supabase.from("projects").update(payload).eq("id",p.id).eq("revision",revision).select("revision").maybeSingle();
- if(error)throw error;if(!data)throw new Error("El registro cambió o no tiene permiso. Recargue antes de editar.");revisions.set(p.id,data.revision);
+ if(error)throw error;if(!data)throw new Error("El registro cambió o no tiene permiso. Recargue antes de editar.");revisions.set(p,data.revision);
 }
 
 // An INSERT of the entire batch is atomic; a duplicate primary key rejects the whole request.

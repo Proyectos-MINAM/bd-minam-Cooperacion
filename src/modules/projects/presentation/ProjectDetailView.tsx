@@ -8,9 +8,11 @@ import {
 } from "lucide-react";
 import { useProjects } from "../application/ProjectsContext";
 import { useAuth } from "../../auth/application/AuthContext";
+import { permissions } from "../../auth/domain/permissions";
 import { printProjectTechSheet } from "./ProjectPrintSheet";
 import { DocumentListTable } from "../../documents/presentation/DocumentListTable";
 import { ProposalBudgetView } from "./ProposalBudgetView";
+import { ProjectAuditHistory } from "./ProjectAuditHistory";
 import { ExecutionTrackingSheet } from "../../execution/presentation/ExecutionTrackingSheet";
 import { ProcurementSheet } from "../../procurement/ProcurementSheet";
 import { confirmNavigation } from "../../../core/unsavedChanges";
@@ -26,7 +28,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
   const { currentUser } = useAuth();
 
   // Carpetas estilo APEC: Nivel 1 (Ficha Técnica / Documentos) + Nivel 2 interno (Seguimiento de Ejecución)
-  const canAccessProcurement = currentUser?.role === "admin_ogcai" && project.id === "10248";
+  const access=permissions(currentUser,project.id);
+  const canAccessProcurement = access.procurement;
   const [activeTab, setActiveTab] = useState<"proposal" | "documents" | "execution" | "procurement">("proposal");
   const [proposalView, setProposalView] = useState<"sheet" | "budget">("sheet");
 
@@ -158,12 +161,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                   <button
                     type="button"
                     className="apec-toolbar-link"
-                    onClick={() => selectProject(null)}
+                    onClick={() => {if(confirmNavigation())selectProject(null);}}
                   >
                     <ArrowLeft size={13} />
                     <span>Volver</span>
                   </button>
-                  {currentUser && currentUser.role !== "viewer" && (
+                  {access.edit && (
                     <>
                       <span className="apec-toolbar-sep">|</span>
                       <button
@@ -532,6 +535,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
           <ExecutionTrackingSheet project={project} />
         )}
         {activeTab === "procurement" && canAccessProcurement && <ProcurementSheet key={project.id} projectId={project.id}/>}
+        {activeTab==="proposal"&&currentUser&&<ProjectAuditHistory key={project.id} projectId={project.id}/>}
       </div>
     </div>
   );

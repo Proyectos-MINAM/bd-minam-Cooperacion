@@ -1,5 +1,7 @@
 import React from "react";
 import { Lock, LogOut, PlusCircle, UploadCloud, User } from "lucide-react";
+import { permissions } from "../domain/permissions";
+import { confirmNavigation } from "../../../core/unsavedChanges";
 import { useAuth } from "../application/AuthContext";
 import { useProjects } from "../../projects/application/ProjectsContext";
 
@@ -35,7 +37,7 @@ export const AuthSidebarCard: React.FC = () => {
           </div>
         </div>
         <div className="session-actions">
-          <button
+          {permissions(currentUser).edit&&<><button
             type="button"
             className="session-action-btn primary"
             onClick={openNewProjectModal}
@@ -50,11 +52,11 @@ export const AuthSidebarCard: React.FC = () => {
           >
             <UploadCloud size={14} />
             <span>Subir documentos</span>
-          </button>
+          </button></>}
           <button
             type="button"
             className="session-action-btn logout"
-            onClick={logout}
+            onClick={()=>{if(confirmNavigation())logout();}}
           >
             <LogOut size={13} />
             <span>Cerrar sesión institucional</span>

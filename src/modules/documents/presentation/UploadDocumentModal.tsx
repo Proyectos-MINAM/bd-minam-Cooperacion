@@ -15,13 +15,16 @@ export const UploadDocumentModal:React.FC=()=>{
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [drag,setDrag]=useState(false);
+ const [confirmPublic,setConfirmPublic]=useState(false);
  useUnsavedChanges(isUploadModalOpen&&(busy||items.some(i=>i.status==="pending"||i.status==="failed")));
  const close=()=>{if(!busy&&confirmNavigation())closeUploadModal();};
- useEffect(()=>{if(isUploadModalOpen){setProjectId(uploadTargetProjectId||selectedProject?.id||projects[0]?.id||"");setItems([]);setError("");}},[isUploadModalOpen,uploadTargetProjectId]);
+ useEffect(()=>{if(isUploadModalOpen){setProjectId(uploadTargetProjectId||selectedProject?.id||projects[0]?.id||"");setItems([]);setError("");setConfirmPublic(false);}},[isUploadModalOpen,uploadTargetProjectId]);
+ useEffect(()=>{setConfirmPublic(false);},[projectId]);
  if(!isUploadModalOpen||!currentUser||currentUser.role==="viewer")return null;
  const admin=currentUser.role==="admin_ogcai";
  const add=(files:File[])=>{
   if(!admin&&files.length>1){setError("La carga múltiple requiere un administrador.");return;}
+  setConfirmPublic(false);
   setError("");
   setItems(prev=>[...(admin?prev:[]),...files.filter(f=>!prev.some(p=>p.file.name===f.name&&p.file.size===f.size&&p.file.lastModified===f.lastModified)).map(file=>({id:crypto.randomUUID(),file,section:classifyDocument(file.name),status:"pending" as const}))]);
  };
@@ -30,6 +33,7 @@ export const UploadDocumentModal:React.FC=()=>{
  const done=items.filter(i=>i.status==="done"||i.status==="duplicate").length;
  const submit=async(e:React.FormEvent)=>{
   e.preventDefault();if(!projectId||busy||!pending.length)return;
+  if(!confirmPublic){setError("Confirme que los archivos corresponden a documentos públicos del Nivel 1.");return;}
   setBusy(true);setError("");
   let success=0,failed=0,duplicates=0;
   try{
@@ -37,7 +41,7 @@ export const UploadDocumentModal:React.FC=()=>{
    for(const item of pending){
     patch(item.id,{status:"uploading",error:undefined});
     try{
-     const sameName=existing.filter(d=>d.name===item.file.name&&d.objectPath);
+     const sameName=existing.filter(d=>d.type===item.section&&d.name===item.file.name&&d.objectPath);
      let duplicate=false;
      if(sameName.length){
       const digest=await hash(item.file);
@@ -64,6 +68,7 @@ export const UploadDocumentModal:React.FC=()=>{
     </label>
     {items.length>0&&<><p aria-live="polite">{items.length} archivos seleccionados · {done} registrados o ya existentes. Revise la clasificación antes de guardar.</p>
     <div style={{overflowX:"auto"}}><table className="apec-cell-table"><thead><tr><th>Archivo</th><th>Tipo de documento</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{items.map(i=><tr key={i.id}><td style={{overflowWrap:"anywhere"}}>{i.file.name}<small style={{display:"block"}}>{(i.file.size/1048576).toFixed(2)} MB</small></td><td><select aria-label={`Tipo: ${i.file.name}`} value={i.section} disabled={busy||i.status==="done"||i.status==="duplicate"} onChange={e=>patch(i.id,{section:e.target.value})}>{documentTypes.map(t=><option key={t}>{t}</option>)}</select></td><td>{({pending:"Pendiente",uploading:"Subiendo…",done:"Registrado",duplicate:"Ya existe (idéntico)",failed:"Error"})[i.status]}{i.error&&<small role="alert" style={{display:"block",color:"#991b1b"}}>{i.error}</small>}</td><td>{i.status!=="done"&&i.status!=="duplicate"&&<button type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={()=>setItems(prev=>prev.filter(x=>x.id!==i.id))}>Quitar</button>}</td></tr>)}</tbody></table></div></>}
+    {pending.length>0&&<label style={{display:"flex",gap:8,alignItems:"flex-start",marginTop:12}}><input type="checkbox" checked={confirmPublic} disabled={busy} onChange={e=>setConfirmPublic(e.target.checked)}/><span>Confirmo que estos documentos corresponden al Nivel 1. Cuando el proyecto esté publicado, los originales podrán consultarse públicamente. Para evidencias internas utilice la ficha de seguimiento o contrataciones.</span></label>}
     {error&&<p role="alert">{error}</p>}
     <div style={{display:"flex",gap:10,justifyContent:"flex-end",marginTop:20}}><button type="button" disabled={busy} className="btn btn-secondary" onClick={close}>{done?"Cerrar":"Cancelar"}</button><button className="btn btn-primary" type="submit" disabled={busy||!pending.length}>{busy?"Subiendo archivos…":`Guardar ${pending.length||""} documento${pending.length===1?"":"s"}`}</button></div>
    </form>

@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import type {Sheet} from "read-excel-file/browser";
 import "./filePreview.css";
+import {validateOfficePackage} from "../application/fileIntegrity";
 
 export type PreviewFormat="pdf"|"docx"|"xlsx";
 export function previewFormat(name:string,mime?:string):PreviewFormat|null {
@@ -34,6 +35,7 @@ export function FilePreview({blob,name,mime,enabled=true}:{blob:Blob;name:string
     else if(blob.size>25*1024*1024)setError("El archivo supera los 25 MB de vista previa. Descargue el original.");
     else void (async()=>{
       try{
+        await validateOfficePackage(blob,format);
         if(format==="docx"){
           const {renderAsync}=await import("docx-preview");
           const body=document.createElement("div"),styles=document.createElement("div");

@@ -16,12 +16,12 @@ export async function readExecution(project:Project):Promise<LoadedExecution>{
  record.monitoring.financialExecution??=defaultFinancialYears(project);
  return {record,revision:data?.revision??null};
 }
-export async function writeExecution(record:ProjectExecutionRecord,revision:number|null):Promise<number>{
+export async function writeExecution(record:ProjectExecutionRecord,revision:number|null):Promise<{revision:number;record:ProjectExecutionRecord}>{
  const validation=record.monitoring.financialExecution&&validateFinancialYears(record.monitoring.financialExecution);
  if(validation)throw new Error(validation);
  const q=revision===null?supabase.from("execution_records").insert({project_id:record.projectId,record}):supabase.from("execution_records").update({record}).eq("project_id",record.projectId).eq("revision",revision);
- const {data,error}=await q.select("revision").maybeSingle();
+ const {data,error}=await q.select("revision,record").maybeSingle();
  if(error)throw error;
  if(!data)throw new Error("El seguimiento cambió o no tiene permiso. Recargue la ficha.");
- return data.revision;
+ return {revision:data.revision,record:data.record as ProjectExecutionRecord};
 }

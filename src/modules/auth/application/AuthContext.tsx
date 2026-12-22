@@ -1,4 +1,4 @@
-import React, {createContext,useContext,useEffect,useState} from "react";
+import React, {createContext,useContext,useEffect,useState,useRef} from "react";
 import type {AuthUser} from "../domain/User";
 import {supabase} from "../../../core/infrastructure/supabase";
 interface AuthContextType {
@@ -23,23 +23,34 @@ async function resolveUser():Promise<AuthUser|null>{
 export const AuthProvider:React.FC<{children:React.ReactNode}>=({children})=>{
  const [currentUser,setCurrentUser]=useState<AuthUser|null>(null);
  const [isAuthModalOpen,setOpen]=useState(false);
+ const generation=useRef(0);
+ const account=useRef<string|null>(null);
  useEffect(()=>{
-  let live=true; let generation=0;
+  let live=true;
+  const refresh=()=>{
+   const n=++generation.current;
+   setTimeout(()=>{void resolveUser().then(u=>{if(live&&n===generation.current){account.current=u?.id??null;setCurrentUser(u);}}).catch(()=>{if(live&&n===generation.current){account.current=null;setCurrentUser(null);}});},0);
+  };
   const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
-   const n=++generation;
-   if(!session||event==="SIGNED_OUT"){setCurrentUser(null);return;}
-   setTimeout(()=>{void resolveUser().then(u=>{if(live&&n===generation)setCurrentUser(u);}).catch(()=>{if(live&&n===generation)setCurrentUser(null);});},0);
+   if(!session||event==="SIGNED_OUT"){++generation.current;account.current=null;setCurrentUser(null);return;}
+   if(account.current!==session.user.id){account.current=null;setCurrentUser(null);}
+   refresh();
   });
-  return()=>{live=false;subscription.unsubscribe();};
+  const focus=()=>{if(account.current)refresh();};
+  window.addEventListener("focus",focus);
+  const timer=window.setInterval(focus,60000);
+  return()=>{live=false;++generation.current;subscription.unsubscribe();window.removeEventListener("focus",focus);clearInterval(timer);};
  },[]);
  const login=async(email:string,password:string)=>{
   const {error}=await supabase.auth.signInWithPassword({email,password});
   if(error)throw new Error("Correo o contraseña incorrectos.");
+  const n=++generation.current;
   const u=await resolveUser();
+  if(n!==generation.current)throw new Error("La sesión cambió. Vuelva a iniciar sesión.");
   if(!u){await supabase.auth.signOut();throw new Error("Cuenta sin autorización institucional.");}
-  setCurrentUser(u);setOpen(false);
+  account.current=u.id;setCurrentUser(u);setOpen(false);
  };
- const logout=()=>{setCurrentUser(null);void supabase.auth.signOut().then(({error})=>{if(error)console.error("No se pudo cerrar la sesión",error.message);});};
+ const logout=()=>{++generation.current;account.current=null;setCurrentUser(null);void supabase.auth.signOut().then(({error})=>{if(error)console.error("No se pudo cerrar la sesión",error.message);});};
  return <AuthContext.Provider value={{currentUser,login,logout,isAuthModalOpen,openAuthModal:()=>setOpen(true),closeAuthModal:()=>setOpen(false)}}>{children}</AuthContext.Provider>;
 };
 export const useAuth=()=>{const ctx=useContext(AuthContext);if(!ctx)throw new Error("AuthProvider requerido");return ctx;};

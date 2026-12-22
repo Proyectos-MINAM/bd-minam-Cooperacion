@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo } from "
 import type { Project, ProjectFilters } from "../domain/Project";
 import type { ProjectDocument, DocumentVisibility } from "../../documents/domain/Document";
 import { listProjects, saveProjectRemote, importNewProjects } from "../infrastructure/SupabaseProjectRepository";
+import { permissions } from "../../auth/domain/permissions";
 import { useAuth } from "../../auth/application/AuthContext";
 import {confirmNavigation} from "../../../core/unsavedChanges";
 import {supabase} from "../../../core/infrastructure/supabase";
@@ -253,7 +254,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const saveProject = async (project: Project) => {
     if(!currentUser||currentUser.role==="viewer")throw new Error("Sin permiso de edición.");
-    try {if(isEditModalOpen && !editingProject) await importNewProjects([project]); else await saveProjectRemote(project);}catch(e){showToast(e instanceof Error?e.message:"No se pudo guardar.",false);throw e;}
+    try {if(isEditModalOpen && !editingProject) await importNewProjects([project]); else await saveProjectRemote(project,editingProject??projects.find(p=>p.id===project.id));}catch(e){showToast(e instanceof Error?e.message:"No se pudo guardar.",false);throw e;}
     const updatedList = await listProjects(!!currentUser);
     setProjects(updatedList);
     if (selectedProject?.id === project.id) {
@@ -335,6 +336,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         selectProject,
         setActiveCategory: (cat) => {
           if(!confirmNavigation())return;
+          if(cat==="reporting"&&!permissions(currentUser).report)return;
           setActiveCategory(cat);
           setSelectedProject(null);
           setActiveView("directory");
@@ -343,13 +345,15 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         closeGisView: () => setIsGisViewOpen(false),
         openExecutiveReport: () => setIsExecutiveReportOpen(true),
         closeExecutiveReport: () => setIsExecutiveReportOpen(false),
-        openUploadModal: (id) => {setUploadTargetProjectId(id||null);setIsUploadModalOpen(true);},
+        openUploadModal: (id) => {if(!permissions(currentUser).edit)return;setUploadTargetProjectId(id||null);setIsUploadModalOpen(true);},
         closeUploadModal: () => setIsUploadModalOpen(false),
         openNewProjectModal: () => {
+          if(!permissions(currentUser).edit)return;
           setEditingProject(null);
           setIsEditModalOpen(true);
         },
         openEditProjectModal: (p) => {
+          if(!permissions(currentUser).edit)return;
           setEditingProject(p);
           setIsEditModalOpen(true);
         },
@@ -358,7 +362,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           setEditingProject(null);
         },
         isBulkImportOpen,
-        openBulkImportModal: () => setIsBulkImportOpen(true),
+        openBulkImportModal: () => {if(permissions(currentUser).edit)setIsBulkImportOpen(true);},
         closeBulkImportModal: () => setIsBulkImportOpen(false),
         importProjects,
         setFilters,
