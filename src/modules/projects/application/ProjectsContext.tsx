@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
 import type { Project, ProjectFilters } from "../domain/Project";
 import type { ProjectDocument, DocumentVisibility } from "../../documents/domain/Document";
-import { listProjects, saveProjectRemote } from "../infrastructure/SupabaseProjectRepository";
+import { listProjects, saveProjectRemote, importNewProjects } from "../infrastructure/SupabaseProjectRepository";
 import { useAuth } from "../../auth/application/AuthContext";
 import {confirmNavigation} from "../../../core/unsavedChanges";
 import {supabase} from "../../../core/infrastructure/supabase";
@@ -253,7 +253,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const saveProject = async (project: Project) => {
     if(!currentUser||currentUser.role==="viewer")throw new Error("Sin permiso de edición.");
-    try {await saveProjectRemote(project);}catch(e){showToast(e instanceof Error?e.message:"No se pudo guardar.",false);throw e;}
+    try {if(isEditModalOpen && !editingProject) await importNewProjects([project]); else await saveProjectRemote(project);}catch(e){showToast(e instanceof Error?e.message:"No se pudo guardar.",false);throw e;}
     const updatedList = await listProjects(!!currentUser);
     setProjects(updatedList);
     if (selectedProject?.id === project.id) {
@@ -269,10 +269,8 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const importProjects = async (newProjects: Project[]) => {
-    for (const p of newProjects) {
-      if(!currentUser||currentUser.role==="viewer")throw new Error("Sin permiso de edición.");
-      await saveProjectRemote(p);
-    }
+    if(!currentUser||currentUser.role==="viewer")throw new Error("Sin permiso de edición.");
+    await importNewProjects(newProjects);
     const updatedList = await listProjects(!!currentUser);
     setProjects(updatedList);
     setIsBulkImportOpen(false);

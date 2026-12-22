@@ -15,7 +15,7 @@ import { ExecutionTrackingSheet } from "../../execution/presentation/ExecutionTr
 import { ProcurementSheet } from "../../procurement/ProcurementSheet";
 import { confirmNavigation } from "../../../core/unsavedChanges";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
-import type { Project, ProjectTeamMember, StaffContact } from "../domain/Project";
+import type { Project, StaffContact, FinancialDetails, ProjectTeamMember } from "../domain/Project";
 
 interface ProjectDetailViewProps {
   project: Project;
@@ -45,147 +45,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
   const official = project.officialData;
   const isNational = (project.scope || "").toLowerCase() === "nacional";
 
-  // Estructura financiera según ANEXO 2
-  const finance = project.finance || {
-    donationUSD: project.amountUSD || 4000000,
-    totalProjectUSD: (project.amountUSD || 4000000) * 3,
-    national: {
-      ppgUSD: 150000,
-      ppgFeeUSD: 14250,
-      executionBudgetUSD: (project.amountUSD || 4000000) - 150000,
-      executionFeeUSD: Math.round(((project.amountUSD || 4000000) - 150000) * 0.095),
-      adminCostsExecutingEntityUSD: 180000,
-      cofinancingCountryUSD: (project.amountUSD || 4000000) * 2.5,
-    },
-    regionalGlobal: {
-      totalExecutionBudgetUSD: (project.amountUSD || 4000000) * 2.5,
-      peruExecutionBudgetUSD: project.amountUSD || 4000000,
-      adminCostsExecutingEntityUSD: 250000,
-      cofinancingCountryUSD: (project.amountUSD || 4000000) * 2,
-    },
-    ppgUSD: 150000,
-    feeUSD: 380000,
-    cofinancingUSD: (project.amountUSD || 4000000) * 2.5,
-    peruBudgetUSD: project.amountUSD || 4000000,
-  };
-
-  // Gobernanza y Actores según ANEXO 2
-  const governance = project.governance || {
-    leadingEntity: project.entity || "MINAM",
-    leadingSector: "",
-    minamDirection: "Dirección General de Diversidad Biológica (DGDB)",
-    nationalDirector: {
-      name: "Biól. José Álvarez Alonso",
-      email: "jalvarez@minam.gob.pe",
-      role: "Director General de Diversidad Biológica",
-    },
-    specialist: {
-      name: "Ing. Carmen Rosa Benítez",
-      email: "cbenitez@minam.gob.pe",
-      role: "Especialista en Gestión de Ecosistemas y Biodiversidad",
-    },
-    implementingAgencyContact: {
-      name: project.agency || "PNUD",
-      contactPerson: "Mg. Sofía Castro",
-      email: "sofia.castro@undp.org",
-      role: "Oficial de Programa de Ambiente y Sostenibilidad",
-    },
-    executingEntity: "Servicio Nacional de Áreas Naturales Protegidas por el Estado (SERNANP)",
-    executingEntityContact: {
-      name: "SERNANP",
-      contactPerson: "Blgo. Pedro Gamboa Moquillaza",
-      email: "pgamboa@sernanp.gob.pe",
-      role: "Coordinador General de Proyectos",
-    },
-    minamRep: "Viceministerio de Desarrollo Estratégico de los Recursos Naturales",
-    agencyRep: `${project.agency || "PNUD"} - Representación Residente en el Perú`,
-    beneficiaryRep: "Gobiernos Regionales, Gobiernos Locales y Organizaciones de la Sociedad Civil",
-    steeringCommittee: "Comité Directivo Tripartito MINAM - Agencia - Ejecutora",
-    projectTeam: [
-      {
-        name: "Lic. Miguel Ángel Vásquez",
-        role: "Coordinador General de Proyecto (UGP)",
-        organization: "Agencia Implementadora",
-        isPermanent: true,
-      },
-      {
-        name: "Econ. Patricia Morales Wong",
-        role: "Especialista de Administración y Adquisiciones",
-        organization: "Agencia Implementadora",
-        isPermanent: true,
-      },
-      {
-        name: "Ing. Carlos Mendoza R.",
-        role: "Especialista Técnico de Campo y Enlace Regional",
-        organization: "Entidad Ejecutora",
-        isPermanent: true,
-      },
-      {
-        name: "Lic. Diana Flores P.",
-        role: "Especialista en Monitoreo, Evaluación y Salvaguardas",
-        organization: "Entidad Ejecutora",
-        isPermanent: true,
-      },
-    ],
-  };
-
+  const finance: Partial<FinancialDetails> = project.finance ?? {};
+  const governance = project.governance ?? { minamDirection: "" };
   const director: StaffContact = typeof governance.nationalDirector === "object" && governance.nationalDirector !== null
-    ? governance.nationalDirector
-    : { name: String(governance.nationalDirector || "No designado"), email: "contacto@minam.gob.pe", role: "Director Nacional" };
-
-  const agencyContact: StaffContact = typeof governance.implementingAgencyContact === "object" && governance.implementingAgencyContact !== null
-    ? governance.implementingAgencyContact
-    : { name: project.agency || "Agencia", contactPerson: "Punto de contacto institucional", email: "contacto@agencia.org", role: "Oficial de Proyecto" };
-
-  const execContact: StaffContact = typeof governance.executingEntityContact === "object" && governance.executingEntityContact !== null
-    ? governance.executingEntityContact
-    : { name: governance.executingEntity || "Entidad Ejecutora", contactPerson: "Coordinador Institucional", email: "contacto@ejecutora.gob.pe", role: "Enlace Técnico" };
-
-  const team: ProjectTeamMember[] = official ? (governance.projectTeam?.length ? governance.projectTeam : [{name:"Pendiente",role:"Pendiente",organization:"Pendiente"}]) : governance.projectTeam && governance.projectTeam.length > 0
-    ? governance.projectTeam
-    : [
-        {
-          name: "Lic. Miguel Ángel Vásquez",
-          role: "Coordinador General de Proyecto (UGP)",
-          organization: project.agency || "Agencia Implementadora",
-          isPermanent: true,
-        },
-        {
-          name: "Econ. Patricia Morales Wong",
-          role: "Especialista de Administración y Finanzas",
-          organization: project.agency || "Agencia Implementadora",
-          isPermanent: true,
-        },
-        {
-          name: "Ing. Carlos Mendoza R.",
-          role: "Especialista Técnico de Monitoreo",
-          organization: governance.executingEntity || "Entidad Ejecutora",
-          isPermanent: true,
-        },
-      ];
-
-  const components = project.components && project.components.length > 0
-    ? project.components
-    : [
-        {
-          number: 1,
-          title: "Fortalecimiento del marco institucional, normativo y gobernanza multinivel",
-          description: "Mecanismos de coordinación intersectorial, políticas públicas y capacidades técnicas operativas.",
-          budgetUSD: Math.round(finance.donationUSD * 0.35),
-        },
-        {
-          number: 2,
-          title: "Gestión sostenible de paisajes, restauración ecológica y cadenas de valor",
-          description: "Implementación en campo de prácticas sostenibles, conservación de biodiversidad y bionegocios comunitarios.",
-          budgetUSD: Math.round(finance.donationUSD * 0.40),
-        },
-        {
-          number: 3,
-          title: "Monitoreo, gestión del conocimiento y lecciones aprendidas",
-          description: "Sistemas de información, auditorías independientes y réplica de buenas prácticas a escala nacional.",
-          budgetUSD: Math.round(finance.donationUSD * 0.25),
-        },
-      ];
+    ? governance.nationalDirector : { name: String(governance.nationalDirector || "Pendiente") };
+  const agencyContact: StaffContact = governance.implementingAgencyContact ?? { name: "Pendiente" };
+  const execContact: StaffContact = governance.executingEntityContact ?? { name: "Pendiente" };
+  const team = governance.projectTeam ?? [];
+  const components = project.components ?? [];
 
   return (
     <div style={{ width: "100%", padding: "0 0 30px 0" }}>
@@ -248,7 +115,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
               </td>
               <th className="apec-label" style={{ width: "16%" }}>Reposición GEF:</th>
               <td className="apec-value" style={{ width: "23%" }}>
-                {formatGefCycleWithPeriod(project.gefPhase) || (project.fund === "GEF" ? "GEF-8 (2022–2026)" : "—")}
+                {formatGefCycleWithPeriod(project.gefPhase) || "—"}
               </td>
               <th className="apec-label" style={{ width: "14%" }}>Acrónimo:</th>
               <td className="apec-value" style={{ width: "14%", fontWeight: 600 }}>
@@ -264,7 +131,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         {activeTab === "proposal" && (
           <div>
             {proposalView === "budget" ? (
-              official ? <div><button className="apec-toolbar-link" onClick={()=>setProposalView("sheet")}>Volver</button><table className="apec-cell-table"><thead><tr><th>Componente</th><th>Presupuesto GEF (USD)</th></tr></thead><tbody>{components.map(c=><tr key={c.number}><td>{c.title}</td><td>{formatUSD(c.budgetUSD)}</td></tr>)}<tr><td>PMC</td><td>{formatUSD(official.pmcUSD)}</td></tr><tr><td>Total presupuesto por componentes y PMC</td><td>{formatUSD(components.reduce((sum,c)=>sum+(c.budgetUSD??0),0)+official.pmcUSD)}</td></tr></tbody></table></div> : <ProposalBudgetView project={project} onBack={() => setProposalView("sheet")}/>
+              official ? <div><button className="apec-toolbar-link" onClick={()=>setProposalView("sheet")}>Volver</button><table className="apec-cell-table"><thead><tr><th>Componente</th><th>Presupuesto GEF (USD)</th></tr></thead><tbody>{components.map(c=><tr key={c.number}><td>{c.title}</td><td>{formatUSD(c.budgetUSD)}</td></tr>)}<tr><td>PMC</td><td>{formatUSD(official.pmcUSD)}</td></tr><tr><td>Total presupuesto por componentes y PMC</td><td>{formatUSD(components.length && components.every(c=>c.budgetUSD!==undefined) ? components.reduce((sum,c)=>sum+(c.budgetUSD??0),0)+official.pmcUSD : undefined)}</td></tr></tbody></table></div> : <ProposalBudgetView project={project} onBack={() => setProposalView("sheet")}/>
             ) : (
               <div>
                 {/* Barra de Herramientas Estilo APEC */}
@@ -328,22 +195,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 <tr>
                   <td className="apec-form-label">Nombre en inglés</td>
                   <td className="apec-form-val" style={{ color: "var(--ink-secondary)" }}>
-                    {project.nameEn ||
-                      (project.acronym === "CLIMA"
-                        ? "Capacity Building for Climate Action in Peru"
-                        : project.acronym === "BIODIV-2030"
-                        ? "Post-2020 Global Biodiversity Framework and Fragile Ecosystems Restoration"
-                        : project.acronym === "AMAZONIA"
-                        ? "Sustainable Management and Conservation of Amazonian Ecosystems"
-                        : project.acronym === "PUTUMAYO"
-                        ? "Binational Integrated Water Resources Management in Putumayo Basin"
-                        : project.acronym === "ANDES"
-                        ? "Regional Programme for Andean Landscape Restoration"
-                        : project.acronym === "MERCURIO-CERO"
-                        ? "Elimination of Mercury Use in Artisanal and Small-Scale Gold Mining (ASGM)"
-                        : project.acronym === "RESIDUOS"
-                        ? "Waste Management and Persistent Organic Pollutants Reduction"
-                        : project.name)}
+                    {project.nameEn || "—"}
                   </td>
                 </tr>
 
@@ -355,7 +207,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                   <td className="apec-form-val">
                     {project.objective ||
                       project.description ||
-                      "Fortalecer la conservación y gestión sostenible de ecosistemas prioritarios, restaurar paisajes degradados y consolidar la gobernanza ambiental e indígena en el marco de los compromisos climáticos del Perú."}
+                      "—"}
                   </td>
                 </tr>
 
@@ -375,25 +227,25 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         <tr>
                           <td>Hectáreas de ecosistemas bajo conservación y manejo sostenible</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
-                            {project.impact?.targetHectares || "1,250,000 ha"}
+                            {project.impact?.targetHectares || "—"}
                           </td>
                         </tr>
                         <tr>
                           <td>Beneficiarios directos (con enfoque de género e intercultural)</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
-                            {project.impact?.directBeneficiaries || "48,500 personas (49% mujeres)"}
+                            {project.impact?.directBeneficiaries || "—"}
                           </td>
                         </tr>
                         <tr>
                           <td>Comunidades nativas y campesinas fortalecidas</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
-                            {project.impact?.communitiesCount || "32 comunidades"}
+                            {project.impact?.communitiesCount || "—"}
                           </td>
                         </tr>
                         <tr>
                           <td>Reducción o captura directa de gases de efecto invernadero (GEI)</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
-                            {project.impact?.co2Reduction || "3.8 Mt CO2eq"}
+                            {project.impact?.co2Reduction || "—"}
                           </td>
                         </tr></>}
                       </tbody>
@@ -433,7 +285,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                   <td className="apec-form-label">Resultado esperado</td>
                   <td className="apec-form-val">
                     {project.expectedOutcome ||
-                      "Ecosistemas críticos bajo manejo efectivo, capacidades institucionales y comunitarias consolidadas a nivel descentralizado, y reducción de vulnerabilidad climática alineada a las metas del NDC Perú y tratados internacionales."}
+                      "—"}
                   </td>
                 </tr>
 
@@ -443,7 +295,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                     Área focal<span className="apec-req-star">*</span>
                   </td>
                   <td className="apec-form-val">
-                    {project.focal || "Multitemático"}
+                    {project.focal || "—"}
                   </td>
                 </tr>
 
@@ -463,14 +315,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                       <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
                         <div><span style={{ color: "#475569" }}>Ámbito:</span> Nacional</div>
                         <div><span style={{ color: "#475569" }}>Región / Departamento:</span> {project.region}</div>
-                        <div><span style={{ color: "#475569" }}>Provincia:</span> {project.province || project.region}</div>
-                        <div><span style={{ color: "#475569" }}>Distrito:</span> {project.district || "Distritos priorizados de la cuenca"}</div>
+                        <div><span style={{ color: "#475569" }}>Provincia:</span> {project.province || "—"}</div>
+                        <div><span style={{ color: "#475569" }}>Distrito:</span> {project.district || "—"}</div>
                       </div>
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
                         <div><span style={{ color: "#475569" }}>Ámbito:</span> {project.scope} (Regional / Global)</div>
-                        <div><span style={{ color: "#475569" }}>Países participantes:</span> {project.participatingCountries?.join(", ") || `${project.country || "Perú"} y países fronterizos`}</div>
-                        <div><span style={{ color: "#475569" }}>Región Transfronteriza / Cuenca:</span> {project.transboundaryRegion || "Cuenca transfronteriza compartida"}</div>
+                        <div><span style={{ color: "#475569" }}>Países participantes:</span> {project.participatingCountries?.join(", ") || "—"}</div>
+                        <div><span style={{ color: "#475569" }}>Región Transfronteriza / Cuenca:</span> {project.transboundaryRegion || "—"}</div>
                       </div>
                     )}
                   </td>
@@ -526,29 +378,26 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         <tr>
                           <td>- Financiamiento Perú (Contrapartida Nacional y Socios)</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700, color: "#0284c7" }}>
-                            {official ? formatUSD(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD) : formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}
+                            {formatUSD(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD)}
                           </td>
                         </tr>
                         <tr>
                           <td>- PPG (Project Preparation Grant)</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)" }}>
-                            {official ? formatUSD(finance.ppgUSD ?? finance.national?.ppgUSD) : formatUSD(finance.national?.ppgUSD || 200000)}
+                            {formatUSD(finance.ppgUSD ?? finance.national?.ppgUSD)}
                           </td>
                         </tr>
                         <tr>
                           <td>- FEE de la Agencia Implementadora</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)" }}>
-                            {finance.feeBreakdownUSD?.length ? formatUSD(finance.feeUSD)+" ("+finance.feeBreakdownUSD.map(n=>n.toLocaleString("en-US")).join(" + ")+")" : official ? formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD) : formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}
+                            {finance.feeBreakdownUSD?.length ? formatUSD(finance.feeUSD)+" ("+finance.feeBreakdownUSD.map(n=>n.toLocaleString("en-US")).join(" + ")+")" : formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}
                           </td>
                         </tr>
                         {official && <tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td style={{textAlign:"right"}}>{formatUSD(official.pmcUSD)}</td></tr>}
                         <tr style={{ background: "var(--surface-alt)", fontWeight: 700 }}>
                           <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", color: "var(--primary)" }}>
-                            {official ? formatUSD(finance.totalProjectUSD) : formatUSD(
-                              finance.donationUSD +
-                                (finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))
-                            )}
+                            {formatUSD(finance.totalProjectUSD)}
                           </td>
                         </tr>
                       </tbody>
@@ -587,22 +436,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                     <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                       <div>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Agencia Implementadora:</span>{" "}
-                        {project.agency || "PNUD"} ({agencyContact.contactPerson || agencyContact.name})
+                        {project.agency || "—"} ({agencyContact.contactPerson || agencyContact.name})
                       </div>
                       <div>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Líder:</span>{" "}
-                        {project.entity || governance.leadingEntity || "MINAM"}
+                        {project.entity || governance.leadingEntity || "—"}
                         {governance.leadingSector && governance.leadingSector.trim() !== ""
                           ? ` (Sector: ${governance.leadingSector})`
-                          : official ? "" : " (Sector Ambiental - MINAM)"}
+                          : ""}
                       </div>
                       <div>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Beneficiarios:</span>{" "}
-                        <span style={{whiteSpace:"pre-line"}}>{governance.beneficiaryRep || (official ? "Pendiente" : "Comunidades nativas, gobiernos regionales y organizaciones locales de productores")}</span>
+                        <span style={{whiteSpace:"pre-line"}}>{governance.beneficiaryRep || "Pendiente"}</span>
                       </div>
                       <div>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Ejecutora:</span>{" "}
-                        {governance.executingEntity || "SERNANP / MINAM"} ({execContact.contactPerson || execContact.name})
+                        {governance.executingEntity || "—"} ({execContact.contactPerson || execContact.name})
                       </div>
                     </div>
                   </td>
@@ -612,7 +461,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 <tr>
                   <td className="apec-form-label">Órgano encargado por Dirección General</td>
                   <td className="apec-form-val">
-                    {governance.minamDirection || "Dirección General de Diversidad Biológica (DGDB)"}
+                    {governance.minamDirection || "—"}
                   </td>
                 </tr>
 
@@ -652,7 +501,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                           <tr key={idx}>
                             <td style={{ fontWeight: 600 }}>{m.name}</td>
                             <td>{m.role}</td>
-                            <td>{m.organization || "Unidad de Gestión del Proyecto (UGP)"}</td>
+                            <td>{m.organization || "—"}</td>
                             <td>{m.email || "Pendiente"}</td>
                           </tr>
                         ))}

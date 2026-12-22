@@ -171,11 +171,11 @@ export const ProjectTableView: React.FC = () => {
                       {p.id}
                     </td>
                     <td>
-                      {formatGefCycleWithPeriod(p.gefPhase) || (p.fund === "GEF" ? "GEF-8 (2022–2026)" : "—")}
+                      {formatGefCycleWithPeriod(p.gefPhase) || "—"}
                     </td>
                     <td>
                       <span style={{ fontSize: "12.5px", color: "#334155" }}>
-                        {p.focal || "Multitemático"}
+                        {p.focal || "—"}
                       </span>
                     </td>
                     <td>
@@ -183,7 +183,7 @@ export const ProjectTableView: React.FC = () => {
                     </td>
                     <td>
                       <span style={{ fontWeight: "600", color: "#1e293b", fontSize: "12px" }}>
-                        {p.entity || "MINAM"}
+                        {p.entity || "—"}
                       </span>
                     </td>
                     <td>{p.scope}</td>

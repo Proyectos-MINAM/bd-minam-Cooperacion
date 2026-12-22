@@ -13,3 +13,14 @@ export async function saveProjectRemote(p:Project):Promise<void>{
  const {data,error}=await supabase.from("projects").update(payload).eq("id",p.id).eq("revision",revision).select("revision").maybeSingle();
  if(error)throw error;if(!data)throw new Error("El registro cambió o no tiene permiso. Recargue antes de editar.");revisions.set(p.id,data.revision);
 }
+
+// An INSERT of the entire batch is atomic; a duplicate primary key rejects the whole request.
+export async function importNewProjects(projects:Project[]):Promise<void>{
+ const ids=projects.map(p=>p.id);
+ if(new Set(ids).size!==ids.length)throw new Error("El lote contiene ID duplicados.");
+ const {data,error:checkError}=await supabase.from("projects").select("id").in("id",ids);
+ if(checkError)throw new Error("No se pudo verificar la existencia de los expedientes: "+checkError.message);
+ if(data?.length)throw new Error("ID existentes: "+data.map(p=>p.id).join(", ")+". No se importó ningún proyecto.");
+ const {error}=await supabase.from("projects").insert(projects.map(p=>({id:p.id,name:p.name,acronym:p.acronym,technical_data:{...p,approved:false},published:false})));
+ if(error)throw new Error("No se importó el lote: "+error.message);
+}

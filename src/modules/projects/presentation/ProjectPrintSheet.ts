@@ -1,7 +1,10 @@
-import type { Project, StaffContact, ProjectTeamMember, ProjectComponent } from "../domain/Project";
+import type { Project, StaffContact, FinancialDetails } from "../domain/Project";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
 
-export function printProjectTechSheet(p: Project): void {
+import { escapePrintData } from "../../../core/escapePrintData";
+
+export function printProjectTechSheet(project: Project): void {
+  const p = escapePrintData(project);
   const today = new Date().toLocaleDateString("es-PE", {
     year: "numeric",
     month: "long",
@@ -17,147 +20,14 @@ export function printProjectTechSheet(p: Project): void {
     return "US$ " + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
-  // Estructura financiera según ANEXO 2 MINAM
-  const finance = p.finance || {
-    donationUSD: p.amountUSD || 4000000,
-    totalProjectUSD: (p.amountUSD || 4000000) * 3,
-    national: {
-      ppgUSD: 150000,
-      ppgFeeUSD: 14250,
-      executionBudgetUSD: (p.amountUSD || 4000000) - 150000,
-      executionFeeUSD: Math.round(((p.amountUSD || 4000000) - 150000) * 0.095),
-      adminCostsExecutingEntityUSD: 180000,
-      cofinancingCountryUSD: (p.amountUSD || 4000000) * 2.5,
-    },
-    regionalGlobal: {
-      totalExecutionBudgetUSD: (p.amountUSD || 4000000) * 2.5,
-      peruExecutionBudgetUSD: p.amountUSD || 4000000,
-      adminCostsExecutingEntityUSD: 250000,
-      cofinancingCountryUSD: (p.amountUSD || 4000000) * 2,
-    },
-    ppgUSD: 150000,
-    feeUSD: 380000,
-    cofinancingUSD: (p.amountUSD || 4000000) * 2.5,
-    peruBudgetUSD: p.amountUSD || 4000000,
-  };
-
-  // Gobernanza institucional ANEXO 2 MINAM
-  const governance = p.governance || {
-    leadingEntity: p.entity || "MINAM",
-    leadingSector: "",
-    minamDirection: "Dirección General de Diversidad Biológica (DGDB)",
-    nationalDirector: {
-      name: "Biól. José Álvarez Alonso",
-      email: "jalvarez@minam.gob.pe",
-      role: "Director General de Diversidad Biológica",
-    },
-    specialist: {
-      name: "Ing. Carmen Rosa Benítez",
-      email: "cbenitez@minam.gob.pe",
-      role: "Especialista en Gestión de Ecosistemas y Biodiversidad",
-    },
-    implementingAgencyContact: {
-      name: p.agency || "PNUD",
-      contactPerson: "Mg. Sofía Castro",
-      email: "sofia.castro@undp.org",
-      role: "Oficial de Programa de Ambiente y Sostenibilidad",
-    },
-    executingEntity: "Servicio Nacional de Áreas Naturales Protegidas por el Estado (SERNANP)",
-    executingEntityContact: {
-      name: "SERNANP",
-      contactPerson: "Blgo. Pedro Gamboa Moquillaza",
-      email: "pgamboa@sernanp.gob.pe",
-      role: "Coordinador General de Proyectos",
-    },
-    minamRep: "Viceministerio de Desarrollo Estratégico de los Recursos Naturales",
-    agencyRep: `${p.agency || "PNUD"} - Representación Residente en el Perú`,
-    beneficiaryRep: "Gobiernos Regionales, Gobiernos Locales y Organizaciones de la Sociedad Civil",
-    steeringCommittee: "Comité Directivo Tripartito MINAM - Agencia - Ejecutora",
-    projectTeam: [
-      {
-        name: "Lic. Miguel Ángel Vásquez",
-        role: "Coordinador General de Proyecto (UGP)",
-        organization: "Agencia Implementadora",
-        isPermanent: true,
-      },
-      {
-        name: "Econ. Patricia Morales Wong",
-        role: "Especialista de Administración y Adquisiciones",
-        organization: "Agencia Implementadora",
-        isPermanent: true,
-      },
-      {
-        name: "Ing. Carlos Mendoza R.",
-        role: "Especialista Técnico de Campo y Enlace Regional",
-        organization: "Entidad Ejecutora",
-        isPermanent: true,
-      },
-      {
-        name: "Lic. Diana Flores P.",
-        role: "Especialista en Monitoreo, Evaluación y Salvaguardas",
-        organization: "Entidad Ejecutora",
-        isPermanent: true,
-      },
-    ],
-  };
-
+  const finance: Partial<FinancialDetails> = p.finance ?? {};
+  const governance = p.governance ?? { minamDirection: "" };
   const director: StaffContact = typeof governance.nationalDirector === "object" && governance.nationalDirector !== null
-    ? governance.nationalDirector
-    : { name: String(governance.nationalDirector || "No designado"), email: "contacto@minam.gob.pe", role: "Director Nacional" };
-
-  const agencyContact: StaffContact = typeof governance.implementingAgencyContact === "object" && governance.implementingAgencyContact !== null
-    ? governance.implementingAgencyContact
-    : { name: p.agency || "Agencia", contactPerson: "Punto de contacto institucional", email: "contacto@agencia.org", role: "Oficial de Proyecto" };
-
-  const execContact: StaffContact = typeof governance.executingEntityContact === "object" && governance.executingEntityContact !== null
-    ? governance.executingEntityContact
-    : { name: governance.executingEntity || "Entidad Ejecutora", contactPerson: "Coordinador Institucional", email: "contacto@ejecutora.gob.pe", role: "Enlace Técnico" };
-
-  const team: ProjectTeamMember[] = official ? (governance.projectTeam?.length ? governance.projectTeam : [{name:"Pendiente",role:"Pendiente",organization:"Pendiente"}]) : governance.projectTeam && governance.projectTeam.length > 0
-    ? governance.projectTeam
-    : [
-        {
-          name: "Lic. Miguel Ángel Vásquez",
-          role: "Coordinador General de Proyecto (UGP)",
-          organization: p.agency || "Agencia Implementadora",
-          isPermanent: true,
-        },
-        {
-          name: "Econ. Patricia Morales Wong",
-          role: "Especialista de Administración y Finanzas",
-          organization: p.agency || "Agencia Implementadora",
-          isPermanent: true,
-        },
-        {
-          name: "Ing. Carlos Mendoza R.",
-          role: "Especialista Técnico de Monitoreo",
-          organization: governance.executingEntity || "Entidad Ejecutora",
-          isPermanent: true,
-        },
-      ];
-
-  const components: ProjectComponent[] = p.components && p.components.length > 0
-    ? p.components
-    : [
-        {
-          number: 1,
-          title: "Fortalecimiento del marco institucional, normativo y gobernanza multinivel",
-          description: "Mecanismos de coordinación intersectorial, políticas públicas y capacidades técnicas operativas.",
-          budgetUSD: Math.round(finance.donationUSD * 0.35),
-        },
-        {
-          number: 2,
-          title: "Gestión sostenible de paisajes, restauración ecológica y cadenas de valor",
-          description: "Implementación en campo de prácticas sostenibles, conservación de biodiversidad y bionegocios comunitarios.",
-          budgetUSD: Math.round(finance.donationUSD * 0.40),
-        },
-        {
-          number: 3,
-          title: "Monitoreo, gestión del conocimiento y lecciones aprendidas",
-          description: "Sistemas de información, auditorías independientes y réplica de buenas prácticas a escala nacional.",
-          budgetUSD: Math.round(finance.donationUSD * 0.25),
-        },
-      ];
+    ? governance.nationalDirector : { name: String(governance.nationalDirector || "Pendiente") };
+  const agencyContact: StaffContact = governance.implementingAgencyContact ?? { name: "Pendiente" };
+  const execContact: StaffContact = governance.executingEntityContact ?? { name: "Pendiente" };
+  const team = governance.projectTeam ?? [];
+  const components = p.components ?? [];
 
   // Filas del equipo
   const teamRowsHtml = team
@@ -166,7 +36,7 @@ export function printProjectTechSheet(p: Project): void {
       <tr>
         <td>${m.name}</td>
         <td>${m.role}</td>
-        <td>${m.organization || "Unidad de Gestión del Proyecto (UGP)"}</td>
+        <td>${m.organization || "—"}</td>
         <td>${m.email || "Pendiente"}</td>
       </tr>`
     )
@@ -195,6 +65,7 @@ export function printProjectTechSheet(p: Project): void {
     <html lang="es">
     <head>
       <meta charset="utf-8">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; form-action 'none'">
       <title>Ficha Técnica Oficial - ${p.id}</title>
       <link rel="preconnect" href="https://fonts.googleapis.com">
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -498,7 +369,7 @@ export function printProjectTechSheet(p: Project): void {
 
       <header class="app-header-print">
         <div class="header-brand-print">
-          <img src="${logoUrl}" alt="República del Perú - Ministerio del Ambiente" onerror="this.style.display='none'">
+          <img src="${logoUrl}" alt="República del Perú - Ministerio del Ambiente">
           <div class="brand-text-print">
             <h1>Base de Datos de Cooperación Internacional en el sector Ambiente</h1>
             <span>Oficina General de Cooperación y Asuntos Internacionales</span>
@@ -522,7 +393,7 @@ export function printProjectTechSheet(p: Project): void {
             <th class="apec-label" style="width: 12%;">ID:</th>
             <td class="apec-value" style="width: 21%; font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #005a36;">${p.id}</td>
             <th class="apec-label" style="width: 16%;">Reposición GEF:</th>
-            <td class="apec-value" style="width: 23%;">${formatGefCycleWithPeriod(p.gefPhase) || (p.fund === "GEF" ? "GEF-8 (2022–2026)" : "—")}</td>
+            <td class="apec-value" style="width: 23%;">${formatGefCycleWithPeriod(p.gefPhase) || "—"}</td>
             <th class="apec-label" style="width: 14%;">Acrónimo:</th>
             <td class="apec-value" style="width: 14%; font-weight: 600;">${p.acronym || "—"}</td>
           </tr>
@@ -546,22 +417,7 @@ export function printProjectTechSheet(p: Project): void {
           <tr>
             <td class="apec-form-label">Nombre en inglés</td>
             <td class="apec-form-val" style="color: #475569;">
-              ${p.nameEn ||
-                (p.acronym === "CLIMA"
-                  ? "Capacity Building for Climate Action in Peru"
-                  : p.acronym === "BIODIV-2030"
-                  ? "Post-2020 Global Biodiversity Framework and Fragile Ecosystems Restoration"
-                  : p.acronym === "AMAZONIA"
-                  ? "Sustainable Management and Conservation of Amazonian Ecosystems"
-                  : p.acronym === "PUTUMAYO"
-                  ? "Binational Integrated Water Resources Management in Putumayo Basin"
-                  : p.acronym === "ANDES"
-                  ? "Regional Programme for Andean Landscape Restoration"
-                  : p.acronym === "MERCURIO-CERO"
-                  ? "Elimination of Mercury Use in Artisanal and Small-Scale Gold Mining (ASGM)"
-                  : p.acronym === "RESIDUOS"
-                  ? "Waste Management and Persistent Organic Pollutants Reduction"
-                  : p.name)}
+              ${p.nameEn || "—"}
             </td>
           </tr>
 
@@ -571,7 +427,7 @@ export function printProjectTechSheet(p: Project): void {
               Objetivo<span class="apec-req-star">*</span>
             </td>
             <td class="apec-form-val">
-              ${p.objective || p.description || "Fortalecer la conservación y gestión sostenible de ecosistemas prioritarios, restaurar paisajes degradados y consolidar la gobernanza ambiental e indígena en el marco de los compromisos climáticos del Perú."}
+              ${p.objective || p.description || "—"}
             </td>
           </tr>
 
@@ -590,19 +446,19 @@ export function printProjectTechSheet(p: Project): void {
                   ${official ? official.indicators.map(r=>`<tr><td>${r.label}</td><td>${r.target}</td></tr>`).join("") + (official.indicatorNote ? `<tr><td colspan="2">${official.indicatorNote}</td></tr>` : "") : `
                   <tr>
                     <td>Hectáreas de ecosistemas bajo conservación y manejo sostenible</td>
-                    <td style="text-align: right; font-weight: 700;">${p.impact?.targetHectares || "1,250,000 ha"}</td>
+                    <td style="text-align: right; font-weight: 700;">${p.impact?.targetHectares || "—"}</td>
                   </tr>
                   <tr>
                     <td>Beneficiarios directos (con enfoque de género e intercultural)</td>
-                    <td style="text-align: right; font-weight: 700;">${p.impact?.directBeneficiaries || "48,500 personas (49% mujeres)"}</td>
+                    <td style="text-align: right; font-weight: 700;">${p.impact?.directBeneficiaries || "—"}</td>
                   </tr>
                   <tr>
                     <td>Comunidades nativas y campesinas fortalecidas</td>
-                    <td style="text-align: right; font-weight: 700;">${p.impact?.communitiesCount || "32 comunidades"}</td>
+                    <td style="text-align: right; font-weight: 700;">${p.impact?.communitiesCount || "—"}</td>
                   </tr>
                   <tr>
                     <td>Reducción o captura directa de gases de efecto invernadero (GEI)</td>
-                    <td style="text-align: right; font-weight: 700;">${p.impact?.co2Reduction || "3.8 Mt CO2eq"}</td>
+                    <td style="text-align: right; font-weight: 700;">${p.impact?.co2Reduction || "—"}</td>
                   </tr>
 `}
                 </tbody>
@@ -641,7 +497,7 @@ export function printProjectTechSheet(p: Project): void {
           <tr>
             <td class="apec-form-label">Resultado esperado</td>
             <td class="apec-form-val">
-              ${p.expectedOutcome || "Ecosistemas críticos bajo manejo efectivo, capacidades institucionales y comunitarias consolidadas a nivel descentralizado, y reducción de vulnerabilidad climática alineada a las metas del NDC Perú y tratados internacionales."}
+              ${p.expectedOutcome || "—"}
             </td>
           </tr>
 
@@ -651,7 +507,7 @@ export function printProjectTechSheet(p: Project): void {
               Área focal<span class="apec-req-star">*</span>
             </td>
             <td class="apec-form-val">
-              ${p.focal || "Multitemático"}
+              ${p.focal || "—"}
             </td>
           </tr>
 
@@ -712,20 +568,20 @@ export function printProjectTechSheet(p: Project): void {
                   </tr>
                   <tr>
                     <td>- Financiamiento Perú (Contrapartida Nacional y Socios)</td>
-                    <td style="text-align: right; font-weight: 700; color: #0284c7;">${official ? formatUSD(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD) : formatUSD(finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5))}</td>
+                    <td style="text-align: right; font-weight: 700; color: #0284c7;">${formatUSD(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD)}</td>
                   </tr>
                   <tr>
                     <td>- PPG (Project Preparation Grant)</td>
-                    <td style="text-align: right;">${official ? formatUSD(finance.ppgUSD ?? finance.national?.ppgUSD) : formatUSD(finance.national?.ppgUSD || 200000)}</td>
+                    <td style="text-align: right;">${formatUSD(finance.ppgUSD ?? finance.national?.ppgUSD)}</td>
                   </tr>
                   <tr>
                     <td>- FEE de la Agencia Implementadora</td>
-                    <td style="text-align: right;">${finance.feeBreakdownUSD?.length ? formatUSD(finance.feeUSD)+" ("+finance.feeBreakdownUSD.map(n=>n.toLocaleString("en-US")).join(" + ")+")" : official ? formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD) : formatUSD(finance.national?.executionFeeUSD || Math.round(finance.donationUSD * 0.09))}</td>
+                    <td style="text-align: right;">${finance.feeBreakdownUSD?.length ? formatUSD(finance.feeUSD)+" ("+finance.feeBreakdownUSD.map(n=>n.toLocaleString("en-US")).join(" + ")+")" : formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}</td>
                   </tr>
                   ${official ? `<tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td>${formatUSD(official.pmcUSD)}</td></tr>` : ""}
                   <tr style="background: #f1f5f9; font-weight: 700;">
                     <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
-                    <td style="text-align: right; color: #005a36;">${official ? formatUSD(finance.totalProjectUSD) : formatUSD(finance.donationUSD + (finance.cofinancingUSD || finance.national?.cofinancingCountryUSD || Math.round(finance.donationUSD * 3.5)))}</td>
+                    <td style="text-align: right; color: #005a36;">${formatUSD(finance.totalProjectUSD)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -759,10 +615,10 @@ export function printProjectTechSheet(p: Project): void {
             <td class="apec-form-label">Gobernanzas</td>
             <td class="apec-form-val">
               <div style="display: flex; flex-direction: column; gap: 5px;">
-                <div><span style="color: #475569; font-weight: 600;">Agencia Implementadora:</span> ${p.agency || "PNUD"} (${agencyContact.contactPerson || agencyContact.name})</div>
-                <div><span style="color: #475569; font-weight: 600;">Entidad Líder:</span> ${p.entity || governance.leadingEntity || "MINAM"} ${official ? "" : "(Sector Ambiental - MINAM)"}</div>
-                <div><span style="color: #475569; font-weight: 600;">Beneficiarios:</span> ${governance.beneficiaryRep || (official ? "Pendiente" : "Comunidades nativas, gobiernos regionales y organizaciones locales de productores")}</div>
-                <div><span style="color: #475569; font-weight: 600;">Entidad Ejecutora:</span> ${governance.executingEntity || "SERNANP / MINAM"} (${execContact.contactPerson || execContact.name})</div>
+                <div><span style="color: #475569; font-weight: 600;">Agencia Implementadora:</span> ${p.agency || "—"} (${agencyContact.contactPerson || agencyContact.name})</div>
+                <div><span style="color: #475569; font-weight: 600;">Entidad Líder:</span> ${p.entity || governance.leadingEntity || "—"} ${""}</div>
+                <div><span style="color: #475569; font-weight: 600;">Beneficiarios:</span> ${governance.beneficiaryRep || "Pendiente"}</div>
+                <div><span style="color: #475569; font-weight: 600;">Entidad Ejecutora:</span> ${governance.executingEntity || "—"} (${execContact.contactPerson || execContact.name})</div>
               </div>
             </td>
           </tr>
@@ -771,7 +627,7 @@ export function printProjectTechSheet(p: Project): void {
           <tr>
             <td class="apec-form-label">Órgano encargado por Dirección General</td>
             <td class="apec-form-val">
-              ${governance.minamDirection || "Dirección General de Diversidad Biológica (DGDB)"}
+              ${governance.minamDirection || "—"}
             </td>
           </tr>
 
@@ -820,17 +676,13 @@ export function printProjectTechSheet(p: Project): void {
         OGCAI · Oficina General de Cooperación y Asuntos Internacionales · cooperacion@minam.gob.pe · Sede Central: Av. Antonio Miroquesada 425, Magdalena del Mar, Lima.
       </div>
 
-      <script>
-        window.onload = function() {
-          setTimeout(function() {
-            window.print();
-          }, 300);
-        };
-      </script>
     </body>
     </html>
   `;
 
   printWindow.document.write(printHtml);
   printWindow.document.close();
+  const target = printWindow;
+  if (target.document.readyState === "complete") target.print();
+  else target.addEventListener("load", () => target.print(), {once:true});
 }

@@ -99,16 +99,15 @@ export const FullscreenGisView: React.FC = () => {
     const bounds: [number, number][] = [];
 
     filteredGisProjects.forEach((p) => {
-      for (const coords of (p.officialData?.locations.filter(l=>!selectedRegion||l.region===selectedRegion).map(l=>l.coords) || [p.coords || DEPARTMENT_COORDS[p.region] || PERU_CENTER])) {
+      for (const coords of (p.officialData?.locations.filter(l=>!selectedRegion||l.region===selectedRegion).map(l=>l.coords) || [p.coords?.some(Boolean) ? p.coords : DEPARTMENT_COORDS[p.region]].filter(Boolean))) {
+      if (!coords || !coords.every(Number.isFinite) || !coords.some(Boolean)) continue;
       bounds.push(coords);
 
-      const statusClass = p.status.toLowerCase().replace(/ó/g, "o");
-      const pinHtml = `
-        <div class="custom-map-pin pin-${statusClass}" title="${p.name}">
-          <span class="pin-pulse"></span>
-          <span class="pin-core"></span>
-        </div>
-      `;
+      const statusClass = ["Ejecución","Diseño","Cierre","Pendiente"].includes(p.status) ? p.status.toLowerCase().replace(/ó/g, "o") : "pendiente";
+      const pinHtml = document.createElement("div");
+      pinHtml.className = "custom-map-pin pin-" + statusClass;
+      pinHtml.title = p.name;
+      for(const className of ["pin-pulse","pin-core"]){const span=document.createElement("span");span.className=className;pinHtml.appendChild(span);}
 
       const customIcon = L.divIcon({
         className: "leaflet-custom-marker",

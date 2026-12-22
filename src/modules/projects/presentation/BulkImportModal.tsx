@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useProjects } from "../application/ProjectsContext";
 import type { Project } from "../domain/Project";
+import {parseProjectCsv} from "../application/projectCsv";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
 
 export const BulkImportModal: React.FC = () => {
@@ -63,63 +64,16 @@ export const BulkImportModal: React.FC = () => {
     if (!file) return;
 
     setFileName(file.name);
+    setParsedProjects([]);
     const reader = new FileReader();
 
     reader.onload = (event) => {
       try {
-        const text = event.target?.result as string;
-        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-        if (lines.length <= 1) {
-          alert("El archivo no contiene filas de datos.");
-          return;
-        }
-
-        const separator = lines[0].includes(";") ? ";" : ",";
-        const rows = lines.slice(1);
-        const imported: Project[] = [];
-
-        for (const row of rows) {
-          const cols = row.split(separator).map((c) => c.replace(/^"|"$/g, "").trim());
-          if (cols.length >= 2 && cols[0] && cols[1]) {
-            const don = Number(cols[17]) || 0;
-            const cofin = Number(cols[18]) || 0;
-
-            imported.push({
-              id: cols[0],
-              name: cols[1],
-              acronym: cols[2] || "",
-              year: Number(cols[3]) || new Date().getFullYear(),
-              type: (cols[4] as any) || "Proyecto individual",
-              scope: (cols[5] as any) || "Nacional",
-              status: (cols[6] as any) || "Diseño",
-              region: cols[7] || "Multiregional",
-              country: cols[8] || "Perú",
-              amount: cols[9] || (don > 0 ? `USD ${don.toLocaleString()}` : ""),
-              entity: cols[10] || "MINAM",
-              agency: cols[11] || "PNUD",
-              gefPhase: cols[12] || "GEF-8",
-              focal: cols[13] || "Biodiversidad",
-              treaty: cols[14] || "",
-              start: cols[15] || "",
-              end: cols[16] || "",
-              amountUSD: don,
-              coords: [-9.19, -75.015],
-              finance: {
-                donationUSD: don,
-                cofinancingUSD: cofin,
-              },
-              objective: cols[19] || "",
-              approved: true,
-              components: [],
-              docs: [],
-            });
-          }
-        }
-
+        const imported = parseProjectCsv(String(event.target?.result ?? ""));
         setParsedProjects(imported);
       } catch (err) {
         console.error("Error al procesar archivo CSV", err);
-        alert("Ocurrió un error al procesar el archivo. Verifique el formato.");
+        alert(err instanceof Error ? err.message : "No se pudo procesar el CSV.");
       }
     };
 
@@ -130,10 +84,7 @@ export const BulkImportModal: React.FC = () => {
   const handleConfirmImport = async () => {
     if (parsedProjects.length === 0) return;
     setIsProcessing(true);
-    await importProjects(parsedProjects);
-    setIsProcessing(false);
-    setParsedProjects([]);
-    setFileName("");
+    try {await importProjects(parsedProjects);setParsedProjects([]);setFileName("");} catch(err) {alert(err instanceof Error?err.message:"No se pudo importar el lote.");} finally {setIsProcessing(false);}
   };
 
   return (
@@ -168,7 +119,7 @@ export const BulkImportModal: React.FC = () => {
 
         <div style={{ overflowY: "auto", padding: "4px 0", flex: 1 }}>
           <p style={{ fontSize: "13px", color: "var(--ink-secondary)", marginBottom: "16px", lineHeight: "1.5" }}>
-            Este asistente permite incorporar la cartera oficial de proyectos de cooperación internacional al sistema en un solo paso mediante un archivo estandarizado en formato Excel o CSV.
+            Este asistente permite incorporar la cartera oficial de proyectos de cooperación internacional al sistema en un solo paso mediante un archivo estandarizado en formato CSV (exportado desde Excel).
           </p>
 
           {/* Bloque de 2 Columnas: Descargar Plantilla y Cargar Archivo */}
@@ -336,11 +287,11 @@ export const BulkImportModal: React.FC = () => {
                         </td>
                         {/* STYLE GUIDELINES: Texto normal sin chips */}
                         <td>
-                          {formatGefCycleWithPeriod(p.gefPhase) || (p.fund === "GEF" ? "GEF-8 (2022–2026)" : "—")}
+                          {formatGefCycleWithPeriod(p.gefPhase) || "—"}
                         </td>
                         <td>
                           <span style={{ fontSize: "12px", color: "var(--ink-secondary)" }}>
-                            {p.focal || "Multitemático"}
+                            {p.focal || "—"}
                           </span>
                         </td>
                         {/* STYLE GUIDELINES: Texto normal sin chips */}
@@ -349,7 +300,7 @@ export const BulkImportModal: React.FC = () => {
                         </td>
                         <td>
                           <span style={{ fontWeight: "600", fontSize: "12px", color: "var(--ink-primary)" }}>
-                            {p.entity || "MINAM"}
+                            {p.entity || "—"}
                           </span>
                         </td>
                         {/* STYLE GUIDELINES: Texto normal sin chips */}
@@ -394,7 +345,7 @@ export const BulkImportModal: React.FC = () => {
         >
           <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11.5px", color: "var(--ink-muted)" }}>
             <AlertCircle size={14} />
-            <span>Los proyectos importados se integrarán con visibilidad institucional.</span>
+            <span>Solo se crean proyectos nuevos; los ID existentes rechazan todo el lote.</span>
           </div>
 
           <div style={{ display: "flex", gap: "10px" }}>

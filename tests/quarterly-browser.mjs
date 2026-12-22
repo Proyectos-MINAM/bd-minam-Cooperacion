@@ -36,7 +36,8 @@ try{
  await set('.execution-section-dialog input[aria-label="Metas ejecutadas T2"]',"3");
  await wait(()=>ev("document.querySelector('.execution-section-dialog .quarterly-physical tbody').innerText.includes('50 %')"));
  await button("Guardar cambios",true);await wait(()=>ev("!document.querySelector('.execution-section-dialog')"));
- await send("Page.reload");await wait(()=>ev("document.querySelector('.quarterly-physical tbody')?.innerText.includes('50 %')"));
+ await ev("window.__quarterlyBeforeReload=true");
+ await send("Page.reload");await wait(()=>ev("!window.__quarterlyBeforeReload&&document.readyState==='complete'&&document.querySelector('.quarterly-physical tbody')?.innerText.includes('50 %')&&document.querySelector('.quarterly-financial tbody')?.innerText.includes('25 %')"));
  assert.equal(await ev("document.querySelector('.quarterly-financial tbody').innerText.includes('25 %')"),true);
  await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await sleep(200);
