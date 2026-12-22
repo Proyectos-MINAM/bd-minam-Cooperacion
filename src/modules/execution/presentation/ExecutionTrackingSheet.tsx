@@ -15,6 +15,7 @@ import { pirDocumentKey } from "../application/executionDocumentKeys";
 import { visibleSectionLabel } from "../application/visibleSections";
 import { closureCatalog, trackingCatalog, trackingValue } from "../application/ogcaiSheet";
 import { ExecutionGovernanceView } from "./ExecutionGovernanceView";
+import {FinancialExecutionTables} from "./FinancialExecutionTables";
 interface ExecutionTrackingSheetProps {
   project: Project;
 }
@@ -272,15 +273,21 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
             <table className="apec-cell-table"><thead><tr><th>PIR (documento)</th><th>Fecha</th><th>Observaciones / Calificación</th></tr></thead><tbody>
               {!record.monitoring.pir.pirDocuments.length&&<tr><td colSpan={3}>Pendiente de definir año y duración</td></tr>}{record.monitoring.pir.pirDocuments.map(p=><tr key={p.label}><td>{documentLink(p.label,pirDocumentKey(p.label))}</td><td>{p.date}</td><td>{<FormattedText value={p.summary}/>}</td></tr>)}
             </tbody></table>
-            <div className="execution-subheading"><h4>B. Reportes financieros trimestrales</h4>{sectionEdit("IX","financial","B. Reportes financieros trimestrales")}</div>
+            <div className="execution-subheading"><h4>B. Ejecución financiera trimestral</h4>{sectionEdit("IX","financial","B. Ejecución financiera trimestral")}</div>
+            <FinancialExecutionTables kind="financial" years={record.monitoring.financialExecution||[]} document={(key,label)=>documentLink(label,key)}/>
+            <div className="execution-subheading"><h4>C. Ejecución física y logros obtenidos</h4>{sectionEdit("IX","physical","C. Ejecución física y logros obtenidos")}</div>
+            <FinancialExecutionTables kind="physical" years={record.monitoring.financialExecution||[]} document={(key,label)=>documentLink(label,key)}/>
+            <details><summary>Reportes financieros y físicos históricos</summary>
+            <h4>Reportes financieros anteriores</h4>
             <table className="apec-cell-table execution-financial-reports"><thead><tr><th>Información</th><th>Período reportado</th><th>Fecha de remisión del reporte a la Agencia implementadora FMAM</th></tr></thead><tbody>
               {record.monitoring.quarterlyFinancial.map((q,i)=><tr key={i}><td>{documentLink(q.reportLabel,"IX. Monitoreo|financiero|"+i)}</td><td>{q.periodReported}</td><td>{q.agencySubmissionDate}<div>{documentLink(q.submissionDoc||"Documento de remisión","IX. Monitoreo|remision|"+i)}</div></td></tr>)}
             </tbody></table>
-            <div className="execution-subheading"><h4>C. Reporte trimestral de ejecución física y financiera</h4>{sectionEdit("IX","physical","C. Reporte trimestral de ejecución física y financiera")}</div>
+            <h4>Reportes físicos y financieros anteriores</h4>
             {(["UO","OGCAI"] as const).map(source=><div key={source}><h4>{source==="UO"?"Reportes de ejecución":"Informe consolidado OGCAI"}</h4>
               <table className="apec-cell-table execution-physical-reports"><thead><tr><th>Documento</th><th>Período reportado</th><th>Problemas identificados y Alertas</th></tr></thead><tbody>
                 {record.monitoring.quarterlyPhysicalFinancial.filter(q=>q.source===source).map(q=><tr key={q.evidenceKey}><td>{documentLink(q.reportLabel,q.evidenceKey||"")}</td><td>{q.periodReported}</td><td>{<FormattedText value={q.issuesAndActions}/>}<div>{<FormattedText value={q.alertsRequiringAttention}/>}</div></td></tr>)}
               </tbody></table></div>)}
+            </details>
             <details><summary>Alertas y seguimiento histórico</summary>{sectionEdit("IX","alerts","Alertas y seguimiento")}<FormattedText value={record.riskManagement.mainRisksSummary}/><FormattedText value={record.riskManagement.riskResponsesSummary}/>
               <table className="apec-cell-table"><thead><tr><th>Alerta</th><th>Acción</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead><tbody>{record.alerts.map(a=><tr key={a.id}><td>{<FormattedText value={a.alertDescription}/>}</td><td>{<FormattedText value={a.requiredAction}/>}</td><td>{a.responsible}</td><td>{a.deadline}</td><td>{a.status}</td></tr>)}</tbody></table>
               {(record.riskManagement.alertHistory||[]).map(a=><p key={a.id}>{a.date} · {a.riskOrAlert} · {a.response} · {a.status}</p>)}

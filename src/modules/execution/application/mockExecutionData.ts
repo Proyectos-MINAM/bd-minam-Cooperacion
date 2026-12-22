@@ -5,6 +5,7 @@ import { migrateExecutionDocumentKeys } from "./executionDocumentKeys";
 import { migrateGovernance } from "./governanceMigration";
 import { migrateDocumentCatalog } from "./documentCatalog";
 import { migrateOgcaiSheet } from "./ogcaiSheet";
+import {defaultFinancialYears} from "./financialExecution";
 
 const STORAGE_PREFIX = "minam_execution_tracking_v1_";
 
@@ -21,6 +22,7 @@ export function buildDefaultExecutionRecord(project: Project): ProjectExecutionR
     governance:{steeringCommitteeMembers:pending,committeeChair:pending,lastSessionDate:pending,pfoParticipation:pending,documents:[],committees:{directivo:committee(),tecnico:committee(),consultivo:committee()}},
     changeControls:[],ugpStaff:[],goodsAndServices:[],inceptionWorkshop:[],
     monitoring:{
+      financialExecution:defaultFinancialYears(project),
       pir:{pirPeriod:pending,actualExecutionStart:pending,firstDisbursement:pending,mtrPlannedDate:pending,mtrActualDateAndReport:pending,operationalCompletionPlanned:pending,operationalCompletionActual:pending,closurePlanned:pending,closureReport:pending,terminalEvaluation:pending,pirDocuments:[]},
       quarterlyFinancial:Array.from({length:4},(_,i)=>({reportLabel:"Reporte financiero "+(i+1),periodReported:"",agencySubmissionDate:pending,submissionDoc:""})),
       quarterlyPhysicalFinancial:[],quarterlyChecklist:[],mtr:[],terminalEvaluation:[]

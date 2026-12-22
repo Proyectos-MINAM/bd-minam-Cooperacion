@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {mkdtemp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+const dir=await mkdtemp(join(tmpdir(),"minam-quarterly-"));
+const vite=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","4186","--strictPort"],{stdio:"ignore",env:{...process.env,VITE_SUPABASE_URL:"http://127.0.0.1:19999",VITE_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_qa-fixture"}});
+const chrome=spawn("/usr/bin/google-chrome",["--headless=new","--no-sandbox","--disable-dev-shm-usage","--remote-debugging-port=9242","--user-data-dir="+dir,"about:blank"],{stdio:"ignore"});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let socket;
+async function wait(fn){for(let i=0;i<120;i++){try{const v=await fn();if(v)return v;}catch{}await sleep(100);}throw Error("Timeout esperando matriz trimestral");}
+try{
+ await wait(async()=>(await fetch("http://127.0.0.1:4186/tests/quarterly-browser.html")).ok);
+ const tab=await wait(async()=>(await(await fetch("http://127.0.0.1:9242/json")).json()).find(p=>p.type==="page"));
+ socket=new WebSocket(tab.webSocketDebuggerUrl);await new Promise(r=>socket.onopen=r);
+ let n=0;const pending=new Map();socket.onmessage=e=>{const m=JSON.parse(e.data);if(pending.has(m.id)){pending.get(m.id)(m);pending.delete(m.id);}};
+ const send=(method,params={})=>new Promise(r=>{const id=++n;pending.set(id,r);socket.send(JSON.stringify({id,method,params}));});
+ const ev=async expression=>{const r=(await send("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
+ const button=async(t,modal=false)=>ev(`[...document.querySelectorAll('${modal?".execution-section-dialog ":""}button')].find(b=>b.innerText.includes(${JSON.stringify(t)})).click()`);
+ const set=(selector,value)=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event("input",{bubbles:true}));})()`);
+ await send("Page.navigate",{url:"http://127.0.0.1:4186/tests/quarterly-browser.html"});
+ await wait(()=>ev("!!document.querySelector('.quarterly-financial')"));
+ assert.equal(await ev("document.querySelector('.quarterly-financial thead tr').innerText.includes('2DO TRIMESTRE')"),false);
+ assert.equal(await ev("document.querySelector('.quarterly-physical thead tr').innerText.includes('2DO TRIMESTRE')"),false);
+ await button("Editar financiera");await wait(()=>ev("!!document.querySelector('.execution-section-dialog')"));
+ await set('.execution-section-dialog input[aria-label="Año de ejercicio"]',"2024");
+ await set('.execution-section-dialog input[aria-label$="Presupuesto T1"]',"100");
+ await set('.execution-section-dialog input[aria-label$="Ejecución T1"]',"25");
+ await wait(()=>ev("document.querySelector('.execution-section-dialog .quarterly-financial tbody tr').innerText.includes('25 %')"));
+ await button("Agregar trimestre",true);await wait(()=>ev("document.querySelector('.execution-section-dialog .quarterly-financial thead').innerText.includes('2DO TRIMESTRE')"));
+ await button("Guardar cambios",true);await wait(()=>ev("!document.querySelector('.execution-section-dialog')"));
+ assert.equal(await ev("document.querySelector('.quarterly-physical thead').innerText.includes('2DO TRIMESTRE')"),true);
+ await button("Editar física");await wait(()=>ev("!!document.querySelector('.execution-section-dialog')"));
+ await set('.execution-section-dialog input[aria-label="Metas programadas según POA"]',"10");
+ await set('.execution-section-dialog input[aria-label="Metas ejecutadas T1"]',"2");
+ await set('.execution-section-dialog input[aria-label="Metas ejecutadas T2"]',"3");
+ await wait(()=>ev("document.querySelector('.execution-section-dialog .quarterly-physical tbody').innerText.includes('50 %')"));
+ await button("Guardar cambios",true);await wait(()=>ev("!document.querySelector('.execution-section-dialog')"));
+ await send("Page.reload");await wait(()=>ev("document.querySelector('.quarterly-physical tbody')?.innerText.includes('50 %')"));
+ assert.equal(await ev("document.querySelector('.quarterly-financial tbody').innerText.includes('25 %')"),true);
+ await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await sleep(200);
+ assert.equal(await ev("document.querySelector('.quarterly-scroll').scrollWidth>document.querySelector('.quarterly-scroll').clientWidth&&document.documentElement.scrollWidth<=innerWidth+2"),true);
+ console.log("PASS: editor real aislado, trimestre compartido, cálculos, guardado y reapertura, desplazamiento móvil.");
+}finally{socket?.close();vite.kill();chrome.kill();await sleep(400);await rm(dir,{recursive:true,force:true});}

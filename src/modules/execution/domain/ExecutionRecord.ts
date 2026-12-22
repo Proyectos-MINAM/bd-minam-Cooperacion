@@ -1,3 +1,4 @@
+import type {FinancialYear} from "../application/financialExecution";
 export interface ExecutionCoreIndicator {
   code: string;
   componentOrIndicator: string;
@@ -332,6 +333,7 @@ export interface ProjectExecutionRecord {
   goodsAndServices: ExecutionGoodsServiceContract[];
   inceptionWorkshop: ExecutionInceptionWorkshopRow[];
   monitoring: {
+    financialExecution?: FinancialYear[];
     pir: ExecutionPirSummary;
     quarterlyFinancial: ExecutionQuarterlyFinancial[];
     quarterlyPhysicalFinancial: ExecutionQuarterlyPhysicalFinancial[];

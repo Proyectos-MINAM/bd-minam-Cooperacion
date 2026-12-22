@@ -2,6 +2,7 @@ import type {ProjectExecutionRecord} from "../domain/ExecutionRecord";
 import {evidenceKinds,governanceSessionKey,governanceDesignationKey} from "./governanceDocuments.ts";
 import {pirDocumentKey} from "./executionDocumentKeys.ts";
 import {trackingCatalog} from "./ogcaiSheet.ts";
+import {financialEvidenceKey} from "./financialExecution.ts";
 export type EvidenceSlot={key:string;label:string;hint:string;session?:string;kind?:string;occupied:boolean};
 export const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\.(pdf|docx|xlsx|pptx)$/i,"").replace(/[^a-z0-9]+/g," ").trim();
 export const evidenceStem=(s:string)=>normalize(s);
@@ -25,6 +26,13 @@ export function evidenceSlots(r:ProjectExecutionRecord):EvidenceSlot[]{
  r.monitoring.pir.pirDocuments.forEach(d=>add(pirDocumentKey(d.label),"Monitoreo · "+d.label,d.label));
  r.monitoring.quarterlyFinancial.forEach((d,i)=>{add("IX. Monitoreo|financiero|"+i,"Monitoreo · "+d.reportLabel,d.reportLabel);add("IX. Monitoreo|remision|"+i,"Monitoreo · Remisión · "+d.reportLabel);});
  r.monitoring.quarterlyPhysicalFinancial.forEach(d=>add(d.evidenceKey||"","Monitoreo · "+d.source+" · "+d.reportLabel));
+ (r.monitoring.financialExecution||[]).forEach(y=>{
+  y.rows.forEach(row=>{
+   add(financialEvidenceKey(y.id,row.id,"verification"),"Ejecución financiera · "+(y.year??"Sin año")+" · "+row.label+" · Medio de verificación");
+   add(financialEvidenceKey(y.id,row.id,"poa"),"Ejecución financiera · "+(y.year??"Sin año")+" · "+row.label+" · POA");
+  });
+  add("IX. Monitoreo|ejecucion-fisica|"+y.id,"Ejecución física · "+(y.year??"Sin año")+" · Medio de verificación");
+ });
  r.closure.items.forEach((d,i)=>add(d.evidenceKey||"XIII. Cierre|"+i,"Cierre · "+d.aspect,d.aspect));
  add("XIV. Validación|firma-elaboracion","Validación · Firma de elaboración");
  add("XIV. Validación|firma-revision","Validación · Firma de revisión");
