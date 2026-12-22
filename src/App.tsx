@@ -12,10 +12,13 @@ import { FullscreenGisView } from "./modules/gis/presentation/FullscreenGisView"
 import { UploadDocumentModal } from "./modules/documents/presentation/UploadDocumentModal";
 import { LoginModal } from "./modules/auth/presentation/LoginModal";
 import { BulkImportModal } from "./modules/projects/presentation/BulkImportModal";
+import { CooperationReport } from "./modules/reporting/CooperationReport";
+import { useAuth } from "./modules/auth/application/AuthContext";
 import "./core/styles/main.css";
 
 const MainContent: React.FC = () => {
-  const { isGisViewOpen, activeView, selectedProject } = useProjects();
+  const { isGisViewOpen, activeView, selectedProject, activeCategory } = useProjects();
+  const {currentUser}=useAuth();
 
   return (
     <div className="app-layout">
@@ -29,7 +32,9 @@ const MainContent: React.FC = () => {
             <Breadcrumb />
             <div className="page-grid">
               <Sidebar />
-              {activeView === "detail" && selectedProject ? (
+              {activeCategory === "reporting" ? (
+                currentUser?.canReport ? <CooperationReport key={currentUser.id}/> : <section className="main-content"><p>Acceso reservado al nivel 3.</p></section>
+              ) : activeView === "detail" && selectedProject ? (
                 <ProjectDetailView project={selectedProject} />
               ) : (
                 <ProjectTableView />

@@ -4,4 +4,5 @@ export interface AuthUser {
   email: string;
   role: "admin_ogcai" | "cooperation_official" | "viewer";
   department: string;
+  canReport?: boolean;
 }

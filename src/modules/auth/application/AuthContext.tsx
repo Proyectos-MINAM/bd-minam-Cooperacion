@@ -16,7 +16,9 @@ async function resolveUser():Promise<AuthUser|null>{
  const {data,error:membershipError}=await supabase.from("institutional_users").select("role,active").eq("user_id",user.id).maybeSingle();
  if(membershipError)throw membershipError;
  if(!data?.active)return null;
- return {id:user.id,email:user.email||"",name:user.email||"",role:data.role==="admin"?"admin_ogcai":data.role==="editor"?"cooperation_official":"viewer",department:"OGCAI"};
+ const access=data.role==="admin"?null:await supabase.from("cooperation_reporting_access").select("user_id").eq("user_id",user.id).maybeSingle();
+ if(access?.error)console.error("No se pudo verificar el acceso a reportería",access.error.message);
+ return {id:user.id,email:user.email||"",name:user.email||"",role:data.role==="admin"?"admin_ogcai":data.role==="editor"?"cooperation_official":"viewer",department:"OGCAI",canReport:data.role==="admin"||(!access?.error&&!!access?.data)};
 }
 export const AuthProvider:React.FC<{children:React.ReactNode}>=({children})=>{
  const [currentUser,setCurrentUser]=useState<AuthUser|null>(null);

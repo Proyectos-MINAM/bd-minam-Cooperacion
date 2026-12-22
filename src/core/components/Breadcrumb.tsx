@@ -3,10 +3,12 @@ import { ChevronRight, Home } from "lucide-react";
 import { useProjects } from "../../modules/projects/application/ProjectsContext";
 
 export const Breadcrumb: React.FC = () => {
-  const { activeCategory, selectedProject, activeView, selectProject } = useProjects();
+  const { activeCategory, selectedProject, activeView, selectProject, setActiveCategory } = useProjects();
 
   const getCategoryInfo = () => {
     switch (activeCategory) {
+      case "reporting":
+        return { parent: "Gestión institucional", name: "Reportería de cooperación" };
       case "fund_gef":
         return { parent: "Fondos", name: "Fondo para el Medio Ambiente Mundial" };
       case "fund_others":
@@ -22,7 +24,7 @@ export const Breadcrumb: React.FC = () => {
     <div className="app-crumb">
       <span
         style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px" }}
-        onClick={() => selectProject(null)}
+        onClick={() => activeCategory==="reporting"?setActiveCategory("fund_gef"):selectProject(null)}
       >
         <Home size={13} />
         Inicio

@@ -5,6 +5,7 @@ import {
   PlusCircle,
   FileSpreadsheet,
   ShieldCheck,
+  BarChart3,
 } from "lucide-react";
 import { useProjects, type ActiveCategory } from "../../modules/projects/application/ProjectsContext";
 import { useAuth } from "../../modules/auth/application/AuthContext";
@@ -74,6 +75,8 @@ export const Sidebar: React.FC = () => {
             <ShieldCheck size={14} />
             Gestión Institucional
           </div>
+
+          {currentUser.canReport && <button type="button" className={`sidebar-nav-btn ${activeCategory === "reporting" ? "active" : ""}`} onClick={() => handleNav("reporting")}><span style={{display:"flex",alignItems:"center",gap:"8px"}}><BarChart3 size={15}/> Reportería de cooperación</span></button>}
 
           <button
             type="button"

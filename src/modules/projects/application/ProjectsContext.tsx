@@ -7,6 +7,7 @@ import {confirmNavigation} from "../../../core/unsavedChanges";
 import {supabase} from "../../../core/infrastructure/supabase";
 
 export type ActiveCategory =
+  | "reporting"
   | "fund_gef"
   | "fund_others"
   | "status_design"
@@ -82,6 +83,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     let live=true;
     setProjects([]);setSelectedProject(null);setActiveView("directory");setIsEditModalOpen(false);setEditingProject(null);
+    if(!currentUser?.canReport)setActiveCategory(c=>c==="reporting"?"fund_gef":c);
     listProjects(!!currentUser).then(data=>{if(live)setProjects(data);}).catch(()=>{if(live)setToast({message:"No se pudo consultar Supabase.",isSuccess:false});});
     return()=>{live=false;};
   }, [currentUser?.id]);
