@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
-import {mkdtemp,rm} from "node:fs/promises";
+import {mkdtemp,rm,readdir,readFile} from "node:fs/promises";
+import readXlsx from 'read-excel-file/node';
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 const dir=await mkdtemp(join(tmpdir(),"minam-reporting-"));
@@ -19,7 +20,15 @@ try{
  await wait(()=>ev("!!document.querySelector('.report-table tbody tr')"));
  assert.equal(await ev("document.querySelectorAll('.report-table thead th').length"),30);
  assert.equal(await ev("document.querySelector('.report-table tbody').innerText.includes('55 %')"),true);
- await ev("document.querySelector('.report-table button').click()");
+ await ev("document.querySelectorAll('.report-sort')[12].click()");
+ assert.equal(await ev("document.querySelectorAll('.report-table th')[13].getAttribute('aria-sort')"),'ascending');
+ assert.equal(await ev("document.querySelectorAll('.report-quarter').length"),4);
+ await send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:dir});
+ await ev("[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Exportar Excel')).click()");
+ const exported=await wait(async()=> (await readdir(dir)).find(f=>f.endsWith('.xlsx')));
+ const workbook=await readXlsx(await readFile(join(dir,exported)));
+ assert.equal(workbook[0].data[0].length,29);assert.equal(workbook[0].data[1][0],'fixture');
+ await ev("document.querySelector('.report-table tbody button').click()");
  await wait(()=>ev("!!document.querySelector('.report-modal')"));
  await ev("(()=>{const e=document.querySelector('.report-form input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'Nombre actualizado QA');e.dispatchEvent(new Event('input',{bubbles:true}));})()");
  await ev("document.querySelector('.report-modal .btn-primary').click()");

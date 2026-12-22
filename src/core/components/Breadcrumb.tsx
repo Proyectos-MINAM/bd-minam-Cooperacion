@@ -21,28 +21,28 @@ export const Breadcrumb: React.FC = () => {
   const info = getCategoryInfo();
 
   return (
-    <div className="app-crumb">
-      <span
+    <nav className="app-crumb" aria-label="Ruta de navegación">
+      <button type="button" className="crumb-link"
         style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px" }}
         onClick={() => activeCategory==="reporting"?setActiveCategory("fund_gef"):selectProject(null)}
       >
         <Home size={13} />
         Inicio
-      </span>
+      </button>
       <ChevronRight size={12} />
       <span>{info.parent}</span>
       <ChevronRight size={12} />
       {activeView === "detail" && selectedProject ? (
         <>
-          <span style={{ cursor: "pointer" }} onClick={() => selectProject(null)}>
+          <button type="button" className="crumb-link" onClick={() => selectProject(null)}>
             {info.name}
-          </span>
+          </button>
           <ChevronRight size={12} />
-          <span className="active">{selectedProject.id}</span>
+          <span className="active" aria-current="page">{selectedProject.id}</span>
         </>
       ) : (
-        <span className="active">{info.name}</span>
+        <span className="active" aria-current="page">{info.name}</span>
       )}
-    </div>
+    </nav>
   );
 };

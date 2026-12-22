@@ -1,12 +1,14 @@
 import React from "react";
 import { ExternalLink, Lock, LogOut, User } from "lucide-react";
 import { useAuth } from "../../modules/auth/application/AuthContext";
+import {confirmNavigation} from '../unsavedChanges';
 
 export const Header: React.FC = () => {
   const { currentUser, logout, openAuthModal } = useAuth();
 
   return (
     <>
+      <a className="skip-link" href="#main-content">Saltar al contenido</a>
       <div className="peru-topbar" />
       <header className="app-header">
         <div className="header-inner">
@@ -63,7 +65,7 @@ export const Header: React.FC = () => {
                 </span>
                 <button
                   type="button"
-                  onClick={logout}
+                  onClick={()=>{if(confirmNavigation())logout();}}
                   title="Cerrar sesión institucional"
                   style={{
                     background: "none",

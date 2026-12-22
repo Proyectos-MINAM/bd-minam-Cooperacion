@@ -10,6 +10,7 @@ export const Toast: React.FC = () => {
   return (
     <div
       className="toast-container"
+      role={toast.isSuccess?'status':'alert'}
       style={{
         borderLeftColor: toast.isSuccess ? "#10b981" : "#f59e0b",
       }}

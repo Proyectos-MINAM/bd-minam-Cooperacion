@@ -2,9 +2,16 @@ import {supabase} from "../../../core/infrastructure/supabase";
 import type {Project} from "../domain/Project";
 const revisions=new WeakMap<Project,number>();
 export async function listProjects(institutional:boolean):Promise<Project[]>{
- if(!institutional){const {data,error}=await supabase.from("project_publications").select("public_data");if(error)throw error;return (data||[]).map(r=>({...r.public_data,approved:true} as Project));}
- const {data,error}=await supabase.from("projects").select("id,technical_data,published,revision");
- if(error)throw error;return (data||[]).map(r=>{const p={...r.technical_data,approved:r.published} as Project;revisions.set(p,r.revision);return p;});
+ const result:Project[]=[];const pageSize=500;
+ for(let offset=0;;offset+=pageSize){
+  if(!institutional){
+   const {data,error}=await supabase.from('project_publications').select('public_data').order('project_id').range(offset,offset+pageSize-1);
+   if(error)throw error;for(const r of data||[])result.push({...r.public_data,approved:true} as Project);if((data||[]).length<pageSize)return result;
+  }else{
+   const {data,error}=await supabase.from('projects').select('id,technical_data,published,revision').order('id').range(offset,offset+pageSize-1);
+   if(error)throw error;for(const r of data||[]){const p={...r.technical_data,approved:r.published} as Project;revisions.set(p,r.revision);result.push(p);}if((data||[]).length<pageSize)return result;
+  }
+ }
 }
 export async function saveProjectRemote(p:Project,source?:Project):Promise<void>{
  const revision=source?revisions.get(source):undefined;

@@ -23,6 +23,9 @@ export type ActiveCategory =
 
 interface ProjectsContextType {
   projects: Project[];
+  projectsLoading:boolean;
+  projectsError:string;
+  retryProjects:()=>void;
   visibleProjects: Project[]; // Filtered by public/institutional role
   filteredProjects: Project[]; // Filtered by active search/category/filters
   selectedProject: Project | null;
@@ -68,6 +71,7 @@ const ProjectsContext = createContext<ProjectsContextType | undefined>(undefined
 export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { currentUser } = useAuth();
   const [projects, setProjects] = useState<Project[]>([]);
+  const [projectsLoading,setProjectsLoading]=useState(true),[projectsError,setProjectsError]=useState(''),[projectsReload,setProjectsReload]=useState(0);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [activeCategory, setActiveCategory] = useState<ActiveCategory>("fund_gef");
   const [activeView, setActiveView] = useState<"directory" | "detail">("directory");
@@ -85,9 +89,10 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     let live=true;
     setProjects([]);setSelectedProject(null);setActiveView("directory");setIsEditModalOpen(false);setEditingProject(null);
     if(!currentUser?.canReport)setActiveCategory(c=>c==="reporting"?"fund_gef":c);
-    listProjects(!!currentUser).then(data=>{if(live)setProjects(data);}).catch(()=>{if(live)setToast({message:"No se pudo consultar Supabase.",isSuccess:false});});
+    setProjectsLoading(true);setProjectsError('');
+    listProjects(!!currentUser).then(data=>{if(live)setProjects(data);}).catch(()=>{if(live)setProjectsError('No se pudo consultar la cartera de proyectos. Verifique su conexión y vuelva a intentar.');}).finally(()=>{if(live)setProjectsLoading(false);});
     return()=>{live=false;};
-  }, [currentUser?.id]);
+  }, [currentUser?.id,projectsReload]);
 
   // Read only the newest server audit metadata; no private record content in notices.
   useEffect(()=>{
@@ -321,6 +326,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     <ProjectsContext.Provider
       value={{
         projects,
+        projectsLoading,projectsError,retryProjects:()=>setProjectsReload(n=>n+1),
         visibleProjects,
         filteredProjects,
         selectedProject,
@@ -337,6 +343,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setActiveCategory: (cat) => {
           if(!confirmNavigation())return;
           if(cat==="reporting"&&!permissions(currentUser).report)return;
+          setFilters({});
           setActiveCategory(cat);
           setSelectedProject(null);
           setActiveView("directory");

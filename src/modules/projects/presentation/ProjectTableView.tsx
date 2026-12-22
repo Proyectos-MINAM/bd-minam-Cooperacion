@@ -11,9 +11,11 @@ export const ProjectTableView: React.FC = () => {
     filteredProjects,
     activeCategory,
     selectProject,
+    projectsLoading,projectsError,retryProjects,
   } = useProjects();
 
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name">("newest");
+  const [page,setPage]=useState(0);
 
   const sortedList = useMemo(() => {
     const list = [...filteredProjects];
@@ -26,6 +28,8 @@ export const ProjectTableView: React.FC = () => {
     }
     return list;
   }, [filteredProjects, sortBy]);
+  const pageSize=50,pageCount=Math.max(1,Math.ceil(sortedList.length/pageSize)),currentPage=Math.min(page,pageCount-1);
+  const pageRows=sortedList.slice(currentPage*pageSize,(currentPage+1)*pageSize);
 
   const getHeading = () => {
     switch (activeCategory) {
@@ -92,6 +96,8 @@ export const ProjectTableView: React.FC = () => {
         {heading.desc ? <p className="view-desc">{heading.desc}</p> : null}
       </div>
 
+      {projectsLoading?<p className="module-loading" role="status">Cargando cartera de proyectos…</p>:projectsError?<div className="module-error" role="alert"><p>{projectsError}</p><button type="button" className="btn btn-secondary" onClick={retryProjects}>Reintentar consulta</button></div>:<>
+
       {/* Render the specialized basic filter for GEF category */}
       {activeCategory === "fund_gef" && <GefBasicFilterForm />}
       {activeCategory === "basic_search" && <BasicSearchForm />}
@@ -118,7 +124,7 @@ export const ProjectTableView: React.FC = () => {
             <ArrowUpDown size={12} />
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as "newest" | "oldest" | "name")}
+              onChange={(e) => {setPage(0);setSortBy(e.target.value as "newest" | "oldest" | "name");}}
               style={{
                 border: "1px solid #cbd5e1",
                 borderRadius: "4px",
@@ -153,7 +159,7 @@ export const ProjectTableView: React.FC = () => {
           </thead>
           <tbody>
             {sortedList.length > 0 ? (
-              sortedList.map((p) => {
+              pageRows.map((p) => {
                 return (
                   <tr key={p.id}>
                     <td>
@@ -202,7 +208,7 @@ export const ProjectTableView: React.FC = () => {
             )}
           </tbody>
         </table>
-      </div>
+      </div>{pageCount>1&&<nav aria-label="Paginación de proyectos" className="directory-pagination"><button type="button" className="btn btn-secondary btn-sm" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Anterior</button><span>{currentPage*pageSize+1}–{Math.min((currentPage+1)*pageSize,sortedList.length)} de {sortedList.length}</span><button type="button" className="btn btn-secondary btn-sm" disabled={currentPage+1>=pageCount} onClick={()=>setPage(currentPage+1)}>Siguiente</button></nav>}</>}
     </section>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect,lazy,Suspense } from "react";
 import {
   ArrowLeft,
   Printer,
@@ -10,14 +10,14 @@ import { useProjects } from "../application/ProjectsContext";
 import { useAuth } from "../../auth/application/AuthContext";
 import { permissions } from "../../auth/domain/permissions";
 import { printProjectTechSheet } from "./ProjectPrintSheet";
-import { DocumentListTable } from "../../documents/presentation/DocumentListTable";
 import { ProposalBudgetView } from "./ProposalBudgetView";
 import { ProjectAuditHistory } from "./ProjectAuditHistory";
-import { ExecutionTrackingSheet } from "../../execution/presentation/ExecutionTrackingSheet";
-import { ProcurementSheet } from "../../procurement/ProcurementSheet";
 import { confirmNavigation } from "../../../core/unsavedChanges";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
 import type { Project, StaffContact, FinancialDetails, ProjectTeamMember } from "../domain/Project";
+const DocumentListTable=lazy(()=>import('../../documents/presentation/DocumentListTable').then(m=>({default:m.DocumentListTable})));
+const ExecutionTrackingSheet=lazy(()=>import('../../execution/presentation/ExecutionTrackingSheet').then(m=>({default:m.ExecutionTrackingSheet})));
+const ProcurementSheet=lazy(()=>import('../../procurement/ProcurementSheet').then(m=>({default:m.ProcurementSheet})));
 
 interface ProjectDetailViewProps {
   project: Project;
@@ -96,7 +96,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
       </div>
 
       {/* Contenedor Principal APEC en tonalidades MINAM */}
-      <div className="apec-container">
+      <div className="apec-container"><Suspense fallback={<p className="module-loading" role="status">Cargando ficha…</p>}>
         {/* =========================================================================
             CABECERA DE LA FICHA: SOLO ID - REPOSICIÓN GEF - ACRÓNIMO
             ========================================================================= */}
@@ -536,7 +536,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         )}
         {activeTab === "procurement" && canAccessProcurement && <ProcurementSheet key={project.id} projectId={project.id}/>}
         {activeTab==="proposal"&&currentUser&&<ProjectAuditHistory key={project.id} projectId={project.id}/>}
-      </div>
+      </Suspense></div>
     </div>
   );
 };

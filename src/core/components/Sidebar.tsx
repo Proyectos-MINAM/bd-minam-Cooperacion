@@ -9,19 +9,19 @@ import {
 } from "lucide-react";
 import { useProjects, type ActiveCategory } from "../../modules/projects/application/ProjectsContext";
 import { useAuth } from "../../modules/auth/application/AuthContext";
+import {permissions} from '../../modules/auth/domain/permissions';
 
 export const Sidebar: React.FC = () => {
   const {
     activeCategory,
     setActiveCategory,
-    clearFilters,
     openNewProjectModal,
     openBulkImportModal,
   } = useProjects();
   const { currentUser } = useAuth();
+  const access=permissions(currentUser);
 
   const handleNav = (category: ActiveCategory) => {
-    clearFilters();
     setActiveCategory(category);
   };
 
@@ -76,9 +76,9 @@ export const Sidebar: React.FC = () => {
             Gestión Institucional
           </div>
 
-          {currentUser.canReport && <button type="button" className={`sidebar-nav-btn ${activeCategory === "reporting" ? "active" : ""}`} onClick={() => handleNav("reporting")}><span style={{display:"flex",alignItems:"center",gap:"8px"}}><BarChart3 size={15}/> Reportería de cooperación</span></button>}
+          {access.report && <button type="button" className={`sidebar-nav-btn ${activeCategory === "reporting" ? "active" : ""}`} onClick={() => handleNav("reporting")}><span style={{display:"flex",alignItems:"center",gap:"8px"}}><BarChart3 size={15}/> Reportería de cooperación</span></button>}
 
-          <button
+          {access.edit&&<><button
             type="button"
             className="sidebar-nav-btn"
             onClick={openNewProjectModal}
@@ -100,7 +100,7 @@ export const Sidebar: React.FC = () => {
               <FileSpreadsheet size={15} />
               Carga Masiva (Excel/CSV)
             </span>
-          </button>
+          </button></>}
         </>
       )}
 
