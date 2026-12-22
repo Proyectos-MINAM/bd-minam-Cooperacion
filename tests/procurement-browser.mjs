@@ -23,11 +23,14 @@ try{
  await click("document.querySelectorAll('button')[0]");
  await wait(()=>ev("document.querySelectorAll('.procurement-stages').length===2"));
  assert.deepEqual(await ev("[...document.querySelectorAll('.procurement-stages')].map(t=>t.tBodies[0].rows.length)"),[13,14]);
- assert.equal(await ev("[...document.querySelectorAll('.procurement-value')].every(x=>!x.textContent.trim())"),true);
+ await wait(()=>ev("document.querySelector('.procurement-identification').innerText.includes('2022-12-23')"));
+ assert.ok(await ev("document.querySelector('.procurement-identification').innerText.includes('Proyecto QA vinculado')&&document.querySelector('.procurement-identification').innerText.includes('2027-12-22')"));
+ assert.equal(await ev("[...document.querySelectorAll('.procurement-stages .procurement-value')].every(x=>!x.textContent.trim())"),true);
  await click("document.querySelector('.procurement-sheet section button')");
  await wait(()=>ev("!!document.querySelector('.procurement-save')"));
  const input=async(selector,value)=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});const proto=e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
- await input('textarea[aria-label="Nombre del proyecto"]',"QA aislada");
+ assert.equal(await ev("!!document.querySelector('textarea[aria-label=\"Nombre del proyecto\"]')"),false);
+ await input('textarea[aria-label="Punto Focal Operativo GEF"]',"QA aislada");
  await input(".procurement-save label:nth-of-type(1) input","QA operador");
  await input(".procurement-save label:nth-of-type(2) input","QA cargo");
  await click("document.querySelector('.procurement-save .btn-primary')");
@@ -49,5 +52,5 @@ try{
  assert.equal(await ev("document.querySelector('.procurement-sheet section:last-child tbody tr').innerText.includes('qa@example.test')"),true);
  await click("document.querySelectorAll('button')[1]");
  await wait(()=>ev("!document.querySelector('.procurement-sheet')"));
- console.log("PASS: ficha vacía, 13/14 etapas, edición/guardado/historial, alta y cancelación de proceso, usuario editor sin acceso (mock aislado).");
+ console.log("PASS: identificación vinculada, campos faltantes editables, 13/14 etapas, edición/guardado/historial, alta y cancelación de proceso, usuario editor sin acceso (mock aislado).");
 }finally{socket?.close();vite.kill();chrome.kill();await sleep(400);await rm(profile,{recursive:true,force:true});}

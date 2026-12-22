@@ -534,7 +534,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         {activeTab === "execution" && currentUser && (
           <ExecutionTrackingSheet project={project} />
         )}
-        {activeTab === "procurement" && canAccessProcurement && <ProcurementSheet key={project.id} projectId={project.id}/>}
+        {activeTab === "procurement" && canAccessProcurement && <ProcurementSheet key={project.id} project={project}/>}
         {activeTab==="proposal"&&currentUser&&<ProjectAuditHistory key={project.id} projectId={project.id}/>}
       </Suspense></div>
     </div>

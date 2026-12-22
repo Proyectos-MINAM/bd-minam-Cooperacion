@@ -1,6 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {blankRecord, blankStage, staffStages, goodsStages, identityRows, scopeFields, sections, evidenceLinks} from "../src/modules/procurement/model.ts";
+import {projectIdentification,identificationValue} from "../src/modules/procurement/projectIdentification.ts";
+
+test("identificación usa datos reales de fichas previas sin duplicar ni inferir campos faltantes",()=>{
+  const p={id:"10248",name:"ASL2",agency:"FAO / ONUDI / FIDA",entity:"MINAM",status:"Pendiente",region:"Loreto, Ucayali, Junín",scope:"Nacional",start:"",end:"",objective:"Objetivo",components:[{number:1,title:"Componente"}],governance:{minamDirection:"Pendiente",nationalDirector:{name:"DNP"},executionSupportEntity:"PROFONANPE",executingEntity:"MINAM",implementingAgencyContact:{contactPerson:"Contacto FAO"}},finance:{totalProjectUSD:119418367,donationUSD:13155659}};
+  const data=projectIdentification(p,{actualExecutionStart:"2022-12-23",operationalCompletionPlanned:"2027-12-22",closurePlanned:"Pendiente"});
+  assert.equal(data["Nombre del proyecto"],"ASL2");
+  assert.equal(data["Fecha de inicio de ejecución"],"2022-12-23");
+  assert.equal(data["Fecha prevista de finalización operativa"],"2027-12-22");
+  assert.equal(data["Fecha prevista de cierre formal"],"");
+  assert.equal(data["Punto Focal Operativo GEF"],"");
+  assert.equal(data["Unidad Orgánica Encargada (UOE)"],"");
+  assert.equal(data["Estado general del proyecto"],"");
+  assert.equal(data["Presupuesto total / aporte GEF"],"Presupuesto total: US$ 119,418,367\nAporte GEF: US$ 13,155,659");
+  assert.equal(data["Objetivos específicos / componentes"],"1. Componente");
+  assert.equal(identificationValue("Nombre del proyecto",{},data),"ASL2");
+  assert.equal(identificationValue("Nombre del proyecto",{"Nombre del proyecto":"Anterior"},data),"Anterior");
+  assert.equal(identificationValue("Nombre del proyecto",{},data,true),"");
+});
 
 test("ficha de contrataciones conserva la estructura oficial y no introduce datos de prueba",()=>{
   const record=blankRecord();

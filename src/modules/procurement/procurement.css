@@ -7,6 +7,8 @@
 .procurement-scroll table { width: 100%; min-width: 560px; }
 .procurement-identification td { width: 50%; vertical-align: top; }
 .procurement-identification strong { display: block; font-weight: 500; margin-bottom: 5px; }
+.procurement-scope th:first-child,.procurement-scope td:first-child { width: 35%; }
+.procurement-scope td { vertical-align: top; }
 .procurement-value { display: block; min-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .procurement-stages { table-layout: fixed; }
 .procurement-stages th:first-child { width: 25%; }

@@ -7,6 +7,8 @@ import type { ProcurementRecord, Section, StageValue,ProcurementAttachment } fro
 import {uploadProcurementEvidence} from "./evidence";
 import {PrivatePdf} from "../documents/presentation/PrivatePdf";
 import {useUnsavedChanges} from "../../core/unsavedChanges";
+import type {Project} from "../projects/domain/Project";
+import {projectIdentification,identificationValue,type IdentificationDates} from "./projectIdentification";
 import "./procurement.css";
 
 type Version = { revision:number; section:Section; actor_name:string; actor_position:string; actor_account?:string;actor_id?:string; created_at:string };
@@ -14,8 +16,11 @@ const metadata = "revision,section,actor_name,actor_position,actor_account,actor
 const alertStatuses = ["Pendiente","Con conocimiento","En curso","Implementado"];
 const stageStatuses = ["Pendiente","En curso","Completado","N/A"];
 
-export function ProcurementSheet({projectId}:{projectId:string}) {
+export function ProcurementSheet({project}:{project:Project}) {
+  const projectId=project.id;
   const {currentUser}=useAuth();
+  const [identificationDates,setIdentificationDates]=useState<IdentificationDates|null>(null);
+  const [identificationWarning,setIdentificationWarning]=useState(false);
   const [record,setRecord]=useState<ProcurementRecord>(blankRecord);
   const [draft,setDraft]=useState<ProcurementRecord|null>(null);
   const [editing,setEditing]=useState<Section|null>(null);
@@ -35,6 +40,18 @@ export function ProcurementSheet({projectId}:{projectId:string}) {
   const [preview,setPreview]=useState<ProcurementAttachment|null>(null);
   const dirty=!!draft&&(JSON.stringify(draft)!==JSON.stringify(record)||Object.values(pending).some(v=>v.length>0));
   useUnsavedChanges(dirty||saving);
+  useEffect(()=>{
+    let live=true;
+    setIdentificationDates(null);setIdentificationWarning(false);
+    if(currentUser?.role==="admin_ogcai"&&projectId==="10248"){
+      void supabase.from("execution_records").select("pir:record->monitoring->pir").eq("project_id",projectId).maybeSingle().then(r=>{
+        if(!live)return;
+        if(r.error)setIdentificationWarning(true);
+        else setIdentificationDates((r.data?.pir as IdentificationDates|null)||null);
+      },()=>{if(live)setIdentificationWarning(true);});
+    }
+    return()=>{live=false;};
+  },[projectId,currentUser?.id,currentUser?.role,reload]);
   useEffect(()=>{
     if(loading||currentUser?.role!=="admin_ogcai"||!projectId)return;
     let live=true;
@@ -65,6 +82,7 @@ export function ProcurementSheet({projectId}:{projectId:string}) {
   },[projectId,currentUser?.id,currentUser?.role,reload]);
   if(currentUser?.role!=="admin_ogcai"||projectId!=="10248")return null;
   const view=historical||draft||record;
+  const inherited=projectIdentification(project,identificationDates);
   const start=(section:Section,target?:{id:string;stage?:number})=>{setFocus(target||null);setPending({});setDraft(structuredClone(record));setEditing(section);setActor("");setPosition("");setError("");setNotice("");};
   const cancel=()=>{if(dirty&&!window.confirm("¿Descartar los cambios de esta sección?"))return;setDraft(null);setPending({});setFocus(null);setEditing(null);setError("");};
   const save=async()=>{
@@ -100,8 +118,9 @@ export function ProcurementSheet({projectId}:{projectId:string}) {
   const editButton=(section:Section)=>!editing&&!historical&&!loading&&<button type="button" className="execution-section-pencil" onClick={()=>start(section)}><Pencil size={15}/><span>Editar sección</span></button>;
   const heading=(section:Section)=><div className="execution-horizontal-heading"><h3>{sections[section]}</h3>{editButton(section)}</div>;
   const field=(section:"identification"|"validation",key:string)=>{
-    const value=view[section][key]||"";
+    const value=section==="identification"?identificationValue(key,view.identification,inherited,!!historical):view[section][key]||"";
     if(editing!==section)return <span className="procurement-value">{value}</span>;
+    if(section==="identification"&&inherited[key]&&!view.identification[key]?.trim())return <span className="procurement-value" title="Dato vinculado al expediente del proyecto">{value}</span>;
     const update=(value:string)=>setDraft(old=>old&&({...old,[section]:{...old[section],[key]:value}}));
     if(key==="Estado general del proyecto")return <select aria-label={key} value={value} onChange={e=>update(e.target.value)}><option value=""/>{["Preparación","Ejecución","Cierre","N/A"].map(s=><option key={s}>{s}</option>)}</select>;
     if(key.startsWith("Fecha"))return <input type="date" aria-label={key} value={value} onChange={e=>update(e.target.value)}/>;
@@ -141,8 +160,10 @@ export function ProcurementSheet({projectId}:{projectId:string}) {
     {!loading&&(!error||editing||revision>0)&&<fieldset className="procurement-fieldset" disabled={saving}>
     {historical&&<p className="procurement-notice">Versión histórica {historicalRevision} <button type="button" className="btn btn-secondary btn-sm" onClick={()=>setHistorical(null)}>Volver a la versión actual</button></p>}
     <section>{heading("identification")}
+      {!historical&&<p>Los datos disponibles se vinculan con la ficha técnica y el seguimiento de ejecución. Los campos restantes se pueden completar en esta sección.</p>}
+      {!historical&&identificationWarning&&<p role="alert">No se pudieron consultar las fechas de seguimiento. Recargue la ficha para verificar esos datos.</p>}
       <div className="procurement-scroll"><table className="apec-cell-table procurement-identification"><thead><tr><th>Dato</th><th>Dato</th></tr></thead><tbody>{identityRows.map(row=><tr key={row[0]}>{row.map(key=><td key={key}><strong>{key}:</strong>{field("identification",key)}</td>)}</tr>)}</tbody></table></div>
-      <div className="procurement-scroll"><table className="apec-cell-table"><thead><tr><th>Ámbito</th><th>Información</th></tr></thead><tbody>{scopeFields.map(key=><tr key={key}><td>{key}</td><td>{field("identification",key)}</td></tr>)}</tbody></table></div>
+      <div className="procurement-scroll"><table className="apec-cell-table procurement-scope"><thead><tr><th>Ámbito</th><th>Información</th></tr></thead><tbody>{scopeFields.map(key=><tr key={key}><td>{key}</td><td>{field("identification",key)}</td></tr>)}</tbody></table></div>
     </section>
     {processTable("staff")}{processTable("goods")}
     <section>{heading("alerts")}<p>Registre alertas, decisiones, problemas, soluciones, lecciones aprendidas y recomendaciones desde los TDR hasta la calificación del servicio.</p>
