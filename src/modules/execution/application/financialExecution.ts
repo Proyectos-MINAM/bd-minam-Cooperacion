@@ -11,6 +11,8 @@ export interface FinancialYear {
  id:string; year:number|null; accumulatedThrough:string; quarters:Quarter[];
  rows:FinancialRow[]; notes:string; physical?:PhysicalYear;
  preparedBy?:string; preparedDate?:string;
+ originalPlan?:{quarters:Partial<Record<Quarter,Amount>>;source:string};
+ revisedPlan?:{quarters:Partial<Record<Quarter,Amount>>;source:string};
 }
 export interface PhysicalQuarter {planned:Amount;executed:Amount;achievements:{id:string;description:string;indicator:string}[]}
 export interface PhysicalYear {planned:Amount;reprogrammed:Amount;reprogrammedThrough:string;verification:string;quarters:Partial<Record<Quarter,PhysicalQuarter>>}
@@ -75,6 +77,7 @@ export function validateFinancialYears(years:FinancialYear[]):string|null{
   if(y.year!==null){if(!Number.isInteger(y.year)||y.year<1900||y.year>2200||dates.has(y.year))return "Año de ejercicio inválido o duplicado.";dates.add(y.year);}
   else if(years.length>1||y.rows.some(r=>r.accumulated!==null||r.initialBudget!==null||r.modifiedBudget!==null||y.quarters.some(q=>r.quarters[q]?.budget!=null||r.quarters[q]?.executed!=null))||y.physical?.planned!=null||y.physical?.reprogrammed!=null||y.quarters.some(q=>y.physical?.quarters[q]?.planned!=null||y.physical?.quarters[q]?.executed!=null))return "Indique el año de ejercicio antes de registrar cifras.";
   if(y.quarters.length<1||y.quarters.length>4||y.quarters.some((q,i)=>q!==i+1))return "Los trimestres deben ser correlativos.";
+  for(const plan of [y.originalPlan,y.revisedPlan])if(plan&&Object.values(plan.quarters).some(v=>v!==null&&(!Number.isFinite(v)||v<0)))return "La programación trimestral debe contener importes no negativos.";
   const rowIds=new Set<string>();
   for(const r of y.rows){
    if(!r.label.trim()||rowIds.has(r.id))return "Componente sin nombre o duplicado.";

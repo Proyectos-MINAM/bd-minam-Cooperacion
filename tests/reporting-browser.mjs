@@ -20,7 +20,15 @@ try{
  await wait(()=>ev("!!document.querySelector('.report-data-table tbody tr')"));
  assert.equal(await ev("document.querySelectorAll('.report-data-table tbody tr').length"),29);
  assert.equal(await ev("document.querySelector('.report-data-table tbody').innerText.includes('55 %')"),true);
- assert.equal(await ev("document.querySelectorAll('.report-quarter').length"),4);
+ assert.equal(await ev("document.querySelectorAll('.financial-strip').length"),3);
+ assert.equal(await ev("document.querySelectorAll('.financial-comparison').length"),2);
+ assert.equal(await ev("document.querySelectorAll('.financial-accumulated').length"),2);
+ assert.equal(await ev("document.querySelectorAll('.financial-accumulated')[0].innerText.includes('11 %')"),true);
+ await ev("(()=>{const e=document.querySelector('.financial-base-select select');e.value='annual';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+ assert.equal(await ev("document.querySelectorAll('.financial-accumulated')[1].innerText.includes('27.5 %')"),true);
+ await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});await sleep(200);
+ assert.equal(await ev("document.documentElement.scrollWidth<=innerWidth+2"),true);
+ await send("Emulation.clearDeviceMetricsOverride");await sleep(200);
  await send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:dir});
  await ev("[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Exportar Excel')).click()");
  const exported=await wait(async()=> (await readdir(dir)).find(f=>f.endsWith('.xlsx')));

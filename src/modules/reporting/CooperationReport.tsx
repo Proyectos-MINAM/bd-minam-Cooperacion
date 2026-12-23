@@ -4,12 +4,13 @@ import {useProjects} from "../projects/application/ProjectsContext";
 import {supabase} from "../../core/infrastructure/supabase";
 import {useAuth} from "../auth/application/AuthContext";
 import {buildReportRow,columns,exportCsv,reportValue,type ReportingDetails,type ReportRow} from "./model";
-import {financialTotals,annualExecuted,effectiveBudget,sumAmounts,percentage,type FinancialYear,type Amount} from "../execution/application/financialExecution";
+import {annualExecuted,effectiveBudget,sumAmounts,percentage,type FinancialYear,type Amount} from "../execution/application/financialExecution";
 import type {AuthUser} from "../auth/domain/User";
 import {permissions} from "../auth/domain/permissions";
 import {confirmNavigation,useUnsavedChanges} from "../../core/unsavedChanges";
 import type {Project} from "../projects/domain/Project";
 import "./reporting.css";
+import {FinancialCharts} from "./FinancialCharts";
 
 type SavedDetails={project_id:string;details:ReportingDetails;revision:number};
 type ReportingRepository={
@@ -80,12 +81,10 @@ export function CooperationReportView({visibleProjects,currentUser,repository}:{
  const matrix=projectYears.find(y=>y.year===selectedYear);
  const row=project?buildReportRow(project,matrix,details[id]?.details):null;
  const filtered=row?[row]:[];
- const total=matrix?financialTotals(matrix):null;
  const physical=matrix?.physical;
  const physicalExecuted=physical&&matrix?sumAmounts(matrix.quarters.map(q=>physical.quarters[q]?.executed??null)):null;
  const physicalBudget=physical?.reprogrammed??physical?.planned??null;
  const quarters=matrix?.quarters??[];
- const max=Math.max(1,...quarters.flatMap(q=>[total?.quarters[q]?.budget??0,total?.quarters[q]?.executed??0]));
  const physicalMax=Math.max(1,...quarters.flatMap(q=>[physical?.quarters[q]?.planned??0,physical?.quarters[q]?.executed??0]));
  const selectedFilters=project?project.id+" · "+(project.acronym||project.name):"Sin proyecto";
  const value=(key:string)=>row?.values[key]??null;
@@ -115,6 +114,7 @@ export function CooperationReportView({visibleProjects,currentUser,repository}:{
    </div>
    {loading?<p role="status">Cargando información del proyecto…</p>:!error&&row&&project&&<>
    <div className="report-project-title"><h2>{project.acronym||project.name} · {project.id}</h2><p>{project.name}</p><small>{quarters.length?quarters.length+" trimestre(s) registrado(s) · "+selectedYear:"Sin ejecución registrada"}</small></div>
+   {matrix&&<FinancialCharts matrix={matrix} years={projectYears} projectBudget={amount("projectBudget")}/>}
    <div className="report-kpis">
     <div><span>Presupuesto total del proyecto</span><strong>{money(amount("projectBudget"))}</strong></div>
     <div><span>Presupuesto anual {selectedYear}</span><strong>{money(amount("annualBudget"))}</strong></div>
@@ -124,7 +124,6 @@ export function CooperationReportView({visibleProjects,currentUser,repository}:{
     <div><span>Metas físicas ejecutadas</span><strong>{physicalExecuted??"Sin información"}</strong><small>{physicalBudget!==null?rate(percentage(physicalExecuted,physicalBudget))+" de "+physicalBudget+" metas":""}</small></div>
    </div>
    {matrix&&<>
-    <section className="report-chart"><h2>Presupuesto y ejecución financiera · {selectedYear}</h2>{quarters.map(q=><div className="report-quarter" key={q}><h3>{["","I","II","III","IV"][q]} trimestre</h3>{([{label:"Presupuesto",v:total?.quarters[q]?.budget??null,budget:true},{label:"Ejecutado",v:total?.quarters[q]?.executed??null,budget:false}]).map(s=><div className="report-chart-row" key={s.label}><span>{s.label}</span><div className="report-chart-track" aria-hidden="true"><div className={s.budget?"report-budget-bar":""} style={{width:(s.v??0)/max*100+"%"}}/></div><strong>{money(s.v)}</strong></div>)}</div>)}</section>
     <section className="report-chart"><h2>Ejecución física · {selectedYear}</h2>{quarters.map(q=><div className="report-quarter" key={q}><h3>{["","I","II","III","IV"][q]} trimestre</h3>{[{label:"Programadas",v:physical?.quarters[q]?.planned??null,budget:true},{label:"Ejecutadas",v:physical?.quarters[q]?.executed??null,budget:false}].map(s=><div className="report-chart-row" key={s.label}><span>{s.label}</span><div className="report-chart-track" aria-hidden="true"><div className={s.budget?"report-budget-bar":""} style={{width:(s.v??0)/physicalMax*100+"%"}}/></div><strong>{s.v??"Sin información"}</strong></div>)}</div>)}</section>
     <section className="report-chart"><h2>Ejecución por componente</h2><div className="report-scroll"><table className="apec-cell-table report-detail-table"><thead><tr><th>Componente</th><th>Presupuesto anual (USD)</th><th>Ejecutado (USD)</th><th>% anual</th></tr></thead><tbody>{matrix.rows.map(r=><tr key={r.id}><td>{r.label}</td><td>{money(effectiveBudget(r))}</td><td>{money(annualExecuted(r,quarters))}</td><td>{rate(percentage(annualExecuted(r,quarters),effectiveBudget(r)))}</td></tr>)}</tbody></table></div></section>
     <section className="report-chart"><h2>Histórico del proyecto</h2><div className="report-scroll"><table className="apec-cell-table report-detail-table"><thead><tr><th>Año</th><th>Presupuesto anual</th><th>Ejecución del ejercicio</th><th>% anual</th><th>Corte acumulado</th></tr></thead><tbody>{[...projectYears].sort((a,b)=>(b.year??0)-(a.year??0)).map(y=>{const r=buildReportRow(project,y,details[id]?.details);return <tr key={y.id}><td>{y.year} · {y.quarters.length}T</td><td>{money(typeof r.values.annualBudget==="number"?r.values.annualBudget:null)}</td><td>{money(r.annualExecuted)}</td><td>{rate(typeof r.values.annualPercent==="number"?r.values.annualPercent:null)}</td><td>{r.accumulatedThrough||"Sin fecha confirmada"}</td></tr>})}</tbody></table></div></section>
