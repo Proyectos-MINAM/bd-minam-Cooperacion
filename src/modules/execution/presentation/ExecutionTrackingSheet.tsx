@@ -16,6 +16,7 @@ import { visibleSectionLabel } from "../application/visibleSections";
 import { closureCatalog, trackingCatalog, trackingValue } from "../application/ogcaiSheet";
 import { ExecutionGovernanceView } from "./ExecutionGovernanceView";
 import {FinancialExecutionTables} from "./FinancialExecutionTables";
+import {FollowupElementsView} from "./FollowupElementsView";
 interface ExecutionTrackingSheetProps {
   project: Project;
 }
@@ -76,6 +77,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   const sectionEdit = (id: SectionId,focus?:string,label?:string) => currentUser && currentUser.role!=="viewer" && ready ? <button type="button" className="execution-section-pencil" aria-label={"Editar " + (label||visibleSectionLabel(id))} title={"Editar " + sectionTitles[id]} onClick={() => {setEditFocus(focus?{key:focus,label:label||focus}:undefined);setActiveSection(id);}}><Pencil size={15}/><span>{focus?"Editar":"Editar sección"}</span></button> : null;
   if(!currentUser)return null;
   if(!ready)return <div role="status">{loadError?"No se pudo cargar el seguimiento. Vuelva a abrir la ficha.":"Cargando seguimiento…"}</div>;
+  const componentTitles=(project.components||[]).map(c=>c.title);
   return (
     <div>
       {/* Barra de Herramientas idéntica a Ficha Técnica */}
@@ -164,32 +166,9 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
         <tbody>
           {/* I. ELEMENTOS PARA EL SEGUIMIENTO */}
           <tr>
-            <td colSpan={2} className="apec-form-val execution-full-section">
+            <td colSpan={2} className="apec-form-val execution-full-section execution-followup">
               <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("I")}</h3>{sectionEdit("I")}</div>
-              <table className="apec-cell-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: "21%" }}>Componente / Core Indicators FMAM</th>
-                    <th style={{ width: "29%" }}>Indicadores y metas</th>
-                    <th style={{ width: "35%" }}>Resultados</th>
-                    <th style={{ width: "15%" }}>Evidencia (archivo o enlace)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.coreIndicators.map((item,i) => (
-                    <tr key={item.code}>
-                      <td>
-                        <strong style={{ color: "var(--primary)" }}>{item.code}.</strong>{" "}
-                        {item.componentOrIndicator}<div>{sectionEdit("I","row:"+i,item.componentOrIndicator)}</div>
-
-                      </td>
-                      <td style={{whiteSpace:"pre-wrap",verticalAlign:"top"}}>{<FormattedText value={item.targets}/>}</td>
-                      <td style={{whiteSpace:"pre-wrap",verticalAlign:"top"}}>{<FormattedText value={item.results}/>}</td>
-                      <td style={{overflowWrap:"anywhere",verticalAlign:"top"}}>{documentLink(`Evidencia ${item.code}`,`I. Indicadores|${item.code}|evidencia`)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <FollowupElementsView rows={record.coreIndicators} componentTitles={componentTitles} edit={(focus,label)=>sectionEdit("I",focus,label)} document={documentLink}/>
             </td>
           </tr>
           {/* III. GOBERNANZA Y ORGANIZACIÓN */}
@@ -366,7 +345,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
       </table>
       </fieldset>
       {bulkOpen&&currentUser.role==="admin_ogcai"&&<BulkEvidenceModal record={record} revision={revision} onClose={()=>setBulkOpen(false)} onSaved={(r,v)=>{setRecord(r);setRevision(v);}}/>}
-      {activeSection && currentUser && currentUser.role!=="viewer" && <ExecutionSectionEditor key={activeSection+":"+(editFocus?.key||"all")} section={activeSection} focus={editFocus?.key} focusLabel={editFocus?.label} record={record} startYear={Number((project.start || "").slice(0,4)) || 0} actor={currentUser.name} today={todayISO()} onClose={() => setActiveSection(null)} onSave={saveSection}/>}
+      {activeSection && currentUser && currentUser.role!=="viewer" && <ExecutionSectionEditor key={activeSection+":"+(editFocus?.key||"all")} section={activeSection} focus={editFocus?.key} focusLabel={editFocus?.label} record={record} componentTitles={componentTitles} startYear={Number((project.start || "").slice(0,4)) || 0} actor={currentUser.name} today={todayISO()} onClose={() => setActiveSection(null)} onSave={saveSection}/>}
       {documentPreview && <div className="modal-overlay pdf-viewer-overlay" onClick={()=>setDocumentPreview(null)}><div className="modal-content pdf-viewer-dialog" role="dialog" aria-modal="true" aria-label={documentPreview.label} onClick={e=>e.stopPropagation()}><div className="modal-header"><h3>{documentPreview.label}</h3><button type="button" className="btn btn-secondary btn-sm" onClick={()=>setDocumentPreview(null)}>Cerrar</button></div><div className="pdf-viewer-body"><p className="pdf-viewer-filename">{documentPreview.name}</p>{documentPreview.code && <p>Registro: {documentPreview.code}</p>}{documentPreview.data ? <PrivatePdf data={documentPreview.data} name={documentPreview.name} preview/> : <p>El expediente está registrado, pero todavía no dispone de un archivo digital vinculado.</p>}</div></div></div>}
     </div>
   );

@@ -7,6 +7,7 @@ import { trackingCatalog, trackingValue, closureCatalog } from "../application/o
 import { pirDocumentKey } from "../application/executionDocumentKeys";
 import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
 import {quarterlyPrint} from "./quarterlyPrint";
+import {followupRows, type FollowupKind} from "../application/followupElements";
 
 export const executionReportSections = visibleSections;
 export type ExecutionReportSection = typeof executionReportSections[number];
@@ -49,6 +50,11 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
     return [link ? "Enlace: "+link : "", file ? "Archivo: "+file : ""].filter(Boolean).join("<br>");
   };
   const formatted = (value?:string) => !value?"":formattedLines(value).map(l=>l.marker?`<div class="execution-text-point"><span>${l.marker}</span><span>${l.text}</span></div>`:`<div class="execution-text-paragraph">${l.text||"&nbsp;"}</div>`).join("");
+  const followup = (kind:FollowupKind) => {
+    const indicator=kind==="indicator";
+    const rows=followupRows(record.coreIndicators,kind,(project.components||[]).map(c=>c.title));
+    return `<h4 class="followup-print-heading">${indicator?"A. Indicadores FMAM":"B. Componentes"}</h4><table class="apec-cell-table followup-print-table"><thead><tr><th>${indicator?"Indicador / Core indicators FMAM":"Componente"}</th><th>${indicator?"Indicadores y metas":"Resultados"}</th><th>Evidencia (archivo o enlace)</th></tr></thead><tbody>${rows.length?rows.map(({item})=>`<tr><td><strong>${item.componentOrIndicator}</strong></td><td>${formatted(indicator?item.targets:item.results)}</td><td>${evidence("I. Indicadores|"+item.code+"|evidencia")}</td></tr>`).join(""):'<tr><td colspan="3">Sin registros.</td></tr>'}</tbody></table>`;
+  };
   const governanceHtml = (["directivo","tecnico","consultivo"] as const).map((kind,i)=>{
     const name = ["Comité Directivo","Comité Técnico","Comité Consultivo"][i];
     const committee = record.governance.committees?.[kind];
@@ -124,6 +130,13 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
         .apec-cell-table td {
           border: 1px solid #bcdacb; padding: 4px 6px; vertical-align: top;
         }
+        .followup-print-heading { color:#005a36; margin:12px 0 6px; font-size:12px; }
+        .followup-print-table { table-layout:fixed; }
+        .followup-print-table th,.followup-print-table td { vertical-align:top; padding:6px 8px; overflow-wrap:anywhere; }
+        .followup-print-table th:first-child { width:30%; }
+        .followup-print-table th:last-child { width:19%; }
+        .followup-print-table tbody tr:nth-child(even) td {background:#f5f9f7;}
+        .followup-print-table td:first-child {color:#143e37;}
       </style>
     </head>
     <body>
@@ -170,12 +183,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
       <table class="apec-form-table">
         <tbody>
           <tr data-section="I"><td colspan="2" class="apec-form-val"><h3>I. Elementos para el seguimiento</h3>
-              <table class="apec-cell-table">
-                <thead><tr><th>Componente / Indicador Core FMAM</th><th>Indicadores y metas</th><th>Resultados</th><th>Evidencia (archivo o enlace)</th></tr></thead>
-                <tbody>
-                  ${record.coreIndicators.map((c) => `<tr><td><strong>${c.code}.</strong> ${c.componentOrIndicator}</td><td style="white-space:pre-wrap;vertical-align:top">${formatted(c.targets)}</td><td style="white-space:pre-wrap;vertical-align:top">${formatted(c.results)}</td><td style="overflow-wrap:anywhere;vertical-align:top">${evidence("I. Indicadores|"+c.code+"|evidencia")}</td></tr>`).join("")}
-                </tbody>
-              </table>
+              ${followup("indicator")}${followup("component")}
             </td>
           </tr>
           <tr data-section="III"><td colspan="2" class="apec-form-val"><h3>II. Gobernanza</h3>${governanceHtml}</td></tr>

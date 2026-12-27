@@ -17,6 +17,7 @@ import {useUnsavedChanges} from "../../../core/unsavedChanges";
 import {FinancialExecutionTables} from "./FinancialExecutionTables";
 import {validateFinancialYears} from "../application/financialExecution";
 import type { GovernanceCommitteeKind } from "../domain/ExecutionRecord";
+import {followupKind, type FollowupKind} from "../application/followupElements";
 
 export const sectionTitles = {
   I:"Elementos para el seguimiento", II:"Documentos base", III:"Gobernanza y organización",
@@ -31,7 +32,7 @@ type Field = { key:string; label:string; kind?:"text"|"date"|"date-detail"|"mult
 type Doc = { key:string; label:string; url?:string; baseIndex?:number; legacyPath?:Path };
 type Row = Record<string,unknown>;
 type Attachment = {name:string;data:string};
-type Props = { section:SectionId; focus?:string; focusLabel?:string; record:ProjectExecutionRecord; startYear:number; actor:string; today:string; onClose:()=>void; onSave:(record:ProjectExecutionRecord,actions:string[])=>Promise<boolean> };
+type Props = { section:SectionId; focus?:string; focusLabel?:string; record:ProjectExecutionRecord; componentTitles?:readonly string[]; startYear:number; actor:string; today:string; onClose:()=>void; onSave:(record:ProjectExecutionRecord,actions:string[])=>Promise<boolean> };
 const f=(key:string,label:string,kind:Field["kind"]="text",required=false):Field=>({key,label,kind,required});
 const sel=(key:string,label:string,options:string[]):Field=>({key,label,kind:"select",options});
 const t=(key:string,label:string)=>f(key,label,"multiline");
@@ -45,7 +46,8 @@ const staffFields=[f("positionTitle","Cargo","text",true),f("contractedPerson","
 const goodsFields=[f("serviceName","Nombre de la contratación","text",true),sel("serviceType","Tipo",["Consultoría","Alimentación","Alojamiento","Pasajes, transporte","Producción de evento","Contratación de bienes","Equipos informáticos","Materiales comunicacionales (Merchandising)"]),f("contractingEntity","Entidad contratante"),f("contractDoc","Contrato / orden de servicio"),f("contractedSupplier","Proveedor"),d("contractStartDate","Inicio"),d("contractEndDate","Término"),f("serviceLocation","Lugar"),sel("modality","Modalidad",["Presencial","Virtual","Híbrido"]),d("tdrDnpDate","Fecha TDR DNP"),sel("tdrViceministry","Viceministerio",["VMDERN","VMGA","N/A"]),d("tdrViceministryDate","Fecha validación VM"),d("tdrOgcaiDate","Fecha registro OGCAI"),f("supervisionUnit","Unidad de supervisión"),f("supervisorName","Supervisor"),f("supervisorRole","Cargo del supervisor"),d("evalCommitteeDate","Fecha comité evaluador"),d("basesApprovedDate","Fecha aprobación bases"),d("callPublishedDate","Fecha convocatoria"),d("evalReportDate","Fecha informe"),d("resultsPublishedDate","Fecha resultados"),sel("receiptType","Comprobante",["Recibo por honorarios","Factura","N/A"]),f("sunatValidation","Validación SUNAT"),f("custodyUnit","Unidad de custodia"),t("comments","Comentarios")];
 const addendumFields=[sel("type","Tipo",["Plazo","Monto","Obligaciones/Alcance","Mixta"]),d("approvalDate","Fecha de aprobación"),f("documentCode","Código de adenda","text",true),t("description","Descripción"),d("newEndDate","Nueva fecha de término"),f("additionalAmount","Monto adicional")];
 const deliverableFields=[f("description","Entregable","text",true),d("deadline","Plazo"),f("approvedBy","Aprobado por"),d("approvalDate","Fecha de aprobación"),f("approvalDoc","Documento de aprobación"),f("digitalSignatureVerification","Verificación de firma"),f("paymentRequestedBy","Solicitante del pago"),d("paymentRequestDate","Fecha solicitud de pago"),f("paymentRequestDoc","Documento de pago"),f("amount","Monto"),f("paymentSignatureVerification","Verificación firma de pago"),sel("paymentStatus","Situación",["Pagado","Pendiente","N/A"])];
-const indicatorFields=[f("componentOrIndicator","Componente o indicador","multiline",true),t("targets","Indicadores y metas"),t("results","Resultados")];
+const indicatorFields=[f("componentOrIndicator","Indicador","multiline",true),t("targets","Indicadores y metas")];
+const componentFields=[f("componentOrIndicator","Componente","multiline",true),t("results","Resultados")];
 const baseFields=[f("document","Documento","text",true),d("date","Fecha"),t("comments","Comentarios")];
 const milestoneFields=[f("milestone","Hito / actividad","text",true),d("dateOrStatus","Fecha"),t("comments","Comentarios")];
 const get=(root:unknown,path:Path):unknown=>path.reduce<unknown>((obj,key)=>obj==null?undefined:(obj as Record<string|number,unknown>)[key],root);
@@ -58,7 +60,7 @@ const nextNumber=(rows:Row[],key="number")=>Math.max(0,...rows.map(row=>Number(r
 const uuid=()=>crypto.randomUUID();
 
 
-export function ExecutionSectionEditor({section,focus,focusLabel,record,startYear,actor,today,onClose,onSave}:Props) {
+export function ExecutionSectionEditor({section,focus,focusLabel,record,componentTitles=[],startYear,actor,today,onClose,onSave}:Props) {
   const [draft,setDraft]=useState(()=>structuredClone(record));
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
@@ -78,7 +80,7 @@ export function ExecutionSectionEditor({section,focus,focusLabel,record,startYea
     const row=asRow(draft,path)||{};
     return <div className="execution-section-fields">{items.filter(item=>!row.catalogId||!["document","instrument"].includes(item.key)).map(item=>{
       const value=txt(row[item.key]);
-      const onChange=(value:string)=>update([...path,item.key],value,recordName+" · "+item.label);
+      const onChange=(value:string)=>{if(path[0]==="coreIndicators"&&!row.kind){const original=draft.coreIndicators[Number(path[1])];if(original)update([...path,"kind"],followupKind(original,componentTitles));}update([...path,item.key],value,recordName+" · "+item.label);};
       return <label key={item.key} className={item.kind==="multiline"?"execution-section-wide":""}><span>{item.label}{item.required?" *":""}</span>
         {item.kind==="date"||item.kind==="date-detail"?<ExecutionDateField value={value} onChange={onChange} label={item.label} required={item.required} combined={item.kind==="date-detail"}/>:item.kind==="select"?<select value={value} onChange={e=>onChange(e.target.value)} className="execution-field">{Array.from(new Set([value,...(item.options||[])])).map(v=><option key={v} value={v}>{v||"Seleccione"}</option>)}</select>:item.kind==="multiline"?<textarea className="execution-field" rows={3} value={value} required={item.required} onChange={e=>onChange(e.target.value)}/>:<input className="execution-field" value={value} required={item.required} type="text" onChange={e=>onChange(e.target.value)}/>}
         {item.maxWords!==undefined&&<small aria-live="polite" className={countWords(value)>item.maxWords?"execution-section-error":undefined}>{countWords(value)} / {item.maxWords} palabras</small>}
@@ -118,17 +120,17 @@ export function ExecutionSectionEditor({section,focus,focusLabel,record,startYea
     </div>;
   };
   const card=(title:string,body:React.ReactNode,key:string,compact=false)=><section className="execution-section-card" key={key}>{compact?<details className="execution-section-details"><summary>{title}</summary><div className="execution-section-details-body">{body}</div></details>:<><h4>{title}</h4>{body}</>}</section>;
-  const list=(title:string,path:Path,items:Field[],name:(row:Row,index:number)=>string,documents?:(row:Row,index:number)=>Doc[],newRow?:(rows:Row[])=>Row,extra?:(row:Row,index:number)=>React.ReactNode,compact=false)=>{
+  const list=(title:string,path:Path,items:Field[],name:(row:Row,index:number)=>string,documents?:(row:Row,index:number)=>Doc[],newRow?:(rows:Row[])=>Row,extra?:(row:Row,index:number)=>React.ReactNode,compact=false,filter?:(row:Row,index:number)=>boolean,addLabel?:string)=>{
     const rows=asRows(draft,path);
     const rowFocus=focus?.startsWith("row:")?Number(focus.slice(4)):undefined;
     const selected= rowFocus!==undefined && ["coreIndicators","baseDocuments","planningInstruments","inceptionWorkshop"].includes(String(path[0])) ? rowFocus:undefined;
-    return <div className="execution-section-list"><h3>{title}</h3>{rows.length===0&&<p className="execution-section-empty">No hay registros.</p>}
-      {rows.map((row,i)=>selected!==undefined&&selected!==i?null:card(name(row,i),<>{fields([...path,i],items,name(row,i))}{documents?.(row,i).map(doc)}{extra?.(row,i)}{i>=asRows(record,path).length&&i===rows.length-1&&<button type="button" disabled={busy} className="btn btn-secondary btn-sm execution-section-remove" onClick={()=>{
+    return <div className="execution-section-list"><h3>{title}</h3>{!rows.some((row,i)=>(selected===undefined||selected===i)&&(!filter||filter(row,i)))&&<p className="execution-section-empty">No hay registros.</p>}
+      {rows.map((row,i)=>(selected!==undefined&&selected!==i)||(filter&&!filter(row,i))?null:card(name(row,i),<>{fields([...path,i],items,name(row,i))}{documents?.(row,i).map(doc)}{extra?.(row,i)}{i>=asRows(record,path).length&&i===rows.length-1&&<button type="button" disabled={busy} className="btn btn-secondary btn-sm execution-section-remove" onClick={()=>{
         const keys=new Set((documents?.(row,i)||[]).map(x=>x.key));
         const prefix=path[0]==="ugpStaff"&&path.length===1?"VI. Personal UGP|"+row.id+"|":path[0]==="goodsAndServices"&&path.length===1?"VII. Bienes y servicios|"+row.id+"|":null;
         setDraft(prev=>{const next=structuredClone(prev);put(next,path,rows.slice(0,-1));for(const key of Object.keys({...next.documentLinks,...next.documentAttachments})){if(!keys.has(key)&&!(prefix&&key.startsWith(prefix)))continue;if(next.documentLinks){if(record.documentLinks?.[key]!==undefined)next.documentLinks[key]=record.documentLinks[key];else delete next.documentLinks[key];}if(next.documentAttachments){if(record.documentAttachments?.[key])next.documentAttachments[key]=record.documentAttachments[key];else delete next.documentAttachments[key];}}return next;});
       }}>Quitar nuevo registro</button>}</>,path.join(".")+":"+i,compact&&i<asRows(record,path).length))}
-      {newRow&&selected===undefined&&<button type="button" className="btn btn-secondary btn-sm execution-section-add" onClick={()=>add(path,newRow(rows),title)}><Plus size={14}/>{path.at(-1)==="inceptionWorkshop"?"Añadir hito":path.at(-1)==="coreIndicators"?"Añadir indicador":path.at(-1)==="sessions"?"Añadir sesión":path.at(-1)==="addendums"||path.at(-1)==="agreementAddendums"?"Añadir adenda":path.at(-1)==="deliverables"?"Añadir entregable":path.at(-1)==="baseDocuments"||path.at(-1)==="documents"?"Añadir documento":"Añadir registro"}</button>}
+      {newRow&&selected===undefined&&<button type="button" className="btn btn-secondary btn-sm execution-section-add" onClick={()=>add(path,newRow(rows),title)}><Plus size={14}/>{addLabel||(path.at(-1)==="inceptionWorkshop"?"Añadir hito":path.at(-1)==="coreIndicators"?"Añadir indicador":path.at(-1)==="sessions"?"Añadir sesión":path.at(-1)==="addendums"||path.at(-1)==="agreementAddendums"?"Añadir adenda":path.at(-1)==="deliverables"?"Añadir entregable":path.at(-1)==="baseDocuments"||path.at(-1)==="documents"?"Añadir documento":"Añadir registro")}</button>}
     </div>;
   };
   const docAt=(key:string,label:string):Doc=>({key,label});
@@ -136,7 +138,11 @@ export function ExecutionSectionEditor({section,focus,focusLabel,record,startYea
   const milestoneList=(title:string,path:Path,prefix:string)=>list(title,path,path.at(-1)==="terminalEvaluation"?[milestoneFields[0],sel("status","Estado",["Pendiente","En proceso","Completado","N/A"]),...milestoneFields.slice(1)]:milestoneFields,(r,i)=>txt(r.milestone)||`Hito ${i+1}`,(_,i)=>[docAt(prefix+"|"+i,"Documento de respaldo")],()=>blank(milestoneFields,path.at(-1)==="terminalEvaluation"?{status:"Pendiente"}:{}));
   const content=()=>{
     switch(section){
-      case "I":return list("Indicadores y metas",["coreIndicators"],indicatorFields,(r,i)=>`Indicador ${r.code||i+1}`,r=>[docAt("I. Indicadores|"+r.code+"|evidencia",`Evidencia ${r.code}`)],rows=>blank(indicatorFields,{code:String(nextNumber(rows,"code"))}));
+      case "I":return <>{(["indicator","component"] as FollowupKind[]).filter(kind=>!focus||focus===kind||(focus.startsWith("row:")&&!!draft.coreIndicators[Number(focus.slice(4))]&&followupKind(draft.coreIndicators[Number(focus.slice(4))],componentTitles)===kind)).map(kind=>{
+        const indicator=kind==="indicator";
+        const items=indicator?indicatorFields:componentFields;
+        return <div key={kind}>{list(indicator?"A. Indicadores FMAM":"B. Componentes",["coreIndicators"],items,(r)=>txt(r.componentOrIndicator)||(indicator?"Nuevo indicador":"Nuevo componente"),r=>[docAt("I. Indicadores|"+r.code+"|evidencia",`Evidencia ${r.code}`)],rows=>blank(items,{code:String(nextNumber(rows,"code")),kind,targets:"",results:""}),undefined,false,(_,i)=>followupKind(draft.coreIndicators[i],componentTitles)===kind,indicator?"Añadir indicador":"Añadir componente")}</div>;
+      })}</>;
       case "II":return <>{list("Documentos registrados",["baseDocuments"],baseFields,(r,i)=>`${i+1}. ${txt(r.document)||"Documento"}`,(r,i)=>[{key:`II. Documentos base|${i}`,label:"Archivo del documento",url:txt(r.documentUrl),baseIndex:i}],()=>blank(baseFields),r=>r.legacyTitle?<p><small>Nombre del registro anterior: {txt(r.legacyTitle)}</small></p>:null)}
         {!focus&&!!draft.historicalBaseDocuments?.length&&<details className="execution-section-card"><summary>Documentos históricos sin equivalencia confirmada</summary>{draft.historicalBaseDocuments.map(r=><div key={r.evidenceKey}><h4>{r.document}</h4><p>{r.date} · {r.comments}</p>{r.attachment&&<PrivatePdf data={r.attachment.data} name={r.attachment.name}/>}{doc({key:r.evidenceKey,label:"Documento histórico",url:r.documentUrl})}</div>)}</details>}</>;
       case "III":return <>{(["directivo","tecnico","consultivo"] as GovernanceCommitteeKind[]).filter(kind=>!focus||focus===kind).map((kind) => {

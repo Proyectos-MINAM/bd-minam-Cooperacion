@@ -15,8 +15,8 @@ export function buildDefaultExecutionRecord(project: Project): ProjectExecutionR
   return {
     projectId:project.id,
     coreIndicators:[
-      {code:"1",componentOrIndicator:"Indicadores básicos del FMAM (Core indicators)",targets:"",results:""},
-      ...(project.components || []).map((c,i)=>({code:String(i+2),componentOrIndicator:c.title,targets:"",results:""})),
+      {code:"1",kind:"indicator",componentOrIndicator:"Indicadores básicos del FMAM (Core indicators)",targets:"",results:""},
+      ...(project.components || []).map((c,i)=>({code:String(i+2),kind:"component" as const,componentOrIndicator:c.title,targets:"",results:""})),
     ],
     baseDocuments:[],planningInstruments:[],
     governance:{steeringCommitteeMembers:pending,committeeChair:pending,lastSessionDate:pending,pfoParticipation:pending,documents:[],committees:{directivo:committee(),tecnico:committee(),consultivo:committee()}},

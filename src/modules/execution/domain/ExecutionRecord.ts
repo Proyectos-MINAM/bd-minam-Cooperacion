@@ -1,6 +1,7 @@
 import type {FinancialYear} from "../application/financialExecution";
 export interface ExecutionCoreIndicator {
   code: string;
+  kind?: "indicator" | "component";
   componentOrIndicator: string;
   targets: string;
   results: string;

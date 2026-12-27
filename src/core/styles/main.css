@@ -1961,3 +1961,24 @@ button, input, select, textarea {
 .execution-subheading h4 { margin:0; }
 .execution-subheading .execution-section-pencil { float:none; flex-shrink:0; margin:0; }
 .apec-cell-table td .execution-section-pencil { float:none; margin:6px 0 0; }
+.execution-followup-group + .execution-followup-group { margin-top:22px; }
+.execution-followup-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 8px; }
+.execution-followup-heading h4 { margin:0; color:#005a36; font-size:14px; font-weight:700; }
+.execution-followup-heading .execution-section-pencil { float:none; margin:0; }
+.execution-followup .execution-followup-table { table-layout:fixed; width:100%; font-family:inherit; font-size:13px; border-color:#c5dcd0; margin:0; }
+.execution-followup .execution-followup-table th,.execution-followup .execution-followup-table td { vertical-align:top; text-align:left; padding:10px 12px; line-height:1.55; overflow-wrap:anywhere; border-color:#c5dcd0; }
+.execution-followup .execution-followup-table th { background:#e8f4ed; color:#005a36; font-weight:700; }
+.execution-followup .execution-followup-table th:first-child { width:30%; }
+.execution-followup .execution-followup-table th:last-child { width:19%; }
+.execution-followup .execution-followup-table tbody tr:nth-child(even)>td { background:#f5f9f7; }
+.execution-followup-name { color:#143e37; font-weight:700; }
+.execution-followup .execution-followup-table .execution-text-point { margin-bottom:5px; }
+.execution-followup .execution-followup-table .execution-text-point > span:last-child { overflow-wrap:anywhere; }
+.execution-followup .execution-followup-table .execution-text-paragraph { overflow-wrap:anywhere; }
+.execution-followup-empty { color:var(--ink-secondary); }
+@media(max-width:640px){
+  .execution-followup .execution-followup-table { font-size:12px; }
+  .execution-followup .execution-followup-table th,.execution-followup .execution-followup-table td { padding:6px; }
+  .execution-followup .execution-followup-table th:first-child { width:33%; }
+  .execution-followup .execution-followup-table th:last-child { width:22%; }
+}
