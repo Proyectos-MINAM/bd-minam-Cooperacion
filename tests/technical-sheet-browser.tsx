@@ -12,7 +12,7 @@ const project = {
     indicators: [...ASL2.officialData!.indicators, {label:"Área total bajo manejo mejorado (Hectáreas)",target:"—"}],
     indicatorNote:"Nota del cuadro recibido: QA",
   },
-  finance: {...ASL2.finance, sourceNote:"Total declarado: QA"},
+  finance: {...ASL2.finance, feeUSD:1211006, feeBreakdownUSD:[1184007,26999], sourceNote:"Total declarado: QA"},
   governance: {...ASL2.governance!, implementingAgencyContacts:[{name:"FAO",contactPerson:"QA A"},{name:"FAO",contactPerson:"QA B"}]},
 };
 createRoot(document.getElementById("root")!).render(<AuthProvider><ProjectsProvider><ProjectDetailView project={project}/></ProjectsProvider></AuthProvider>);

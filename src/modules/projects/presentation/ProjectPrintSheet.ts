@@ -583,7 +583,7 @@ export function printProjectTechSheet(project: Project): void {
                   </tr>
                   <tr>
                     <td>- FEE de la Agencia Implementadora</td>
-                    <td style="text-align: right;">${finance.feeBreakdownUSD?.length ? formatUSD(finance.feeUSD)+" ("+finance.feeBreakdownUSD.map(n=>n.toLocaleString("en-US")).join(" + ")+")" : formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}</td>
+                    <td style="text-align: right;">${formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}</td>
                   </tr>
                   ${official ? `<tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td>${formatUSD(official.pmcUSD)}</td></tr>` : ""}
                   <tr style="background: #f1f5f9; font-weight: 700;">

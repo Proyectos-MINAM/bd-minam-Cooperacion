@@ -57,12 +57,18 @@ try {
   assert.equal(result.labelsBold,true);
   assert.ok(result.amountCount>=10);
   assert.equal(result.amountsBold,true);
+  assert.equal(await evaluate(`(()=>{
+    const amounts=[...document.querySelectorAll('.tech-financing .apec-cell-table tbody td:last-child')];
+    const row=[...document.querySelectorAll('.tech-financing tbody tr')].find(r=>r.cells[0].textContent.includes('FEE de la Agencia Implementadora'));
+    return amounts.every(e=>getComputedStyle(e).fontFamily===getComputedStyle(e.parentElement.cells[0]).fontFamily)&&row.cells[1].textContent.trim()==='US$ 1,211,006.00';
+  })()`),true);
   assert.equal(result.border,"1px");
   assert.equal(result.removed,true);
   console.log("PASS ficha técnica",result);
   await evaluate("window.open=()=>({document:{write:html=>window.__print=html,close:()=>{}}})");
   assert.equal(await clickText("Imprimir Ficha"),true);
   assert.equal(await evaluate(`(()=>{const d=new DOMParser().parseFromString(window.__print,'text/html');return d.querySelectorAll('.tech-result-label').length===11&&!!d.querySelector('.tech-financing')&&!!d.querySelector('.tech-agency-table')&&!['Área total bajo manejo mejorado','Nota del cuadro recibido','Total declarado'].some(s=>d.body.textContent.includes(s))})()`),true);
+  assert.equal(await evaluate(`(()=>{const d=new DOMParser().parseFromString(window.__print,'text/html');const row=[...d.querySelectorAll('.tech-financing tbody tr')].find(r=>r.cells[0].textContent.includes('FEE de la Agencia Implementadora'));return row.cells[1].textContent.trim()==='US$ 1,211,006.00'})()`),true);
   console.log("PASS impresión ficha técnica");
 } finally {
   socket?.close();

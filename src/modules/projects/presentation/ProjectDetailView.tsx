@@ -354,7 +354,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                           <tr key={idx}>
                             <td style={{ fontWeight: 700 }}>C{comp.number || idx + 1}</td>
                             <td>{comp.title}</td>
-                            <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
+                            <td style={{ textAlign: "right", fontWeight: 700 }}>
                               {formatUSD(comp.budgetUSD)}
                             </td>
                           </tr>
@@ -375,32 +375,32 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                       <tbody>
                         <tr>
                           <td>- Donación GEF (Subvención Neta)</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700, color: "var(--primary)" }}>
+                          <td style={{ textAlign: "right", fontWeight: 700, color: "var(--primary)" }}>
                             {formatUSD(finance.donationUSD)}
                           </td>
                         </tr>
                         <tr>
                           <td>- Financiamiento Perú (Contrapartida Nacional y Socios)</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700, color: "#0284c7" }}>
+                          <td style={{ textAlign: "right", fontWeight: 700, color: "#0284c7" }}>
                             {formatUSD(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD)}
                           </td>
                         </tr>
                         <tr>
                           <td>- PPG (Project Preparation Grant)</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)" }}>
+                          <td style={{ textAlign: "right" }}>
                             {formatUSD(finance.ppgUSD ?? finance.national?.ppgUSD)}
                           </td>
                         </tr>
                         <tr>
                           <td>- FEE de la Agencia Implementadora</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)" }}>
-                            {finance.feeBreakdownUSD?.length ? formatUSD(finance.feeUSD)+" ("+finance.feeBreakdownUSD.map(n=>n.toLocaleString("en-US")).join(" + ")+")" : formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}
+                          <td style={{ textAlign: "right" }}>
+                            {formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}
                           </td>
                         </tr>
                         {official && <tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td style={{textAlign:"right"}}>{formatUSD(official.pmcUSD)}</td></tr>}
                         <tr style={{ background: "var(--surface-alt)", fontWeight: 700 }}>
                           <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", color: "var(--primary)" }}>
+                          <td style={{ textAlign: "right", color: "var(--primary)" }}>
                             {formatUSD(finance.totalProjectUSD)}
                           </td>
                         </tr>
