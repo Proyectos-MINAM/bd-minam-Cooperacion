@@ -352,6 +352,47 @@ export function printProjectTechSheet(project: Project): void {
         .apec-form-table .tech-financing .apec-cell-table tbody td:last-child { text-align: right; }
         .tech-agency-table tbody tr + tr td { border-top: 1px solid #bcdacb !important; }
 
+        /* Same institutional hierarchy as the screen, at print-friendly sizes. */
+        .tech-sheet-summary th, .tech-sheet-summary td { border-color: #c5dcd0; }
+        .tech-sheet-summary .apec-label { background: #e8f4ed; color: #005a36; }
+        .tech-sheet-summary .apec-value {
+          background: #fff;
+          font-family: inherit !important;
+          font-weight: 600 !important;
+        }
+        .tech-sheet > tbody > tr > .apec-form-label {
+          background: #eef6f1; color: #005a36; font-weight: 700;
+          border-color: #c5dcd0; padding: 7px 9px; line-height: 1.45;
+        }
+        .tech-sheet > tbody > tr > .apec-form-val {
+          border-color: #c5dcd0; padding: 7px 9px; line-height: 1.6;
+          overflow-wrap: anywhere;
+        }
+        .tech-sheet > tbody > tr > .tech-identity-name { color: #005a36 !important; font-weight: 700 !important; font-size: 13px; }
+        .tech-sheet .tech-identity-english { color: #475569 !important; }
+        .tech-sheet .apec-cell-table th, .tech-sheet .apec-cell-table td {
+          border-color: #c5dcd0; line-height: 1.5; overflow-wrap: anywhere;
+        }
+        .tech-sheet .apec-cell-table tbody tr:nth-child(even) > td,
+        .tech-sheet .apec-cell-row-table tbody tr:nth-child(even) > td { background: #f5f9f7; }
+        .tech-sheet .tech-focal-list, .tech-sheet .tech-treaty-list { display: grid; gap: 2px; }
+        .tech-sheet .tech-scope > div { margin-bottom: 4px; }
+        .tech-sheet .tech-indicators-table tbody td:nth-child(2) {
+          font-weight: 700 !important; text-align: right; font-variant-numeric: tabular-nums;
+        }
+        .tech-sheet .tech-components-table tbody td:first-child { color: #005a36 !important; font-weight: 700 !important; }
+        .tech-sheet .tech-components-table tbody td:nth-child(2) { font-weight: 600 !important; }
+        .tech-sheet .tech-components-table tbody td:nth-child(3) { line-height: 1.65; }
+        .tech-sheet .apec-form-val .tech-result-label { color: #005a36 !important; }
+        .tech-sheet .tech-finance-subtitle { color: #005a36; font-weight: 700; font-size: 11.5px; margin: 4px 0 6px; }
+        .tech-sheet .tech-financing .apec-cell-table tbody td:last-child { font-variant-numeric: tabular-nums; }
+        .tech-sheet .tech-financing .apec-cell-table .tech-finance-total > td {
+          background: #e2f0e7;
+          color: #005a36 !important;
+          font-weight: 700 !important;
+          border-top: 2px solid #9bc2b1;
+        }
+
         /* Nota de pie oficial */
         .footer-note-print {
           margin-top: 18px;
@@ -399,7 +440,7 @@ export function printProjectTechSheet(project: Project): void {
       </div>
 
       <!-- Tabla de Resumen Superior APEC: SOLO ID - REPOSICIÓN GEF - ACRÓNIMO -->
-      <table class="apec-summary-table">
+      <table class="apec-summary-table tech-sheet-summary">
         <tbody>
           <tr>
             <th class="apec-label" style="width: 12%;">ID:</th>
@@ -413,14 +454,14 @@ export function printProjectTechSheet(project: Project): void {
       </table>
 
       <!-- Formulario Principal Continuo APEC: Orden Oficial ANEXO 2 -->
-      <table class="apec-form-table">
+      <table class="apec-form-table tech-sheet">
         <tbody>
           <!-- 1. Nombre -->
           <tr>
             <td class="apec-form-label">
               Nombre<span class="apec-req-star">*</span>
             </td>
-            <td class="apec-form-val" style="font-weight: 700;">
+            <td class="apec-form-val tech-identity-name" style="font-weight: 700;">
               ${p.name}
             </td>
           </tr>
@@ -428,7 +469,7 @@ export function printProjectTechSheet(project: Project): void {
           <!-- 2. Nombre en ingles -->
           <tr>
             <td class="apec-form-label">Nombre en inglés</td>
-            <td class="apec-form-val" style="color: #475569;">
+            <td class="apec-form-val tech-identity-english" style="color: #475569;">
               ${p.nameEn || "—"}
             </td>
           </tr>
@@ -447,7 +488,7 @@ export function printProjectTechSheet(project: Project): void {
           <tr>
             <td class="apec-form-label">Indicadores</td>
             <td class="apec-form-val">
-              <table class="apec-cell-table">
+              <table class="apec-cell-table tech-indicators-table">
                 <thead>
                   <tr>
                     <th>Indicador Estratégico</th>
@@ -484,7 +525,7 @@ export function printProjectTechSheet(project: Project): void {
               Componentes<span class="apec-req-star">*</span>
             </td>
             <td class="apec-form-val">
-              <table class="apec-cell-table">
+              <table class="apec-cell-table tech-components-table">
                 <thead>
                   <tr>
                     <th style="width: 40px; text-align: center;">#</th>
@@ -545,7 +586,7 @@ export function printProjectTechSheet(project: Project): void {
               Financiamiento<span class="apec-req-star">*</span>
             </td>
             <td class="apec-form-val tech-financing">
-              <div style="margin-bottom: 6px; font-weight: 600; font-size: 11px;">Componentes con Asignación Presupuestal:</div>
+              <div class="tech-finance-subtitle">Componentes con Asignación Presupuestal:</div>
               <table class="apec-cell-table" style="margin-bottom: 10px;">
                 <thead>
                   <tr>
@@ -565,7 +606,7 @@ export function printProjectTechSheet(project: Project): void {
                 </tbody>
               </table>
 
-              <div style="margin-bottom: 6px; font-weight: 600; font-size: 11px;">Estructura de Financiamiento:</div>
+              <div class="tech-finance-subtitle">Estructura de Financiamiento:</div>
               <table class="apec-cell-table">
                 <thead>
                   <tr>
@@ -591,7 +632,7 @@ export function printProjectTechSheet(project: Project): void {
                     <td style="text-align: right;">${formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}</td>
                   </tr>
                   ${official ? `<tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td>${formatUSD(official.pmcUSD)}</td></tr>` : ""}
-                  <tr style="background: #f1f5f9; font-weight: 700;">
+                  <tr class="tech-finance-total">
                     <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
                     <td style="text-align: right; color: #005a36;">${formatUSD(finance.totalProjectUSD)}</td>
                   </tr>

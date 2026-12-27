@@ -72,12 +72,29 @@ try {
     return focal.length===4&&focal[0]==='Cambio Climático'&&focal[3]==='Manejo Forestal sostenible (Programa de Impacto)'&&treaties.join('|')==='CMNUCC|CBD|CNULD'&&rows.length===3&&rows.map(r=>r.cells[0].textContent.trim()).join('|')==='Loreto|Ucayali|Junín'&&rows.reduce((n,r)=>n+r.cells[2].textContent.split(',').length,0)===17&&rows[2].cells[2].textContent.includes('Coviriali')&&!d.querySelector('.tech-scope details')&&!d.querySelector('.tech-scope').textContent.includes('Altitud')&&!d.querySelector('.tech-scope').textContent.includes('-4.505')&&financialLabels.length===6&&financialLabels.every(e=>!e.textContent.trim().startsWith('-'));
   }`;
   assert.equal(await evaluate(`(${geographicChecks})(document)`),true);
+  const visualChecks = `d=>{
+    const w=d.defaultView, style=e=>w.getComputedStyle(e);
+    const sheet=d.querySelector('.tech-sheet');
+    const label=sheet.querySelector('.apec-form-label');
+    const title=sheet.querySelector('.tech-identity-name');
+    const indicator=sheet.querySelector('.tech-indicators-table tbody td:nth-child(2)');
+    const evenRow=sheet.querySelector('.tech-scope-table tbody tr:nth-child(2) td');
+    const total=sheet.querySelector('.tech-finance-total td');
+    return [style(label).fontWeight,style(title).fontWeight,style(title).color,style(indicator).fontWeight,style(evenRow).backgroundColor,style(total).backgroundColor,style(total).fontWeight];
+  }`;
+  const expectedVisual=["700","700","rgb(0, 90, 54)","700","rgb(245, 249, 247)","rgb(226, 240, 231)","700"];
+  assert.deepEqual(await evaluate(`(${visualChecks})(document)`),expectedVisual);
+  await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await sleep(200);
+  assert.equal(await evaluate("document.querySelector('.tech-sheet').getBoundingClientRect().width<=innerWidth+1"),true);
+  await send("Emulation.clearDeviceMetricsOverride");
   console.log("PASS ficha técnica",result);
   await evaluate("window.open=()=>({document:{write:html=>window.__print=html,close:()=>{}}})");
   assert.equal(await clickText("Imprimir Ficha"),true);
   assert.equal(await evaluate(`(()=>{const d=new DOMParser().parseFromString(window.__print,'text/html');return d.querySelectorAll('.tech-result-label').length===11&&!!d.querySelector('.tech-financing')&&!!d.querySelector('.tech-agency-table')&&!['Área total bajo manejo mejorado','Nota del cuadro recibido','Total declarado'].some(s=>d.body.textContent.includes(s))})()`),true);
   assert.equal(await evaluate(`(()=>{const d=new DOMParser().parseFromString(window.__print,'text/html');const row=[...d.querySelectorAll('.tech-financing tbody tr')].find(r=>r.cells[0].textContent.includes('FEE de la Agencia Implementadora'));return row.cells[1].textContent.trim()==='US$ 1,211,006.00'})()`),true);
   assert.equal(await evaluate(`(${geographicChecks})(new DOMParser().parseFromString(window.__print,'text/html'))`),true);
+  assert.deepEqual(await evaluate(`(async()=>{const frame=document.createElement('iframe');document.body.append(frame);await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc=window.__print});const pass=(${visualChecks})(frame.contentDocument);frame.remove();return pass})()`),expectedVisual);
   console.log("PASS impresión ficha técnica");
 } finally {
   socket?.close();

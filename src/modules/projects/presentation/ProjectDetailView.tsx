@@ -104,7 +104,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         {/* =========================================================================
             CABECERA DE LA FICHA: SOLO ID - REPOSICIÓN GEF - ACRÓNIMO
             ========================================================================= */}
-        <table className="apec-summary-table project-value-plain">
+        <table className={`apec-summary-table project-value-plain ${activeTab === "proposal" && proposalView === "sheet" ? "tech-sheet-summary" : ""}`}>
           <tbody>
             <tr>
               <th className="apec-label" style={{ width: "12%" }}>ID:</th>
@@ -142,7 +142,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
             ) : (
               <div>
                 {/* Barra de Herramientas Estilo APEC */}
-                <div className="apec-toolbar">
+                <div className="apec-toolbar tech-sheet-toolbar">
                   <button
                     type="button"
                     className="apec-toolbar-link"
@@ -186,14 +186,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </div>
 
             {/* Formulario de Ficha Técnica - Orden Oficial Solicitado */}
-            <table className="apec-form-table project-value-plain">
+            <table className="apec-form-table project-value-plain tech-sheet">
               <tbody>
                 {/* 1. Nombre */}
                 <tr>
                   <td className="apec-form-label">
                     Nombre<span className="apec-req-star">*</span>
                   </td>
-                  <td className="apec-form-val" style={{ fontWeight: 600 }}>
+                  <td className="apec-form-val tech-identity-name" style={{ fontWeight: 600 }}>
                     {project.name}
                   </td>
                 </tr>
@@ -201,7 +201,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 {/* 2. Nombre en ingles */}
                 <tr>
                   <td className="apec-form-label">Nombre en inglés</td>
-                  <td className="apec-form-val" style={{ color: "var(--ink-secondary)" }}>
+                  <td className="apec-form-val tech-identity-english" style={{ color: "var(--ink-secondary)" }}>
                     {project.nameEn || "—"}
                   </td>
                 </tr>
@@ -222,7 +222,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 <tr>
                   <td className="apec-form-label">Indicadores</td>
                   <td className="apec-form-val">
-                    <table className="apec-cell-table">
+                    <table className="apec-cell-table tech-indicators-table">
                       <thead>
                         <tr>
                           <th>Indicador Estratégico</th>
@@ -266,7 +266,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                     Componentes<span className="apec-req-star">*</span>
                   </td>
                   <td className="apec-form-val">
-                    <table className="apec-cell-table">
+                    <table className="apec-cell-table tech-components-table">
                       <thead>
                         <tr>
                           <th style={{ width: "40px" }}>#</th>
@@ -342,7 +342,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                     Financiamiento<span className="apec-req-star">*</span>
                   </td>
                   <td className="apec-form-val tech-financing">
-                    <div style={{ marginBottom: "8px", fontWeight: 600, fontSize: "12px", color: "var(--ink-primary)" }}>
+                    <div className="tech-finance-subtitle">
                       Componentes con Asignación Presupuestal:
                     </div>
                     <table className="apec-cell-table" style={{ marginBottom: "14px" }}>
@@ -366,7 +366,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                       </tbody>
                     </table>
 
-                    <div style={{ marginBottom: "8px", fontWeight: 600, fontSize: "12px", color: "var(--ink-primary)" }}>
+                    <div className="tech-finance-subtitle">
                       Estructura de Financiamiento:
                     </div>
                     <table className="apec-cell-table">
@@ -402,7 +402,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                           </td>
                         </tr>
                         {official && <tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td style={{textAlign:"right"}}>{formatUSD(official.pmcUSD)}</td></tr>}
-                        <tr style={{ background: "var(--surface-alt)", fontWeight: 700 }}>
+                        <tr className="tech-finance-total">
                           <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
                           <td style={{ textAlign: "right", color: "var(--primary)" }}>
                             {formatUSD(finance.totalProjectUSD)}
