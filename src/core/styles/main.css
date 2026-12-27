@@ -1972,7 +1972,8 @@ button, input, select, textarea {
 .execution-followup .execution-followup-table th:last-child { width:19%; }
 .execution-followup .execution-followup-table tbody tr:nth-child(even)>td { background:#f5f9f7; }
 .execution-followup-name { color:#143e37; font-weight:700; }
-.execution-followup .execution-followup-table .execution-text-point { margin-bottom:5px; }
+.execution-followup .execution-followup-table .execution-text-point,.execution-followup .execution-followup-table .execution-text-paragraph { margin:0; }
+.execution-followup .execution-followup-table .execution-formatted-text > * + * { margin-top:6px; }
 .execution-followup .execution-followup-table .execution-text-point > span:last-child { overflow-wrap:anywhere; }
 .execution-followup .execution-followup-table .execution-text-paragraph { overflow-wrap:anywhere; }
 .execution-followup-empty { color:var(--ink-secondary); }

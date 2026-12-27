@@ -7,7 +7,7 @@ import { trackingCatalog, trackingValue, closureCatalog } from "../application/o
 import { pirDocumentKey } from "../application/executionDocumentKeys";
 import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
 import {quarterlyPrint} from "./quarterlyPrint";
-import {followupRows, type FollowupKind} from "../application/followupElements";
+import {followupRows, followupText, type FollowupKind} from "../application/followupElements";
 
 export const executionReportSections = visibleSections;
 export type ExecutionReportSection = typeof executionReportSections[number];
@@ -53,7 +53,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
   const followup = (kind:FollowupKind) => {
     const indicator=kind==="indicator";
     const rows=followupRows(record.coreIndicators,kind,(project.components||[]).map(c=>c.title));
-    return `<h4 class="followup-print-heading">${indicator?"A. Indicadores FMAM":"B. Componentes"}</h4><table class="apec-cell-table followup-print-table"><thead><tr><th>${indicator?"Indicador / Core indicators FMAM":"Componente"}</th><th>${indicator?"Indicadores y metas":"Resultados"}</th><th>Evidencia (archivo o enlace)</th></tr></thead><tbody>${rows.length?rows.map(({item})=>`<tr><td><strong>${item.componentOrIndicator}</strong></td><td>${formatted(indicator?item.targets:item.results)}</td><td>${evidence("I. Indicadores|"+item.code+"|evidencia")}</td></tr>`).join(""):'<tr><td colspan="3">Sin registros.</td></tr>'}</tbody></table>`;
+    return `<h4 class="followup-print-heading">${indicator?"A. Indicadores FMAM":"B. Componentes"}</h4><table class="apec-cell-table followup-print-table"><thead><tr><th>${indicator?"Indicador / Core indicators FMAM":"Componente"}</th><th>${indicator?"Indicadores y metas":"Resultados"}</th><th>Evidencia (archivo o enlace)</th></tr></thead><tbody>${rows.length?rows.map(({item})=>`<tr><td><strong>${item.componentOrIndicator.trim()}</strong></td><td>${formatted(followupText(indicator?item.targets:item.results))}</td><td>${evidence("I. Indicadores|"+item.code+"|evidencia")}</td></tr>`).join(""):'<tr><td colspan="3">Sin registros.</td></tr>'}</tbody></table>`;
   };
   const governanceHtml = (["directivo","tecnico","consultivo"] as const).map((kind,i)=>{
     const name = ["Comité Directivo","Comité Técnico","Comité Consultivo"][i];
@@ -137,6 +137,8 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
         .followup-print-table th:last-child { width:19%; }
         .followup-print-table tbody tr:nth-child(even) td {background:#f5f9f7;}
         .followup-print-table td:first-child {color:#143e37;}
+        .followup-print-table .execution-text-point,.followup-print-table .execution-text-paragraph { margin:0; }
+        .followup-print-table td > .execution-text-point + div,.followup-print-table td > .execution-text-paragraph + div { margin-top:4px; }
       </style>
     </head>
     <body>

@@ -15,3 +15,9 @@ export function followupKind(row: Pick<ExecutionCoreIndicator, "kind" | "compone
 export function followupRows(rows: readonly ExecutionCoreIndicator[], kind: FollowupKind, componentTitles: readonly string[] = []) {
   return rows.map((item, index) => ({item, index})).filter(({item}) => followupKind(item, componentTitles) === kind);
 }
+
+// Presentation only: imported text often begins and ends with blank lines.
+// Keep the wording and nonempty lines; let the layout own the vertical spacing.
+export function followupText(value?: string): string {
+  return (value || "").replace(/\r\n?/g,"\n").split("\n").filter(line=>line.trim().length>0).join("\n").trim();
+}
