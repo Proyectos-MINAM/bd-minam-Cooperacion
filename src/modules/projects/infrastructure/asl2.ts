@@ -100,10 +100,7 @@ export const ASL2: Project = {
         "label": "5. Área de hábitat marino bajo prácticas mejoradas (excluidas áreas protegidas) (Hectáreas)",
         "target": "—"
       },
-      {
-        "label": "Área total bajo manejo mejorado (Hectáreas)",
-        "target": "—"
-      },
+
       {
         "label": "6. Emisiones de gases de efecto invernadero mitigadas (toneladas métricas de CO2e)",
         "target": "10.6 MTCO2"
@@ -129,7 +126,7 @@ export const ASL2: Project = {
         "target": "11,000 beneficiarios directos (52% hombres y 48% mujeres)"
       }
     ],
-    "indicatorNote": "Nota del cuadro recibido: 80,000 ha + 7,909,260 ha = 7,989,260 ha. Se conserva por separado de la meta del endoso del CEO.",
+
     "focalAreas": [
       "Cambio Climático",
       "Biodiversidad",

@@ -1,5 +1,6 @@
 import type { Project, StaffContact, FinancialDetails } from "../domain/Project";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
+import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote } from "../domain/technicalSheetFormatting";
 
 import { escapePrintData } from "../../../core/escapePrintData";
 
@@ -339,6 +340,12 @@ export function printProjectTechSheet(project: Project): void {
         .apec-cell-row-table td:last-child {
           border-right: none !important;
         }
+        .apec-form-table .apec-form-val .tech-result-label,
+        .apec-form-table .tech-financing .apec-cell-table tbody td:last-child {
+          font-weight: 700 !important;
+        }
+        .apec-form-table .tech-financing .apec-cell-table tbody td:last-child { text-align: right; }
+        .tech-agency-table tbody tr + tr td { border-top: 1px solid #bcdacb !important; }
 
         /* Nota de pie oficial */
         .footer-note-print {
@@ -443,7 +450,7 @@ export function printProjectTechSheet(project: Project): void {
                   </tr>
                 </thead>
                 <tbody>
-                  ${official ? official.indicators.map(r=>`<tr><td>${r.label}</td><td>${r.target}</td></tr>`).join("") + (official.indicatorNote ? `<tr><td colspan="2">${official.indicatorNote}</td></tr>` : "") : `
+                  ${official ? technicalIndicators(official.indicators).map(r=>`<tr><td>${r.label}</td><td>${r.target}</td></tr>`).join("") + (technicalIndicatorNote(official.indicatorNote) ? `<tr><td colspan="2">${technicalIndicatorNote(official.indicatorNote)}</td></tr>` : "") : `
                   <tr>
                     <td>Hectáreas de ecosistemas bajo conservación y manejo sostenible</td>
                     <td style="text-align: right; font-weight: 700;">${p.impact?.targetHectares || "—"}</td>
@@ -485,7 +492,7 @@ export function printProjectTechSheet(project: Project): void {
                     <tr>
                       <td style="text-align: center; font-weight: 700;">C${comp.number || idx + 1}</td>
                       <td style="font-weight: 600;">${comp.title}</td>
-                      <td>${comp.description || "—"}</td>
+                      <td style="white-space: pre-wrap;">${componentResultParts(comp.description || "—").map(({text, emphasis}) => emphasis ? `<strong class="tech-result-label">${text}</strong>` : text).join("")}</td>
                     </tr>
                   `).join("")}
                 </tbody>
@@ -532,7 +539,7 @@ export function printProjectTechSheet(project: Project): void {
             <td class="apec-form-label">
               Financiamiento<span class="apec-req-star">*</span>
             </td>
-            <td class="apec-form-val">
+            <td class="apec-form-val tech-financing">
               <div style="margin-bottom: 6px; font-weight: 600; font-size: 11px;">Componentes con Asignación Presupuestal:</div>
               <table class="apec-cell-table" style="margin-bottom: 10px;">
                 <thead>
@@ -585,7 +592,7 @@ export function printProjectTechSheet(project: Project): void {
                   </tr>
                 </tbody>
               </table>
-              ${finance.sourceNote ? `<p>${finance.sourceNote}</p>` : ""}
+              ${technicalFinanceNote(finance.sourceNote) ? `<p>${technicalFinanceNote(finance.sourceNote)}</p>` : ""}
             </td>
           </tr>
 
@@ -593,7 +600,7 @@ export function printProjectTechSheet(project: Project): void {
           <tr>
             <td class="apec-form-label">Agencia implementadora FMAM</td>
             <td class="apec-form-val" style="padding: 0;">
-              <table class="apec-cell-row-table">
+              <table class="apec-cell-row-table tech-agency-table">
                 <tbody>
                   ${(governance.implementingAgencyContacts?.length ? governance.implementingAgencyContacts : [agencyContact]).map(c=>`<tr><td>${c.name}</td><td>${c.contactPerson||"Pendiente"}</td><td>${c.role||"Pendiente"}</td><td>${c.email||"Pendiente"}</td></tr>`).join("")}
                 </tbody>

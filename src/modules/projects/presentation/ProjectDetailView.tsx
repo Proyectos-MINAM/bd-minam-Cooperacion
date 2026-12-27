@@ -14,6 +14,7 @@ import { ProposalBudgetView } from "./ProposalBudgetView";
 import { ProjectAuditHistory } from "./ProjectAuditHistory";
 import { confirmNavigation } from "../../../core/unsavedChanges";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
+import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote } from "../domain/technicalSheetFormatting";
 import type { Project, StaffContact, FinancialDetails, ProjectTeamMember } from "../domain/Project";
 const DocumentListTable=lazy(()=>import('../../documents/presentation/DocumentListTable').then(m=>({default:m.DocumentListTable})));
 const ExecutionTrackingSheet=lazy(()=>import('../../execution/presentation/ExecutionTrackingSheet').then(m=>({default:m.ExecutionTrackingSheet})));
@@ -226,7 +227,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         </tr>
                       </thead>
                       <tbody>
-                        {official ? <>{official.indicators.map(row=><tr key={row.label}><td>{row.label}</td><td style={{textAlign:"right",fontWeight:700}}>{row.target}</td></tr>)}{official.indicatorNote && <tr><td colSpan={2}>{official.indicatorNote}</td></tr>}</> : <>
+                        {official ? <>{technicalIndicators(official.indicators).map(row=><tr key={row.label}><td>{row.label}</td><td style={{textAlign:"right",fontWeight:700}}>{row.target}</td></tr>)}{technicalIndicatorNote(official.indicatorNote) && <tr><td colSpan={2}>{technicalIndicatorNote(official.indicatorNote)}</td></tr>}</> : <>
                         <tr>
                           <td>Hectáreas de ecosistemas bajo conservación y manejo sostenible</td>
                           <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
@@ -275,7 +276,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                           <tr key={idx}>
                             <td style={{ fontWeight: 700 }}>C{comp.number || idx + 1}</td>
                             <td style={{ fontWeight: 600 }}>{comp.title}</td>
-                            <td style={{whiteSpace:"pre-line"}}>{comp.description}</td>
+                            <td style={{whiteSpace:"pre-wrap"}}>{componentResultParts(comp.description).map(({text, emphasis}, i) => emphasis ? <strong className="tech-result-label" key={i}>{text}</strong> : text)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -336,7 +337,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                   <td className="apec-form-label">
                     Financiamiento<span className="apec-req-star">*</span>
                   </td>
-                  <td className="apec-form-val">
+                  <td className="apec-form-val tech-financing">
                     <div style={{ marginBottom: "8px", fontWeight: 600, fontSize: "12px", color: "var(--ink-primary)" }}>
                       Componentes con Asignación Presupuestal:
                     </div>
@@ -405,7 +406,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         </tr>
                       </tbody>
                     </table>
-                    {finance.sourceNote&&<p style={{fontSize:"12px",whiteSpace:"pre-line"}}>{finance.sourceNote}</p>}
+                    {technicalFinanceNote(finance.sourceNote)&&<p style={{fontSize:"12px",whiteSpace:"pre-line"}}>{technicalFinanceNote(finance.sourceNote)}</p>}
                   </td>
                 </tr>
 
@@ -413,7 +414,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 <tr>
                   <td className="apec-form-label">Agencia implementadora FMAM</td>
                   <td className="apec-form-val" style={{ padding: 0 }}>
-                    <table className="apec-cell-row-table">
+                    <table className="apec-cell-row-table tech-agency-table">
                       <tbody>
                         {(governance.implementingAgencyContacts?.length ? governance.implementingAgencyContacts : [agencyContact]).map((contact,i)=><tr key={i}>
                           <td style={{width:"22%"}}>{contact.name}</td><td style={{width:"28%"}}>{contact.contactPerson || "Pendiente"}</td><td style={{width:"28%"}}>{contact.role || "Pendiente"}</td><td style={{width:"22%",overflowWrap:"anywhere"}}>{contact.email || "Pendiente"}</td>

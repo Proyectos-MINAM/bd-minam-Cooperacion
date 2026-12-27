@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const profile = await mkdtemp(join(tmpdir(), "minam-ogcai-smoke-"));
+const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", "4184", "--strictPort"], { stdio: "ignore", env:{...process.env,VITE_SUPABASE_URL:"http://127.0.0.1:9",VITE_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_test_fixture"} });
+const chrome = spawn("/usr/bin/google-chrome", ["--headless=new", "--no-sandbox", "--disable-extensions", "--disable-dev-shm-usage", "--disable-gpu", "--remote-debugging-port=9228", `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+
+const waitFor = async fn => {
+  for (let i = 0; i < 80; i++) {
+    try { const result = await fn(); if (result) return result; } catch { /* Servicio aún inicializando */ }
+    await sleep(150);
+  }
+  throw new Error("Browser smoke: servicio local no disponible");
+};
+
+let socket;
+try {
+  await waitFor(async () => (await fetch("http://127.0.0.1:4184/")).ok);
+  const tab = await waitFor(async () => (await (await fetch("http://127.0.0.1:9228/json")).json()).find(page => page.type === "page"));
+  socket = new WebSocket(tab.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  let sequence = 0;
+  const pending = new Map();
+  socket.onmessage = message => {
+    const data = JSON.parse(message.data);
+    if (pending.has(data.id)) { pending.get(data.id)(data); pending.delete(data.id); }
+  };
+  const send = (method, params = {}) => new Promise(resolve => {
+    const id = ++sequence;
+    pending.set(id, resolve);
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  const evaluate = async expression => {
+    const response = (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result;
+    if (response.exceptionDetails) throw new Error(response.exceptionDetails.text);
+    return response.result.value;
+  };
+  const clickText = async text => evaluate(`(()=>{
+    const button = Array.from(document.querySelectorAll('button')).find(b=>b.innerText.includes(${JSON.stringify(text)}));
+    if (!button) return false;button.click();return true;
+  })()`);
+  await send("Page.navigate", { url: "http://127.0.0.1:4184/tests/technical-sheet-browser.html" });
+  await waitFor(()=>evaluate("!!document.querySelector('.tech-financing')"));
+  const result=await evaluate(`(()=>{
+    const sheet=document.querySelector('.apec-form-table.project-value-plain');
+    const agency=sheet.querySelector('.tech-agency-table');
+    const bold=[...sheet.querySelectorAll('.tech-result-label')];
+    const amounts=[...sheet.querySelectorAll('.tech-financing .apec-cell-table tbody td:last-child')];
+    return {labels:bold.map(e=>e.textContent),labelsBold:bold.every(e=>getComputedStyle(e).fontWeight==='700'),amountCount:amounts.length,amountsBold:amounts.every(e=>getComputedStyle(e).fontWeight==='700'),border:getComputedStyle(agency.rows[1].cells[0]).borderTopWidth,removed:!['Área total bajo manejo mejorado','Nota del cuadro recibido','Total declarado'].some(s=>sheet.textContent.includes(s))};
+  })()`);
+  assert.equal(result.labels.length,11);
+  assert.equal(result.labelsBold,true);
+  assert.ok(result.amountCount>=10);
+  assert.equal(result.amountsBold,true);
+  assert.equal(result.border,"1px");
+  assert.equal(result.removed,true);
+  console.log("PASS ficha técnica",result);
+  await evaluate("window.open=()=>({document:{write:html=>window.__print=html,close:()=>{}}})");
+  assert.equal(await clickText("Imprimir Ficha"),true);
+  assert.equal(await evaluate(`(()=>{const d=new DOMParser().parseFromString(window.__print,'text/html');return d.querySelectorAll('.tech-result-label').length===11&&!!d.querySelector('.tech-financing')&&!!d.querySelector('.tech-agency-table')&&!['Área total bajo manejo mejorado','Nota del cuadro recibido','Total declarado'].some(s=>d.body.textContent.includes(s))})()`),true);
+  console.log("PASS impresión ficha técnica");
+} finally {
+  socket?.close();
+  chrome.kill("SIGTERM");
+  vite.kill("SIGTERM");
+  await sleep(300);
+  await rm(profile,{recursive:true,force:true}).catch(()=>{});
+}
+

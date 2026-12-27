@@ -1801,6 +1801,14 @@ button, input, select, textarea {
   color: #0f172a !important;
 }
 
+/* Excepciones de énfasis solicitadas para la ficha técnica. */
+.project-value-plain .apec-form-val .tech-result-label,
+.project-value-plain .tech-financing .apec-cell-table tbody td:last-child {
+  font-weight: 700 !important;
+}
+.project-value-plain .tech-financing .apec-cell-table tbody td:last-child { text-align: right; }
+.tech-agency-table tbody tr + tr td { border-top: 1px solid #bcdacb !important; }
+
 /* Full-size document viewer: the header and download remain visible. */
 .pdf-viewer-overlay { padding: 14px; }
 .modal-content.pdf-viewer-dialog {
