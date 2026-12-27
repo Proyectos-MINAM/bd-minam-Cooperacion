@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote } from "../src/modules/projects/domain/technicalSheetFormatting.ts";
+import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote, technicalList, technicalLocationRows } from "../src/modules/projects/domain/technicalSheetFormatting.ts";
 
 test("only result labels are emphasized, with original text and whitespace preserved", () => {
   const text = "Descripción general.\n  Resultado 1.1: Texto\nResultado2.3: Otra meta\nResultado 4: sin subnumeración";
@@ -20,4 +20,22 @@ test("hide only the requested notes; preserve unrelated project notes", () => {
   assert.equal(technicalFinanceNote("Total declarado: QA"), "");
   assert.equal(technicalIndicatorNote("Nota de verificación"), "Nota de verificación");
   assert.equal(technicalFinanceNote("Fuente: PRODOC"), "Fuente: PRODOC");
+});
+
+test("focal areas and treaties are listed in order, preserving punctuation inside parentheses", () => {
+  assert.deepEqual(technicalList("Clima, Biodiversidad; Bosques (conservación, manejo)\nTierras"), ["Clima", "Biodiversidad", "Bosques (conservación, manejo)", "Tierras"]);
+  assert.deepEqual(technicalList("CMNUCC; CBD; CNULD"), ["CMNUCC", "CBD", "CNULD"]);
+  assert.deepEqual(technicalList(" ", ["Área original"]), ["Área original"]);
+  assert.deepEqual(technicalList(undefined), []);
+});
+
+test("territorial rows preserve distinct provinces and deduplicate districts within each", () => {
+  const locations = [{region:"A",province:"P",district:"D1"},{region:"B",province:"P",district:"D1"},{region:"A",province:"P",district:"D2"},{region:"A",province:"P",district:"D1"},{region:"A",province:"Q",district:"D3"}];
+  assert.deepEqual(technicalLocationRows(locations), [
+    {region:"A",province:"P",districts:["D1","D2"]},
+    {region:"B",province:"P",districts:["D1"]},
+    {region:"A",province:"Q",districts:["D3"]},
+  ]);
+  assert.equal(locations.length, 5);
+  assert.deepEqual(technicalLocationRows([]), []);
 });

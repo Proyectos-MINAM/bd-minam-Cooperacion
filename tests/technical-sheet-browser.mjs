@@ -64,11 +64,20 @@ try {
   })()`),true);
   assert.equal(result.border,"1px");
   assert.equal(result.removed,true);
+  const geographicChecks = `d=>{
+    const rows=[...d.querySelectorAll('.tech-scope-table tbody tr')];
+    const focal=[...d.querySelectorAll('.tech-focal-list > div')].map(e=>e.textContent.trim());
+    const treaties=[...d.querySelectorAll('.tech-treaty-list > div')].map(e=>e.textContent.trim());
+    const financialLabels=[...d.querySelectorAll('.tech-financing .apec-cell-table:last-of-type tbody tr td:first-child')];
+    return focal.length===4&&focal[0]==='Cambio Climático'&&focal[3]==='Manejo Forestal sostenible (Programa de Impacto)'&&treaties.join('|')==='CMNUCC|CBD|CNULD'&&rows.length===3&&rows.map(r=>r.cells[0].textContent.trim()).join('|')==='Loreto|Ucayali|Junín'&&rows.reduce((n,r)=>n+r.cells[2].textContent.split(',').length,0)===17&&rows[2].cells[2].textContent.includes('Coviriali')&&!d.querySelector('.tech-scope details')&&!d.querySelector('.tech-scope').textContent.includes('Altitud')&&!d.querySelector('.tech-scope').textContent.includes('-4.505')&&financialLabels.length===6&&financialLabels.every(e=>!e.textContent.trim().startsWith('-'));
+  }`;
+  assert.equal(await evaluate(`(${geographicChecks})(document)`),true);
   console.log("PASS ficha técnica",result);
   await evaluate("window.open=()=>({document:{write:html=>window.__print=html,close:()=>{}}})");
   assert.equal(await clickText("Imprimir Ficha"),true);
   assert.equal(await evaluate(`(()=>{const d=new DOMParser().parseFromString(window.__print,'text/html');return d.querySelectorAll('.tech-result-label').length===11&&!!d.querySelector('.tech-financing')&&!!d.querySelector('.tech-agency-table')&&!['Área total bajo manejo mejorado','Nota del cuadro recibido','Total declarado'].some(s=>d.body.textContent.includes(s))})()`),true);
   assert.equal(await evaluate(`(()=>{const d=new DOMParser().parseFromString(window.__print,'text/html');const row=[...d.querySelectorAll('.tech-financing tbody tr')].find(r=>r.cells[0].textContent.includes('FEE de la Agencia Implementadora'));return row.cells[1].textContent.trim()==='US$ 1,211,006.00'})()`),true);
+  assert.equal(await evaluate(`(${geographicChecks})(new DOMParser().parseFromString(window.__print,'text/html'))`),true);
   console.log("PASS impresión ficha técnica");
 } finally {
   socket?.close();

@@ -16,3 +16,25 @@ export function technicalIndicatorNote(note?: string): string {
 export function technicalFinanceNote(note?: string): string {
   return /^total declarado\s*:/i.test(note?.trim() ?? "") ? "" : note ?? "";
 }
+
+/** Keep user-edited lists authoritative; use the source array only when empty. */
+export function technicalList(text?: string, fallback: string[] = []): string[] {
+  const entries = text?.split(/[\r\n]+|[;,](?![^()]*\))/).map(item => item.trim()).filter(Boolean) ?? [];
+  return entries.length ? entries : fallback.map(item => item.trim()).filter(Boolean);
+}
+
+type Location = { region: string; province: string; district: string };
+
+/** One row per region/province pair, preserving recorded order and district names. */
+export function technicalLocationRows(locations: Location[]): {region: string; province: string; districts: string[]}[] {
+  const rows: {region: string; province: string; districts: string[]}[] = [];
+  for (const location of locations) {
+    let row = rows.find(item => item.region === location.region && item.province === location.province);
+    if (!row) {
+      row = {region: location.region, province: location.province, districts: []};
+      rows.push(row);
+    }
+    if (location.district && !row.districts.includes(location.district)) row.districts.push(location.district);
+  }
+  return rows;
+}

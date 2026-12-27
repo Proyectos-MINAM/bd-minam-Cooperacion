@@ -1,6 +1,6 @@
 import type { Project, StaffContact, FinancialDetails } from "../domain/Project";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
-import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote } from "../domain/technicalSheetFormatting";
+import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote, technicalList, technicalLocationRows } from "../domain/technicalSheetFormatting";
 
 import { escapePrintData } from "../../../core/escapePrintData";
 
@@ -44,7 +44,12 @@ export function printProjectTechSheet(project: Project): void {
     .join("");
 
   // Alcance
-  const scopeHtml = official ? `<div>Ámbito: Nacional</div>${official.locations.map(l=>`<div>${l.region} / ${l.province} / ${l.district} · ${l.coords.map(x=>x.toFixed(6)).join(", ")} · ${l.altitude} msnm</div>`).join("")}` : isNational ? `Ámbito: Nacional · Región: ${p.region} · Provincia: ${p.province||"—"} · Distrito: ${p.district||"—"}` : `Ámbito: ${p.scope} · Países: ${p.participatingCountries?.join(", ")||p.country}`;
+  const focalAreas = escapePrintData(technicalList(project.focal, project.officialData?.focalAreas));
+  const treaties = escapePrintData(technicalList(project.treaty, project.officialData?.treaties));
+  const scopeRows = technicalLocationRows(official?.locations?.length ? official.locations : isNational ? [{region: p.region || "", province: p.province || "", district: p.district || ""}] : []);
+  const scopeHtml = scopeRows.length
+    ? `<div class="tech-scope"><div>Ámbito: ${p.scope || "—"}</div><table class="apec-cell-table tech-scope-table"><thead><tr><th style="width:24%">Región / Departamento</th><th style="width:24%">Provincia</th><th>Distritos</th></tr></thead><tbody>${scopeRows.map(row => `<tr><td>${row.region || "—"}</td><td>${row.province || "—"}</td><td>${row.districts.join(", ") || "—"}</td></tr>`).join("")}</tbody></table></div>`
+    : `<div>Ámbito: ${p.scope || "—"}</div><div>Países participantes: ${p.participatingCountries?.join(", ") || p.country || "—"}</div><div>Región Transfronteriza / Cuenca: ${p.transboundaryRegion || "—"}</div>`;
 
   const logoUrl = `${window.location.origin}/assets/logo-minam.png`;
 
@@ -514,7 +519,7 @@ export function printProjectTechSheet(project: Project): void {
               Área focal<span class="apec-req-star">*</span>
             </td>
             <td class="apec-form-val">
-              ${p.focal || "—"}
+              <div class="tech-focal-list">${focalAreas.length ? focalAreas.map(area => `<div>${area}</div>`).join("") : "—"}</div>
             </td>
           </tr>
 
@@ -522,7 +527,7 @@ export function printProjectTechSheet(project: Project): void {
           <tr>
             <td class="apec-form-label">Tratado relacionado</td>
             <td class="apec-form-val">
-              ${p.treaty || "—"}
+              <div class="tech-treaty-list">${treaties.length ? treaties.map(treaty => `<div>${treaty}</div>`).join("") : "—"}</div>
             </td>
           </tr>
 
@@ -570,19 +575,19 @@ export function printProjectTechSheet(project: Project): void {
                 </thead>
                 <tbody>
                   <tr>
-                    <td>- Donación GEF (Subvención Neta)</td>
+                    <td>Donación GEF (Subvención Neta)</td>
                     <td style="text-align: right; font-weight: 700; color: #005a36;">${formatUSD(finance.donationUSD)}</td>
                   </tr>
                   <tr>
-                    <td>- Financiamiento Perú (Contrapartida Nacional y Socios)</td>
+                    <td>Financiamiento Perú (Contrapartida Nacional y Socios)</td>
                     <td style="text-align: right; font-weight: 700; color: #0284c7;">${formatUSD(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD)}</td>
                   </tr>
                   <tr>
-                    <td>- PPG (Project Preparation Grant)</td>
+                    <td>PPG (Project Preparation Grant)</td>
                     <td style="text-align: right;">${formatUSD(finance.ppgUSD ?? finance.national?.ppgUSD)}</td>
                   </tr>
                   <tr>
-                    <td>- FEE de la Agencia Implementadora</td>
+                    <td>FEE de la Agencia Implementadora</td>
                     <td style="text-align: right;">${formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}</td>
                   </tr>
                   ${official ? `<tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td>${formatUSD(official.pmcUSD)}</td></tr>` : ""}

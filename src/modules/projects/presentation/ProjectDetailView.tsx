@@ -14,7 +14,7 @@ import { ProposalBudgetView } from "./ProposalBudgetView";
 import { ProjectAuditHistory } from "./ProjectAuditHistory";
 import { confirmNavigation } from "../../../core/unsavedChanges";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
-import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote } from "../domain/technicalSheetFormatting";
+import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote, technicalList, technicalLocationRows } from "../domain/technicalSheetFormatting";
 import type { Project, StaffContact, FinancialDetails, ProjectTeamMember } from "../domain/Project";
 const DocumentListTable=lazy(()=>import('../../documents/presentation/DocumentListTable').then(m=>({default:m.DocumentListTable})));
 const ExecutionTrackingSheet=lazy(()=>import('../../execution/presentation/ExecutionTrackingSheet').then(m=>({default:m.ExecutionTrackingSheet})));
@@ -48,6 +48,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
 
   const official = project.officialData;
   const isNational = (project.scope || "").toLowerCase() === "nacional";
+  const focalAreas = technicalList(project.focal, official?.focalAreas);
+  const treaties = technicalList(project.treaty, official?.treaties);
+  const scopeRows = technicalLocationRows(official?.locations?.length ? official.locations : isNational ? [{region: project.region || "", province: project.province || "", district: project.district || ""}] : []);
 
   const finance: Partial<FinancialDetails> = project.finance ?? {};
   const governance = project.governance ?? { minamDirection: "" };
@@ -299,7 +302,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                     Área focal<span className="apec-req-star">*</span>
                   </td>
                   <td className="apec-form-val">
-                    {project.focal || "—"}
+                    <div className="tech-focal-list">{focalAreas.length ? focalAreas.map((area, i) => <div key={i}>{area}</div>) : "—"}</div>
                   </td>
                 </tr>
 
@@ -307,7 +310,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 <tr>
                   <td className="apec-form-label">Tratado relacionado</td>
                   <td className="apec-form-val">
-                    {project.treaty || "—"}
+                    <div className="tech-treaty-list">{treaties.length ? treaties.map((treaty, i) => <div key={i}>{treaty}</div>) : "—"}</div>
                   </td>
                 </tr>
 
@@ -315,12 +318,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 <tr>
                   <td className="apec-form-label">Alcance</td>
                   <td className="apec-form-val">
-                    {official ? <div><div>Ámbito: Nacional</div>{[...new Set(official.locations.map(l=>l.region))].map(region=><div key={region}><strong>{region}</strong>{[...new Set(official.locations.filter(l=>l.region===region).map(l=>l.province))].map(province=><div key={province}>Provincia: {province} · Distritos: {official.locations.filter(l=>l.region===region&&l.province===province).map(l=>l.district).join(", ")}</div>)}</div>)}<details><summary>Coordenadas geográficas y altitudes</summary><table className="apec-cell-table"><thead><tr><th>Distrito</th><th>Latitud / Longitud</th><th>Altitud (msnm)</th></tr></thead><tbody>{official.locations.map(l=><tr key={l.district}><td>{l.district}</td><td>{l.coords.map(x=>x.toFixed(6)).join(", ")}</td><td>{l.altitude}</td></tr>)}</tbody></table></details></div> : isNational ? (
-                      <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-                        <div><span style={{ color: "#475569" }}>Ámbito:</span> Nacional</div>
-                        <div><span style={{ color: "#475569" }}>Región / Departamento:</span> {project.region}</div>
-                        <div><span style={{ color: "#475569" }}>Provincia:</span> {project.province || "—"}</div>
-                        <div><span style={{ color: "#475569" }}>Distrito:</span> {project.district || "—"}</div>
+                    {scopeRows.length ? (
+                      <div className="tech-scope">
+                        <div>Ámbito: {project.scope || "—"}</div>
+                        <table className="apec-cell-table tech-scope-table">
+                          <thead><tr><th style={{width:"24%"}}>Región / Departamento</th><th style={{width:"24%"}}>Provincia</th><th>Distritos</th></tr></thead>
+                          <tbody>{scopeRows.map((row, i) => <tr key={i}><td>{row.region || "—"}</td><td>{row.province || "—"}</td><td>{row.districts.join(", ") || "—"}</td></tr>)}</tbody>
+                        </table>
                       </div>
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
@@ -374,25 +378,25 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                       </thead>
                       <tbody>
                         <tr>
-                          <td>- Donación GEF (Subvención Neta)</td>
+                          <td>Donación GEF (Subvención Neta)</td>
                           <td style={{ textAlign: "right", fontWeight: 700, color: "var(--primary)" }}>
                             {formatUSD(finance.donationUSD)}
                           </td>
                         </tr>
                         <tr>
-                          <td>- Financiamiento Perú (Contrapartida Nacional y Socios)</td>
+                          <td>Financiamiento Perú (Contrapartida Nacional y Socios)</td>
                           <td style={{ textAlign: "right", fontWeight: 700, color: "#0284c7" }}>
                             {formatUSD(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD)}
                           </td>
                         </tr>
                         <tr>
-                          <td>- PPG (Project Preparation Grant)</td>
+                          <td>PPG (Project Preparation Grant)</td>
                           <td style={{ textAlign: "right" }}>
                             {formatUSD(finance.ppgUSD ?? finance.national?.ppgUSD)}
                           </td>
                         </tr>
                         <tr>
-                          <td>- FEE de la Agencia Implementadora</td>
+                          <td>FEE de la Agencia Implementadora</td>
                           <td style={{ textAlign: "right" }}>
                             {formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}
                           </td>
