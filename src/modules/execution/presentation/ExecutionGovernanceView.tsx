@@ -2,6 +2,7 @@ import {FormattedText} from "./FormattedText";
 import type { ExecutionGovernance, GovernanceCommitteeKind } from "../domain/ExecutionRecord";
 import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
 import { visibleSectionLabel } from "../application/visibleSections";
+import { followupText } from "../application/followupElements";
 
 const kinds: { key: GovernanceCommitteeKind; name: string; leader: string }[] = [
   { key: "directivo", name: "Comité Directivo", leader: "Presidente del Comité Directivo" },
@@ -28,8 +29,8 @@ export function ExecutionGovernanceView({ governance, edit, editCommittee, docum
       const committee = governance.committees?.[key];
       return <div className="execution-committee" key={key}>
         <div className="execution-subheading"><h4>{name}</h4>{editCommittee(key,name)}</div>
-        <table className="apec-cell-table">
-          <thead><tr><th style={{width:"50px"}}>N.°</th><th>Datos generales</th><th>Información</th></tr></thead>
+        <table className="apec-cell-table execution-committee-general">
+          <thead><tr><th>N.°</th><th>Datos generales</th><th>Información</th></tr></thead>
           <tbody>
             <tr><td>1</td><td>Miembros del {name}</td><td>{membersList(committee?.members)}</td></tr>
             <tr><td>2</td><td>Documentos de designación</td><td>{committee?.designationDocuments.length
@@ -40,17 +41,17 @@ export function ExecutionGovernanceView({ governance, edit, editCommittee, docum
           </tbody>
         </table>
         <h5>Sesiones</h5>
-        <div className="execution-table-scroll"><table className="apec-cell-table">
+        <div className="execution-table-scroll"><table className="apec-cell-table execution-committee-sessions">
           <thead><tr><th>N.°</th><th>Sesión</th><th>Fecha</th><th>Documentos</th><th>Sumilla</th></tr></thead>
           <tbody>{committee?.sessions.length ? committee.sessions.map((session, i) =>
             <tr key={session.id}>
-              <td>{i + 1}</td><td>{display(session.name)}</td><td className="execution-mono">{display(session.date)}</td>
+              <td>{i + 1}</td><td>{display(session.name)}</td><td className="execution-early-date">{display(session.date)}</td>
               <td>{evidenceKinds.map(({key:evidence,label}) =>
                 <div key={evidence} className="execution-evidence-line">{document(label, governanceSessionKey(key,session.id,evidence))}</div>)}
                 {session.legacyAgenda && <div>{document(session.legacyAgenda,`III. Gobernanza|sesion|${session.id}|agenda`)}</div>}
                 {session.legacyMinutes && <div>{document(session.legacyMinutes,`III. Gobernanza|sesion|${session.id}|acta`)}</div>}
                 {session.id.startsWith("legacy-document-") && <div>{document("Documento histórico",`III. Gobernanza|${session.id.split("-").at(-1)}`)}</div>}
-              </td><td>{<FormattedText value={display(session.summary)}/> }</td>
+              </td><td>{<FormattedText value={followupText(display(session.summary))}/> }</td>
             </tr>) : <tr><td colSpan={5}>Pendiente</td></tr>}</tbody>
         </table></div>
       </div>;

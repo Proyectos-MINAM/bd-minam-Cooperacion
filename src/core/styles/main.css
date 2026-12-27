@@ -1977,6 +1977,33 @@ button, input, select, textarea {
 .execution-followup .execution-followup-table .execution-text-point > span:last-child { overflow-wrap:anywhere; }
 .execution-followup .execution-followup-table .execution-text-paragraph { overflow-wrap:anywhere; }
 .execution-followup-empty { color:var(--ink-secondary); }
+/* Match the approved follow-up tables only in sections II–V. */
+.execution-early-section .apec-cell-table { table-layout:fixed; width:100%; font-family:inherit; font-size:13px; border-color:#c5dcd0; }
+.execution-early-section .apec-cell-table th,.execution-early-section .apec-cell-table td { vertical-align:top; text-align:left; padding:10px 12px; line-height:1.55; overflow-wrap:anywhere; border-color:#c5dcd0; white-space:normal; }
+.execution-early-section .apec-cell-table th { background:#e8f4ed; color:#005a36; font-weight:700; }
+.execution-early-section .apec-cell-table tbody tr:nth-child(even)>td { background:#f5f9f7; }
+.execution-early-section .apec-cell-table td:first-child,.execution-early-section .execution-committee-general td:nth-child(2),.execution-early-section .execution-committee-sessions td:nth-child(2) { color:#143e37; font-weight:600; }
+.execution-early-section .execution-early-date { font-family:inherit; font-size:inherit; font-variant-numeric:tabular-nums; font-weight:400; }
+.execution-early-section .execution-subheading h4 { color:#005a36; font-size:14px; font-weight:700; }
+.execution-early-section .execution-committee h5 { color:#143e37; font-size:13px; margin:14px 0 7px; }
+.execution-early-section .execution-committee + .execution-committee { margin-top:22px; }
+.execution-early-section .execution-committee-general th:first-child,.execution-early-section .execution-committee-sessions th:first-child { width:6%; min-width:0; }
+.execution-early-section .execution-committee-general th:nth-child(2) { width:29%; }
+.execution-early-section .execution-committee-sessions th:nth-child(2) { width:19%; }
+.execution-early-section .execution-committee-sessions th:nth-child(3) { width:13%; }
+.execution-early-section .execution-committee-sessions th:nth-child(4) { width:27%; }
+.execution-early-section .execution-base-documents th:first-child { width:44%; }
+.execution-early-section .execution-project-milestones th:first-child { width:40%; }
+.execution-early-section :is(.execution-base-documents,.execution-project-milestones) th:nth-child(2) { width:15%; }
+.execution-early-section .execution-formatted-text > * { margin:0; }
+.execution-early-section .execution-formatted-text > * + * { margin-top:6px; }
+.execution-early-section .execution-document-link { overflow-wrap:anywhere; }
+@media(max-width:640px){
+  .execution-early-section .apec-cell-table { font-size:12px; }
+  .execution-early-section .apec-cell-table th,.execution-early-section .apec-cell-table td { padding:6px; }
+  .execution-early-section .execution-committee-general th:first-child { width:10%; }
+  .execution-early-section :is(.execution-base-documents,.execution-project-milestones) th:nth-child(2) { width:22%; }
+}
 @media(max-width:640px){
   .execution-followup .execution-followup-table { font-size:12px; }
   .execution-followup .execution-followup-table th,.execution-followup .execution-followup-table td { padding:6px; }

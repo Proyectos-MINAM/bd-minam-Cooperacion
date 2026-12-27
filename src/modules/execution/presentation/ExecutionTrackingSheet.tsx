@@ -14,7 +14,7 @@ import { ExecutionSectionEditor, sectionTitles, type SectionId } from "./Executi
 import { pirDocumentKey } from "../application/executionDocumentKeys";
 import { visibleSectionLabel } from "../application/visibleSections";
 import { closureCatalog, trackingCatalog, trackingValue } from "../application/ogcaiSheet";
-import { ExecutionGovernanceView } from "./ExecutionGovernanceView";
+import { ExecutionPreparationRows } from "./ExecutionPreparationRows";
 import {FinancialExecutionTables} from "./FinancialExecutionTables";
 import {FollowupElementsView} from "./FollowupElementsView";
 interface ExecutionTrackingSheetProps {
@@ -171,77 +171,7 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
               <FollowupElementsView rows={record.coreIndicators} componentTitles={componentTitles} edit={(focus,label)=>sectionEdit("I",focus,label)} document={documentLink}/>
             </td>
           </tr>
-          {/* III. GOBERNANZA Y ORGANIZACIÓN */}
-          <tr><td colSpan={2} className="apec-form-val execution-full-section">
-            <ExecutionGovernanceView governance={record.governance} edit={sectionEdit("III")} editCommittee={(kind,label)=>sectionEdit("III",kind,label)} document={documentLink}/>
-          </td></tr>
-          {/* II. DOCUMENTOS BASE */}
-          <tr>
-            <td colSpan={2} className="apec-form-val execution-full-section">
-              <table className="apec-cell-table execution-base-documents">
-                <thead>
-                  <tr>
-                    <th style={{ width: "48%" }}>{visibleSectionLabel("II")}</th>
-                    <th style={{ width: "115px" }}>Fecha</th>
-                    <th><div className="execution-base-heading">Comentarios{sectionEdit("II")}</div></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.baseDocuments.map((doc, idx) => (
-                    <tr key={idx}>
-                      <td><strong>{idx + 1}. </strong>{documentLink(doc.document, `II. Documentos base|${idx}`, doc.documentUrl, [doc.legacyTitle || ""])}<div>{sectionEdit("II","row:"+idx,doc.document)}</div></td>
-                      <td
-                        style={{
-                          fontFamily: "var(--font-mono)",
-                          fontSize: "11.5px",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {doc.date}
-                      </td>
-                      <td>{<FormattedText value={doc.comments}/>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          {/* IV. DOCUMENTOS DE PLANIFICACIÓN Y GESTIÓN */}
-          <tr>
-            <td colSpan={2} className="apec-form-val execution-full-section">
-              <table className="apec-cell-table execution-planning-documents">
-                <thead>
-                  <tr>
-                    <th style={{ width: "37%" }} rowSpan={2}>{visibleSectionLabel("IV")}</th>
-                    <th colSpan={2}>Fecha de aprobación</th>
-                    <th rowSpan={2}><div className="execution-base-heading">Sumilla{sectionEdit("IV")}</div></th>
-                  </tr>
-                  <tr>
-                    <th style={{width:"18%"}}>Por Director Nacional del Proyecto</th>
-                    <th style={{width:"18%"}}>Por Comité Directivo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.planningInstruments.map((inst, idx) => (
-                    <tr key={idx}>
-                      <td><strong>{idx + 1}. </strong>{inst.instrument}<div>{sectionEdit("IV","row:"+idx,inst.instrument)}</div></td>
-                      <td className="execution-mono">{inst.directorApprovalDate || "Pendiente"}</td>
-                      <td className="execution-mono">{inst.committeeApprovalDate || "Pendiente"}</td>
-                      <td>{idx===11&&<strong>Alertas: </strong>}{<FormattedText value={inst.comments || "—"}/>}{(record.documentLinks?.[`IV. Planificación|${idx}`] || record.documentAttachments?.[`IV. Planificación|${idx}`] || projectDocument([inst.instrument,inst.legacyTitle || ""])) && <div>{documentLink("Documento de respaldo", `IV. Planificación|${idx}`, undefined, [inst.instrument,inst.legacyTitle || ""])}</div>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-          {/* V. TALLER DE INCEPCIÓN */}
-          <tr><td colSpan={2} className="apec-form-val execution-full-section">
-            <table className="apec-cell-table execution-project-milestones"><thead><tr>
-              <th>{visibleSectionLabel("VIII")}</th><th style={{width:"115px"}}>Fecha</th><th><div className="execution-base-heading">Sumilla{sectionEdit("VIII")}</div></th>
-            </tr></thead><tbody>{record.inceptionWorkshop.map((row,i)=><tr key={i}>
-              <td><strong>{i+1}. </strong>{documentLink(row.aspect,row.evidenceKey||"VIII. Taller de inicio|"+i)}<div>{sectionEdit("VIII","row:"+i,row.aspect)}</div></td><td>{row.date}</td><td>{<FormattedText value={row.comment}/>}</td>
-            </tr>)}</tbody></table>
-          </td></tr>
+          <ExecutionPreparationRows record={record} sectionEdit={sectionEdit} documentLink={documentLink} projectDocument={projectDocument}/>
           <tr><td colSpan={2} className="apec-form-val execution-full-section">
             <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("IX")}</h3>{sectionEdit("IX")}</div>
             <div className="execution-subheading"><h4>A. Reportes anuales de ejecución (PIR) y Evaluaciones externas</h4>{sectionEdit("IX","pir","A. Reportes anuales de ejecución (PIR) y Evaluaciones externas")}</div>

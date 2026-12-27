@@ -56,15 +56,15 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
     return `<h4 class="followup-print-heading">${indicator?"A. Indicadores FMAM":"B. Componentes"}</h4><table class="apec-cell-table followup-print-table"><thead><tr><th>${indicator?"Indicador / Core indicators FMAM":"Componente"}</th><th>${indicator?"Indicadores y metas":"Resultados"}</th><th>Evidencia (archivo o enlace)</th></tr></thead><tbody>${rows.length?rows.map(({item})=>`<tr><td><strong>${item.componentOrIndicator.trim()}</strong></td><td>${formatted(followupText(indicator?item.targets:item.results))}</td><td>${evidence("I. Indicadores|"+item.code+"|evidencia")}</td></tr>`).join(""):'<tr><td colspan="3">Sin registros.</td></tr>'}</tbody></table>`;
   };
   const governanceHtml = (["directivo","tecnico","consultivo"] as const).map((kind,i)=>{
-    const name = ["Comité Directivo","Comité Técnico","Comité Consultivo"][i];
+    const name = ["Comité Directivo","Comité Técnico Consultivo","Comité Consultivo"][i];
     const committee = record.governance.committees?.[kind];
-    return `<h4>${name}</h4><table class="apec-cell-table"><thead><tr><th>N.°</th><th>Datos generales</th><th>Información</th></tr></thead><tbody>
-    <tr><td>1</td><td>Miembros</td><td>${formatted(committee?.members || "Pendiente")}</td></tr>
+    return `<h4>${name}</h4><table class="apec-cell-table"><thead><tr><th style="width:7%;">N.°</th><th style="width:29%;">Datos generales</th><th>Información</th></tr></thead><tbody>
+    <tr><td>1</td><td>Miembros</td><td>${formatted(followupText(committee?.members || "Pendiente"))}</td></tr>
     <tr><td>2</td><td>Documentos de designación</td><td>${committee?.designationDocuments.map(d=>d.title+"<br>"+evidence(governanceDesignationKey(kind,d.id))).join("<br>") || "Pendiente"}</td></tr>
     <tr><td>3</td><td>${kind==="directivo"?"Presidente":"Coordinador"}</td><td>${committee?.leader || "Pendiente"}</td></tr>
     ${kind==="directivo"?'<tr><td>4</td><td>Participación del Punto Focal Operativo</td><td>'+record.governance.pfoParticipation+'</td></tr>':""}
-    </tbody></table><h4>Sesiones</h4><table class="apec-cell-table"><thead><tr><th>N.°</th><th>Sesión</th><th>Fecha</th><th>Documentos</th><th>Sumilla</th></tr></thead><tbody>
-    ${committee?.sessions.map((session,j)=>`<tr><td>${j+1}</td><td>${session.name}</td><td>${session.date}</td><td>${evidenceKinds.map(e=>e.label+": "+(evidence(governanceSessionKey(kind,session.id,e.key))||"Pendiente")).join("<br>")}${session.legacyAgenda?"<br>"+session.legacyAgenda+" "+evidence("III. Gobernanza|sesion|"+session.id+"|agenda"):""}${session.legacyMinutes?"<br>"+session.legacyMinutes+" "+evidence("III. Gobernanza|sesion|"+session.id+"|acta"):""}${session.id.startsWith("legacy-document-")?"<br>"+evidence("III. Gobernanza|"+session.id.split("-").at(-1)):""}</td><td>${formatted(session.summary)}</td></tr>`).join("") || '<tr><td colspan="5">Pendiente</td></tr>'}</tbody></table>`;
+    </tbody></table><h4>Sesiones</h4><table class="apec-cell-table"><thead><tr><th style="width:7%;">N.°</th><th style="width:19%;">Sesión</th><th style="width:14%;">Fecha</th><th style="width:27%;">Documentos</th><th>Sumilla</th></tr></thead><tbody>
+    ${committee?.sessions.map((session,j)=>`<tr><td>${j+1}</td><td>${session.name}</td><td>${session.date}</td><td>${evidenceKinds.map(e=>e.label+": "+(evidence(governanceSessionKey(kind,session.id,e.key))||"Pendiente")).join("<br>")}${session.legacyAgenda?"<br>"+session.legacyAgenda+" "+evidence("III. Gobernanza|sesion|"+session.id+"|agenda"):""}${session.legacyMinutes?"<br>"+session.legacyMinutes+" "+evidence("III. Gobernanza|sesion|"+session.id+"|acta"):""}${session.id.startsWith("legacy-document-")?"<br>"+evidence("III. Gobernanza|"+session.id.split("-").at(-1)):""}</td><td>${formatted(followupText(session.summary))}</td></tr>`).join("") || '<tr><td colspan="5">Pendiente</td></tr>'}</tbody></table>`;
   }).join("");
   const html = `
     <!DOCTYPE html>
@@ -139,6 +139,15 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
         .followup-print-table td:first-child {color:#143e37;}
         .followup-print-table .execution-text-point,.followup-print-table .execution-text-paragraph { margin:0; }
         .followup-print-table td > .execution-text-point + div,.followup-print-table td > .execution-text-paragraph + div { margin-top:4px; }
+        .early-print-section h3 { color:#005a36; border-bottom:2px solid #005a36; padding-bottom:6px; margin:4px 0 12px; font-size:13px; break-after:avoid; }
+        .early-print-section h4 { color:#005a36; margin:12px 0 6px; break-after:avoid; }
+        .early-print-section .apec-cell-table { table-layout:fixed; }
+        .early-print-section .apec-cell-table th,.early-print-section .apec-cell-table td { vertical-align:top; padding:6px 8px; overflow-wrap:anywhere; }
+        .early-print-section .apec-cell-table tbody tr:nth-child(even) td { background:#f5f9f7; }
+        .early-print-section .apec-cell-table td:first-child { color:#143e37; font-weight:600; }
+        .early-print-section .mono { font-family:inherit; font-size:inherit; font-variant-numeric:tabular-nums; }
+        .early-print-section .execution-text-point,.early-print-section .execution-text-paragraph { margin:0; }
+        .early-print-section td > .execution-text-point + div,.early-print-section td > .execution-text-paragraph + div { margin-top:4px; }
       </style>
     </head>
     <body>
@@ -184,32 +193,33 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
 
       <table class="apec-form-table">
         <tbody>
-          <tr data-section="I"><td colspan="2" class="apec-form-val"><h3>I. Elementos para el seguimiento</h3>
+          <tr data-section="I"><td colspan="2" class="apec-form-val early-print-section"><h3>${visibleSectionLabel("I")}</h3>
               ${followup("indicator")}${followup("component")}
             </td>
           </tr>
-          <tr data-section="III"><td colspan="2" class="apec-form-val"><h3>II. Gobernanza</h3>${governanceHtml}</td></tr>
-          <tr data-section="II"><td colspan="2" class="apec-form-val">
+          <tr data-section="III"><td colspan="2" class="apec-form-val early-print-section"><h3>${visibleSectionLabel("III")}</h3>${governanceHtml}</td></tr>
+          <tr data-section="II"><td colspan="2" class="apec-form-val early-print-section"><h3>${visibleSectionLabel("II")}</h3>
               <table class="apec-cell-table">
-                <thead><tr><th>III. Documentos base</th><th style="width:95px;">Fecha</th><th>Comentarios</th></tr></thead>
+                <thead><tr><th style="width:44%;">Documento</th><th style="width:15%;">Fecha</th><th>Comentarios</th></tr></thead>
                 <tbody>
-                  ${record.baseDocuments.map((d,i) => `<tr><td>${i+1}. ${d.document}${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl ? `<br>Enlace: ${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl}` : ""}${d.attachment ? `<br>Archivo: ${d.attachment.name}` : ""}</td><td class="mono">${d.date}</td><td>${formatted(d.comments)}</td></tr>`).join("")}
+                  ${record.baseDocuments.map((d,i) => `<tr><td>${i+1}. ${d.document}${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl ? `<br>Enlace: ${record.documentLinks?.[`II. Documentos base|${i}`] || d.documentUrl}` : ""}${d.attachment ? `<br>Archivo: ${d.attachment.name}` : ""}</td><td class="mono">${d.date}</td><td>${formatted(followupText(d.comments))}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
           </tr>
-          <tr data-section="IV"><td colspan="2" class="apec-form-val">
+          <tr data-section="IV"><td colspan="2" class="apec-form-val early-print-section"><h3>${visibleSectionLabel("IV")}</h3>
               <table class="apec-cell-table">
-                <thead><tr><th rowspan="2">IV. Documentos de planificación y gestión</th><th colspan="2">Fecha de aprobación</th><th rowspan="2">Sumilla</th></tr><tr><th>Por Director Nacional del Proyecto</th><th>Por Comité Directivo</th></tr></thead>
+                <colgroup><col style="width:37%"><col style="width:18%"><col style="width:18%"><col></colgroup>
+                <thead><tr><th rowspan="2">Instrumento</th><th colspan="2">Fecha de aprobación</th><th rowspan="2">Sumilla</th></tr><tr><th>Por Director Nacional del Proyecto</th><th>Por Comité Directivo</th></tr></thead>
                 <tbody>
-                  ${record.planningInstruments.map((p,i) => `<tr><td>${i+1}. ${p.instrument}</td><td class="mono">${p.directorApprovalDate || "Pendiente"}</td><td class="mono">${p.committeeApprovalDate || "Pendiente"}</td><td>${i===11?"<strong>Alertas: </strong>":""}${formatted(p.comments)}${record.documentLinks?.[`IV. Planificación|${i}`] ? `<br>Enlace: ${record.documentLinks[`IV. Planificación|${i}`]}` : ""}${record.documentAttachments?.[`IV. Planificación|${i}`] ? `<br>Archivo: ${record.documentAttachments[`IV. Planificación|${i}`].name}` : ""}</td></tr>`).join("")}
+                  ${record.planningInstruments.map((p,i) => `<tr><td>${i+1}. ${p.instrument}</td><td class="mono">${p.directorApprovalDate || "Pendiente"}</td><td class="mono">${p.committeeApprovalDate || "Pendiente"}</td><td>${i===11?"<strong>Alertas: </strong>":""}${formatted(followupText(p.comments))}${record.documentLinks?.[`IV. Planificación|${i}`] ? `<br>Enlace: ${record.documentLinks[`IV. Planificación|${i}`]}` : ""}${record.documentAttachments?.[`IV. Planificación|${i}`] ? `<br>Archivo: ${record.documentAttachments[`IV. Planificación|${i}`].name}` : ""}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
           </tr>
-          <tr data-section="VIII"><td colspan="2" class="apec-form-val">
-            <table class="apec-cell-table"><thead><tr><th>V. Taller de incepción</th><th>Fecha</th><th>Sumilla</th></tr></thead><tbody>
-              ${record.inceptionWorkshop.map((r,i)=>`<tr><td>${i+1}. ${r.aspect}<br>${evidence(r.evidenceKey||"VIII. Taller de inicio|"+i)}</td><td>${r.date}</td><td>${formatted(r.comment)}</td></tr>`).join("")}
+          <tr data-section="VIII"><td colspan="2" class="apec-form-val early-print-section"><h3>${visibleSectionLabel("VIII")}</h3>
+            <table class="apec-cell-table"><thead><tr><th style="width:40%;">Hito / actividad</th><th style="width:15%;">Fecha</th><th>Sumilla</th></tr></thead><tbody>
+              ${record.inceptionWorkshop.map((r,i)=>`<tr><td>${i+1}. ${r.aspect}<br>${evidence(r.evidenceKey||"VIII. Taller de inicio|"+i)}</td><td>${r.date}</td><td>${formatted(followupText(r.comment))}</td></tr>`).join("")}
             </tbody></table></td></tr>
           <tr data-section="IX"><td colspan="2" class="apec-form-val"><h3>VI. Monitoreo, reportes y evaluaciones</h3>
             <h4>A. Reportes anuales de ejecución (PIR) y Evaluaciones externas</h4>
