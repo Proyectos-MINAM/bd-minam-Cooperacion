@@ -20,6 +20,7 @@ try{
  const set=(selector,value)=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event("input",{bubbles:true}));})()`);
  await send("Page.navigate",{url:"http://127.0.0.1:4186/tests/quarterly-browser.html"});
  await wait(()=>ev("!!document.querySelector('.quarterly-financial')"));
+ assert.equal(await ev("!document.body.innerText.includes('NOTA HISTÓRICA QA')&&!document.body.innerText.includes('COMENTARIO HISTÓRICO QA')&&document.body.innerText.includes('EVIDENCIA QA')&&document.body.innerText.includes('LOGRO QA')&&!document.body.innerText.includes('Sin logros registrados')"),true);
  assert.equal(await ev("document.querySelector('.quarterly-financial thead tr').innerText.includes('2DO TRIMESTRE')"),false);
  assert.equal(await ev("document.querySelector('.quarterly-physical thead tr').innerText.includes('2DO TRIMESTRE')"),false);
  await button("Editar financiera");await wait(()=>ev("!!document.querySelector('.execution-section-dialog')"));
@@ -29,6 +30,7 @@ try{
  await wait(()=>ev("document.querySelector('.execution-section-dialog .quarterly-financial tbody tr').innerText.includes('25 %')"));
  await button("Agregar trimestre",true);await wait(()=>ev("document.querySelector('.execution-section-dialog .quarterly-financial thead').innerText.includes('2DO TRIMESTRE')"));
  await button("Guardar cambios",true);await wait(()=>ev("!document.querySelector('.execution-section-dialog')"));
+ assert.equal(await ev("(()=>{const y=JSON.parse(sessionStorage.getItem('quarterly-qa')).monitoring.financialExecution[0];return y.notes==='NOTA HISTÓRICA QA'&&y.rows[0].comments==='COMENTARIO HISTÓRICO QA'&&y.rows[0].verification==='EVIDENCIA QA'})()"),true);
  assert.equal(await ev("document.querySelector('.quarterly-physical thead').innerText.includes('2DO TRIMESTRE')"),true);
  await button("Editar física");await wait(()=>ev("!!document.querySelector('.execution-section-dialog')"));
  await set('.execution-section-dialog input[aria-label="Metas programadas según POA"]',"10");
@@ -39,6 +41,8 @@ try{
  await ev("window.__quarterlyBeforeReload=true");
  await send("Page.reload");await wait(()=>ev("!window.__quarterlyBeforeReload&&document.readyState==='complete'&&document.querySelector('.quarterly-physical tbody')?.innerText.includes('50 %')&&document.querySelector('.quarterly-financial tbody')?.innerText.includes('25 %')"));
  assert.equal(await ev("document.querySelector('.quarterly-financial tbody').innerText.includes('25 %')"),true);
+ await button("Verificar impresión");
+ assert.equal(await ev(`(()=>{const doc=new DOMParser().parseFromString(window.__quarterlyPrintQA,"text/html");const t=doc.body.textContent;return !t.includes("NOTA HISTÓRICA QA")&&!t.includes("COMENTARIO HISTÓRICO QA")&&t.includes("EVIDENCIA QA")&&t.includes("ARCHIVO QA")&&t.includes("LOGRO QA")&&[...doc.querySelectorAll(".quarterly-print")].every(table=>[...table.tHead.rows[0].cells].reduce((n,c)=>n+c.colSpan,0)===table.tBodies[0].rows[0].cells.length)})()`),true);
  await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await sleep(200);
  assert.equal(await ev("document.querySelector('.quarterly-scroll').scrollWidth>document.querySelector('.quarterly-scroll').clientWidth&&document.documentElement.scrollWidth<=innerWidth+2"),true);

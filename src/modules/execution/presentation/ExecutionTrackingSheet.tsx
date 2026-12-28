@@ -175,15 +175,15 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           <tr><td colSpan={2} className="apec-form-val execution-full-section">
             <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("IX")}</h3>{sectionEdit("IX")}</div>
             <div className="execution-subheading"><h4>A. Reportes anuales de ejecución (PIR) y Evaluaciones externas</h4>{sectionEdit("IX","pir","A. Reportes anuales de ejecución (PIR) y Evaluaciones externas")}</div>
-            <table className="apec-cell-table execution-tracking-catalog"><thead><tr><th>Información</th><th>Dato / evidencia</th><th>Comentarios</th></tr></thead><tbody>
-              {trackingCatalog.map(row=><tr key={row.id}><td>{row.id}. {row.label}</td><td>{"key" in row?documentLink(trackingValue(record.monitoring.pir,row.field),row.key):trackingValue(record.monitoring.pir,row.field)}</td><td>{<FormattedText value={record.monitoring.pir.trackingComments?.[row.id]||""}/>}</td></tr>)}
+            <table className="apec-cell-table execution-tracking-catalog"><thead><tr><th>Información</th><th>Dato / evidencia</th></tr></thead><tbody>
+              {trackingCatalog.map(row=><tr key={row.id}><td>{row.id}. {row.label}</td><td>{"key" in row?documentLink(trackingValue(record.monitoring.pir,row.field),row.key):trackingValue(record.monitoring.pir,row.field)}</td></tr>)}
+              <tr><td>Duración del proyecto</td><td>{record.monitoring.pir.durationYears ? record.monitoring.pir.durationYears+" años" : "Pendiente"}</td></tr>
             </tbody></table>
-            <p>Duración del proyecto: {record.monitoring.pir.durationYears ? record.monitoring.pir.durationYears+" años" : "Pendiente"}{record.monitoring.pir.pirDocuments.length>0 ? " · "+Math.max(0,record.monitoring.pir.pirDocuments.length-1)+" PIR y un informe final" : " · Períodos pendientes de definición"}</p>
             <table className="apec-cell-table"><thead><tr><th>PIR (documento)</th><th>Fecha</th><th>Observaciones / Calificación</th></tr></thead><tbody>
               {!record.monitoring.pir.pirDocuments.length&&<tr><td colSpan={3}>Pendiente de definir año y duración</td></tr>}{record.monitoring.pir.pirDocuments.map(p=><tr key={p.label}><td>{documentLink(p.label,pirDocumentKey(p.label))}</td><td>{p.date}</td><td>{<FormattedText value={p.summary}/>}</td></tr>)}
             </tbody></table>
             <div className="execution-subheading"><h4>B. Ejecución financiera trimestral</h4>{sectionEdit("IX","financial","B. Ejecución financiera trimestral")}</div>
-            <FinancialExecutionTables kind="financial" years={record.monitoring.financialExecution||[]} document={(key,label)=>documentLink(label,key)}/>
+            <FinancialExecutionTables kind="financial" years={record.monitoring.financialExecution||[]} document={(key,label)=>documentLink(label,key)} hasEvidence={key=>!!(record.documentLinks?.[key]||record.documentAttachments?.[key])}/>
             <div className="execution-subheading"><h4>C. Ejecución física y logros obtenidos</h4>{sectionEdit("IX","physical","C. Ejecución física y logros obtenidos")}</div>
             <FinancialExecutionTables kind="physical" years={record.monitoring.financialExecution||[]} document={(key,label)=>documentLink(label,key)}/>
             <details><summary>Reportes financieros y físicos históricos</summary>
@@ -197,9 +197,9 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
                 {record.monitoring.quarterlyPhysicalFinancial.filter(q=>q.source===source).map(q=><tr key={q.evidenceKey}><td>{documentLink(q.reportLabel,q.evidenceKey||"")}</td><td>{q.periodReported}</td><td>{<FormattedText value={q.issuesAndActions}/>}<div>{<FormattedText value={q.alertsRequiringAttention}/>}</div></td></tr>)}
               </tbody></table></div>)}
             </details>
-            <details><summary>Alertas y seguimiento histórico</summary>{sectionEdit("IX","alerts","Alertas y seguimiento")}<FormattedText value={record.riskManagement.mainRisksSummary}/><FormattedText value={record.riskManagement.riskResponsesSummary}/>
+            <details><summary>Alertas y seguimiento histórico</summary>{sectionEdit("IX","alerts","Alertas y seguimiento")}
               <table className="apec-cell-table"><thead><tr><th>Alerta</th><th>Acción</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead><tbody>{record.alerts.map(a=><tr key={a.id}><td>{<FormattedText value={a.alertDescription}/>}</td><td>{<FormattedText value={a.requiredAction}/>}</td><td>{a.responsible}</td><td>{a.deadline}</td><td>{a.status}</td></tr>)}</tbody></table>
-              {(record.riskManagement.alertHistory||[]).map(a=><p key={a.id}>{a.date} · {a.riskOrAlert} · {a.response} · {a.status}</p>)}
+              {!!record.riskManagement.alertHistory?.length&&<table className="apec-cell-table"><thead><tr><th>Fecha</th><th>Riesgo o alerta</th><th>Respuesta</th><th>Estado</th></tr></thead><tbody>{record.riskManagement.alertHistory.map(a=><tr key={a.id}><td>{a.date}</td><td><FormattedText value={a.riskOrAlert}/></td><td><FormattedText value={a.response}/></td><td>{a.status}</td></tr>)}</tbody></table>}
             </details>
           </td></tr>
           <tr><td colSpan={2} className="apec-form-val execution-full-section">

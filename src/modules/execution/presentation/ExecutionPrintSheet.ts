@@ -224,8 +224,9 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
             </tbody></table></td></tr>
           <tr data-section="IX"><td colspan="2" class="apec-form-val"><h3>VI. Monitoreo, reportes y evaluaciones</h3>
             <h4>A. Reportes anuales de ejecución (PIR) y Evaluaciones externas</h4>
-            <table class="apec-cell-table"><thead><tr><th>Información</th><th>Dato / evidencia</th><th>Comentarios</th></tr></thead><tbody>
-              ${trackingCatalog.map(r=>`<tr><td>${r.id}. ${r.label}</td><td>${trackingValue(record.monitoring.pir,r.field)}${"key" in r?"<br>"+evidence(r.key):""}</td><td>${formatted(record.monitoring.pir.trackingComments?.[r.id])}</td></tr>`).join("")}
+            <table class="apec-cell-table"><thead><tr><th>Información</th><th>Dato / evidencia</th></tr></thead><tbody>
+              ${trackingCatalog.map(r=>`<tr><td>${r.id}. ${r.label}</td><td>${trackingValue(record.monitoring.pir,r.field)}${"key" in r?"<br>"+evidence(r.key):""}</td></tr>`).join("")}
+              <tr><td>Duración del proyecto</td><td>${record.monitoring.pir.durationYears ? record.monitoring.pir.durationYears+" años" : "Pendiente"}</td></tr>
             </tbody></table>
             <table class="apec-cell-table"><thead><tr><th>PIR</th><th>Fecha</th><th>Observaciones</th></tr></thead><tbody>
               ${record.monitoring.pir.pirDocuments.length===0?'<tr><td colspan="3">Pendiente de definir año y duración</td></tr>':""}${record.monitoring.pir.pirDocuments.map(p=>`<tr><td>${p.label}<br>${evidence(pirDocumentKey(p.label))}</td><td>${p.date}</td><td>${formatted(p.summary)}</td></tr>`).join("")}
@@ -240,8 +241,9 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
             </tbody></table>
             <h4>Reportes físicos y financieros históricos</h4>
             ${(["UO","OGCAI"] as const).map(source=>`<h4>${source==="UO"?"Reportes de ejecución":"Informe consolidado OGCAI"}</h4><table class="apec-cell-table"><thead><tr><th>Documento</th><th>Período reportado</th><th>Problemas identificados y Alertas</th></tr></thead><tbody>${record.monitoring.quarterlyPhysicalFinancial.filter(q=>q.source===source).map(q=>`<tr><td>${q.reportLabel}<br>${evidence(q.evidenceKey||"")}</td><td>${q.periodReported}</td><td>${formatted(q.issuesAndActions)}<br>${formatted(q.alertsRequiringAttention)}</td></tr>`).join("")}</tbody></table>`).join("")}
-            <h4>Alertas y seguimiento</h4>${formatted(record.riskManagement.mainRisksSummary)}${formatted(record.riskManagement.riskResponsesSummary)}
+            <h4>Alertas y seguimiento</h4>
             <table class="apec-cell-table"><thead><tr><th>Alerta</th><th>Acción</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead><tbody>${record.alerts.map(a=>`<tr><td>${formatted(a.alertDescription)}</td><td>${formatted(a.requiredAction)}</td><td>${a.responsible}</td><td>${a.deadline}</td><td>${a.status}</td></tr>`).join("")}</tbody></table>
+            ${record.riskManagement.alertHistory?.length?`<table class="apec-cell-table"><thead><tr><th>Fecha</th><th>Riesgo o alerta</th><th>Respuesta</th><th>Estado</th></tr></thead><tbody>${record.riskManagement.alertHistory.map(a=>`<tr><td>${a.date}</td><td>${formatted(a.riskOrAlert)}</td><td>${formatted(a.response)}</td><td>${a.status}</td></tr>`).join("")}</tbody></table>`:""}
             </td></tr>
           <tr data-section="XIII"><td colspan="2" class="apec-form-val">
             <table class="apec-cell-table"><thead><tr><th>VII. Cierre administrativo y financiero</th><th>Sumilla</th></tr></thead><tbody>
