@@ -1890,22 +1890,20 @@ button, input, select, textarea {
 .tech-sheet .tech-components-table tbody td:nth-child(3) { line-height: 1.8; }
 .tech-sheet.project-value-plain .apec-form-val .tech-result-label { color: #005a36 !important; }
 .tech-sheet .tech-finance-subtitle { color: #005a36; font-weight: 700; font-size: 13px; margin: 4px 0 7px; }
-.tech-sheet .tech-financing .apec-cell-table tbody td:last-child { font-variant-numeric: tabular-nums; }
+.tech-sheet .tech-financing .apec-cell-table tbody td:last-child,
+.tech-sheet .tech-financing .apec-cell-table th:last-child { font-variant-numeric: tabular-nums; }
 .tech-sheet .tech-finance-pmc-note { font-style: italic; font-size: 12px; color: #475569 !important; font-weight: 400 !important; margin-top: 2px; }
-.tech-sheet.project-value-plain .tech-financing .tech-finance-subtotal > td {
-  background: #eef6f1;
-  color: #005a36 !important;
-  font-weight: 700 !important;
-  border-top: 2px solid #9bc2b1;
+.tech-sheet .tech-financing .tech-finance-section-head > th {
+  border-top: 1.5px solid #9bc2b1;
 }
 .tech-sheet .tech-dnp-team-table th {
-  background: #e8f4ed;
-  color: #005a36;
+  background: #dff0e6 !important;
+  color: #145338 !important;
   font-weight: 700;
   text-align: left;
   padding: 8px 12px;
-  border-top: 1px solid #c5dcd0;
-  border-bottom: 1px solid #c5dcd0;
+  border-top: 1px solid #b8d8c6;
+  border-bottom: 1px solid #b8d8c6;
 }
 .tech-sheet .tech-dnp-team-table tbody tr > td {
   background: #ffffff !important;

@@ -66,11 +66,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
   const components = (project.components ?? []).filter(c=>[c.title,c.description,c.budgetUSD].some(hasRecorded));
   const indicators=technicalIndicators(officialForEdit(project).indicators).filter(r=>hasRecorded(r.target)||(!!official&&hasRecorded(r.label)));
   const agencies=(governance.implementingAgencyContacts?.length ? governance.implementingAgencyContacts : [governance.implementingAgencyContact??{name:project.agency}]).filter(c=>Object.values(c).some(hasRecorded));
-  const hasFinance=[finance.donationUSD,finance.cofinancingUSD??finance.national?.cofinancingCountryUSD,finance.ppgUSD??finance.national?.ppgUSD,finance.feeUSD??finance.national?.executionFeeUSD,finance.totalProjectUSD,official?.pmcUSD,technicalFinanceNote(finance.sourceNote),...components.map(c=>c.budgetUSD)].some(hasRecorded);
+  const hasFinance=[finance.donationUSD,finance.cofinancingUSD??finance.national?.cofinancingCountryUSD,finance.otherCofinancingUSD,finance.ppgUSD??finance.national?.ppgUSD,finance.feeUSD??finance.national?.executionFeeUSD,finance.totalProjectUSD,official?.pmcUSD,technicalFinanceNote(finance.sourceNote),...components.map(c=>c.budgetUSD)].some(hasRecorded);
   const donationUSD = finance.donationUSD;
   const ppgUSD = finance.ppgUSD ?? finance.national?.ppgUSD;
   const feeUSD = finance.feeUSD ?? finance.national?.executionFeeUSD;
   const cofinancingUSD = finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD;
+  const otherCofinancingUSD = finance.otherCofinancingUSD ?? 0;
+  const hasCofinancing = hasValue(cofinancingUSD) || hasValue(finance.otherCofinancingUSD);
+  const totalCofinancingUSD = hasCofinancing ? (cofinancingUSD ?? 0) + otherCofinancingUSD : undefined;
   const totalGefResourcesUSD = [donationUSD, ppgUSD, feeUSD].some(hasValue)
     ? (donationUSD ?? 0) + (ppgUSD ?? 0) + (feeUSD ?? 0)
     : undefined;
@@ -345,7 +348,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         <tr>
                           <th style={{ width: "40px" }}>#</th>
                           <th>Componentes con Asignación Presupuestal</th>
-                          <th style={{ width: "200px", textAlign: "right" }}>Presupuesto Inicial Aprobado</th>
+                          <th style={{ width: "235px", textAlign: "right", whiteSpace: "nowrap" }}>Presupuesto Inicial Aprobado</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -364,8 +367,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                     <table className="apec-cell-table">
                       <thead>
                         <tr>
-                          <th>Estructura</th>
-                          <th style={{ width: "200px", textAlign: "right" }}>Monto</th>
+                          <th>Financiamiento GEF</th>
+                          <th style={{ width: "235px", textAlign: "right", whiteSpace: "nowrap" }}>
+                            {formatUSD(totalGefResourcesUSD)}
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -394,20 +399,26 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                             {formatUSD(feeUSD)}
                           </td>
                         </tr>
-                        <tr className="tech-finance-subtotal" hidden={!hasValue(totalGefResourcesUSD)}>
-                          <td>Total Recursos GEF</td>
-                          <td style={{ textAlign: "right", fontWeight: 700, color: "var(--primary)" }}>
-                            {formatUSD(totalGefResourcesUSD)}
+                        <tr className="tech-finance-section-head" hidden={!hasCofinancing}>
+                          <th>Cofinanciamiento</th>
+                          <th style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                            {formatUSD(totalCofinancingUSD)}
+                          </th>
+                        </tr>
+                        <tr hidden={!hasCofinancing}>
+                          <td>Contrapartida Perú</td>
+                          <td style={{ textAlign: "right" }}>
+                            {formatUSD(cofinancingUSD ?? 0)}
                           </td>
                         </tr>
-                        <tr hidden={!hasValue(cofinancingUSD)}>
-                          <td>Financiamiento Perú (Contrapartida Nacional y Socios)</td>
-                          <td style={{ textAlign: "right", fontWeight: 700, color: "#0284c7" }}>
-                            {formatUSD(cofinancingUSD)}
+                        <tr hidden={!hasCofinancing}>
+                          <td>Otras contrapartidas</td>
+                          <td style={{ textAlign: "right" }}>
+                            {formatUSD(otherCofinancingUSD)}
                           </td>
                         </tr>
                         <tr className="tech-finance-total" hidden={!hasValue(finance.totalProjectUSD)}>
-                          <td>Total del Proyecto (Donación GEF + Financiamiento Perú)</td>
+                          <td>TOTAL DEL PROYECTO</td>
                           <td style={{ textAlign: "right", color: "var(--primary)" }}>
                             {formatUSD(finance.totalProjectUSD)}
                           </td>
@@ -425,7 +436,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                     <table className="apec-cell-row-table tech-agency-table">
                       <tbody>
                         {agencies.map((contact,i)=><tr key={i}>
-                          <td style={{width:"34%"}}>{contact.name}</td><td style={{width:"18%"}}>{visibleValue(contact.contactPerson)}</td><td style={{width:"26%"}}>{visibleValue(contact.role)}</td><td style={{width:"22%",overflowWrap:"anywhere"}}>{visibleValue(contact.email)}</td>
+                          <td style={{width:"30%"}}>{contact.name}</td><td style={{width:"16%"}}>{visibleValue(contact.contactPerson)}</td><td style={{width:"33%"}}>{visibleValue(contact.role)}</td><td style={{width:"21%",overflowWrap:"anywhere"}}>{visibleValue(contact.email)}</td>
                         </tr>)}
                       </tbody>
                     </table>
@@ -469,28 +480,28 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                   </td>
                 </tr>
 
-                {/* 13. Órgano encargado por Dirección General */}
+                {/* 13. Dirección General */}
                 <tr hidden={!filled(governance.minamDirection,governance.specialist)}>
-                  <td className="apec-form-label">Órgano encargado por Dirección General{edit("direction")}</td>
+                  <td className="apec-form-label">Dirección General{edit("direction")}</td>
                   <td className="apec-form-val">
                     {visibleValue(governance.minamDirection)}
                     {filled(governance.specialist)&&<div>Especialista: {typeof governance.specialist==="string"?governance.specialist:[governance.specialist?.name,governance.specialist?.role,governance.specialist?.email,governance.specialist?.phone].filter(hasRecorded).join(" · ")}</div>}
                   </td>
                 </tr>
 
-                {/* 14. Director nacional + Equipo MINAM de apoyo al DNP */}
+                {/* 14. Director/a nacional + Equipo MINAM de apoyo al DNP */}
                 <tr hidden={!hasDirector && !recordedTeam.length}>
                   <td className="apec-form-label">
-                    Director nacional{edit("director")}
+                    Director/a nacional{edit("director")}
                   </td>
                   <td className="apec-form-val" style={{ padding: 0 }}>
                     {hasDirector && (
                       <table className="apec-cell-row-table">
                         <tbody>
                           <tr>
-                            <td style={{ width: "30%", fontWeight: 600 }}>{visibleValue(director.name)}</td>
-                            <td style={{ width: "44%" }}>{visibleValue(director.role)}</td>
-                            <td style={{ width: "26%", overflowWrap: "anywhere" }}>{visibleValue(director.email)}</td>
+                            <td style={{ width: "21%", fontWeight: 600 }}>{visibleValue(director.name)}</td>
+                            <td style={{ width: "55%" }}>{visibleValue(director.role)}</td>
+                            <td style={{ width: "24%", overflowWrap: "anywhere" }}>{visibleValue(director.email)}</td>
                           </tr>
                         </tbody>
                       </table>
@@ -505,9 +516,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         <tbody>
                           {recordedTeam.map((m: ProjectTeamMember, idx: number) => (
                             <tr key={idx}>
-                              <td style={{ width: "30%", fontWeight: 600 }}>{visibleValue(m.name)}</td>
-                              <td style={{ width: "44%" }}>{visibleValue(m.role)}</td>
-                              <td style={{ width: "26%", overflowWrap: "anywhere" }}>{visibleValue(m.email)}</td>
+                              <td style={{ width: "21%", fontWeight: 600 }}>{visibleValue(m.name)}</td>
+                              <td style={{ width: "55%" }}>{visibleValue(m.role)}</td>
+                              <td style={{ width: "24%", overflowWrap: "anywhere" }}>{visibleValue(m.email)}</td>
                             </tr>
                           ))}
                         </tbody>

@@ -6,7 +6,7 @@ export const technicalSections={
  indicators:"Indicadores",components:"Componentes",outcome:"Resultado esperado",focal:"Área focal",
  treaties:"Tratado relacionado",scope:"Alcance",finance:"Financiamiento",agencies:"Agencia implementadora",
  executing:"Entidad ejecutora",support:"Entidad de apoyo en la ejecución",governance:"Gobernanzas",
- direction:"Órgano encargado por Dirección General",director:"Director nacional",staff:"Equipo MINAM de apoyo al DNP",
+ direction:"Dirección General",director:"Director/a nacional",staff:"Equipo MINAM de apoyo al DNP",
 } as const;
 export type TechnicalSection=keyof typeof technicalSections;
 export const contact=(value?:StaffContact|string):StaffContact=>typeof value==="object"&&value?value:{name:value??""};
@@ -41,7 +41,7 @@ export function validateTechnicalSection(p:Project,s:TechnicalSection):string|nu
  if((s==="staff"||s==="director")&&p.governance?.projectTeam?.some(c=>!c.name.trim()||!c.role.trim()))return "Ingrese el nombre y cargo de cada integrante.";
  if(s==="finance"){
   const f=p.finance;
-  const nums=[f?.donationUSD,f?.cofinancingUSD,f?.ppgUSD,f?.feeUSD,f?.totalProjectUSD,p.officialData?.pmcUSD,...(p.components??[]).map(c=>c.budgetUSD)];
+  const nums=[f?.donationUSD,f?.cofinancingUSD,f?.otherCofinancingUSD,f?.ppgUSD,f?.feeUSD,f?.totalProjectUSD,p.officialData?.pmcUSD,...(p.components??[]).map(c=>c.budgetUSD)];
   if(nums.some(n=>n!==undefined&&(!Number.isFinite(n)||n<0)))return "Los montos deben ser números no negativos.";
  }
  return null;

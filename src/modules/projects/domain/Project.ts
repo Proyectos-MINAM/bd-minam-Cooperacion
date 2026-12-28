@@ -82,6 +82,7 @@ export interface FinancialDetails {
   ppgUSD?: number;
   feeUSD?: number;
   cofinancingUSD?: number;
+  otherCofinancingUSD?: number;
   peruBudgetUSD?: number;
 }
 
