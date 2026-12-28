@@ -361,10 +361,12 @@ export function printProjectTechSheet(project: Project): void {
           font-weight: 600 !important;
         }
         .tech-sheet > tbody > tr > .apec-form-label {
+          width: 21%;
           background: #eef6f1; color: #005a36; font-weight: 700;
           border-color: #c5dcd0; padding: 7px 9px; line-height: 1.45;
         }
         .tech-sheet > tbody > tr > .apec-form-val {
+          width: 79%;
           border-color: #c5dcd0; padding: 7px 9px; line-height: 1.6;
           overflow-wrap: anywhere;
         }

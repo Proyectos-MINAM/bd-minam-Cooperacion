@@ -84,6 +84,9 @@ try {
   }`;
   const expectedVisual=["700","700","rgb(0, 90, 54)","700","rgb(245, 249, 247)","rgb(226, 240, 231)","700"];
   assert.deepEqual(await evaluate(`(${visualChecks})(document)`),expectedVisual);
+  await send("Emulation.setDeviceMetricsOverride",{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await sleep(150);
+  assert.equal(await evaluate(`(()=>{const table=document.querySelector('.tech-sheet'),row=table.tBodies[0].rows[0];return row.cells[0].getBoundingClientRect().width<=220&&row.cells[1].getBoundingClientRect().width/table.getBoundingClientRect().width>=0.79})()`),true,"Espacio ampliado para los datos en escritorio");
   await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await sleep(200);
   assert.equal(await evaluate("document.querySelector('.tech-sheet').getBoundingClientRect().width<=innerWidth+1"),true);

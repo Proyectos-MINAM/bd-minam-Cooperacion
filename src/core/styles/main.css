@@ -1836,7 +1836,9 @@ button, input, select, textarea {
   outline: 2px solid #005a36;
   outline-offset: 3px;
 }
+.tech-sheet { table-layout: fixed; }
 .tech-sheet > tbody > tr > .apec-form-label {
+  width: clamp(145px, 15vw, 205px);
   background: #eef6f1;
   border-color: #c5dcd0;
   color: #005a36;
@@ -1846,6 +1848,7 @@ button, input, select, textarea {
   line-height: 1.55;
 }
 .tech-sheet > tbody > tr > .apec-form-val {
+  width: auto;
   border-color: #c5dcd0;
   padding: 11px 13px;
   font-size: 13px;
@@ -1897,6 +1900,9 @@ button, input, select, textarea {
 .tech-sheet .apec-form-val a { color: #005a36; text-underline-offset: 3px; }
 .tech-sheet .apec-form-val a:hover { text-decoration: underline; }
 @media (max-width: 600px) {
+  .tech-sheet { table-layout: auto; }
+  .tech-sheet > tbody > tr > .apec-form-label { width: 26%; }
+  .tech-sheet > tbody > tr > .apec-form-val { width: 74%; }
   .tech-sheet > tbody > tr > .apec-form-label,
   .tech-sheet > tbody > tr > .apec-form-val { padding: 8px; font-size: 12px; }
   .tech-sheet .apec-cell-table { font-size: 12px; }
