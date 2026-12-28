@@ -1981,6 +1981,7 @@ button, input, select, textarea {
 .execution-early-section .apec-cell-table { table-layout:fixed; width:100%; font-family:inherit; font-size:13px; border-color:#c5dcd0; }
 .execution-early-section .apec-cell-table th,.execution-early-section .apec-cell-table td { vertical-align:top; text-align:left; padding:10px 12px; line-height:1.55; overflow-wrap:anywhere; border-color:#c5dcd0; white-space:normal; }
 .execution-early-section .apec-cell-table th { background:#e8f4ed; color:#005a36; font-weight:700; }
+.execution-early-section .execution-planning-documents th.execution-approval-heading { text-align:center; }
 .execution-early-section .apec-cell-table tbody tr:nth-child(even)>td { background:#f5f9f7; }
 .execution-early-section .apec-cell-table td:first-child,.execution-early-section .execution-committee-general td:nth-child(2),.execution-early-section .execution-committee-sessions td:nth-child(2) { color:#143e37; font-weight:600; }
 .execution-early-section .execution-early-date { font-family:inherit; font-size:inherit; font-variant-numeric:tabular-nums; font-weight:400; }

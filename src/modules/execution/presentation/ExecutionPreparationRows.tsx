@@ -53,7 +53,7 @@ export function ExecutionPreparationRows({record, sectionEdit, documentLink, pro
                 <thead>
                   <tr>
                     <th rowSpan={2}>Instrumento</th>
-                    <th colSpan={2}>Fecha de aprobación</th>
+                    <th colSpan={2} className="execution-approval-heading">Fecha de aprobación</th>
                     <th rowSpan={2}>Sumilla</th>
                   </tr>
                   <tr>

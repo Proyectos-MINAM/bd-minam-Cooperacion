@@ -143,6 +143,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
         .early-print-section h4 { color:#005a36; margin:12px 0 6px; break-after:avoid; }
         .early-print-section .apec-cell-table { table-layout:fixed; }
         .early-print-section .apec-cell-table th,.early-print-section .apec-cell-table td { vertical-align:top; padding:6px 8px; overflow-wrap:anywhere; }
+        .early-print-section .apec-cell-table th.execution-approval-heading { text-align:center; }
         .early-print-section .apec-cell-table tbody tr:nth-child(even) td { background:#f5f9f7; }
         .early-print-section .apec-cell-table td:first-child { color:#143e37; font-weight:600; }
         .early-print-section .mono { font-family:inherit; font-size:inherit; font-variant-numeric:tabular-nums; }
@@ -210,7 +211,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
           <tr data-section="IV"><td colspan="2" class="apec-form-val early-print-section"><h3>${visibleSectionLabel("IV")}</h3>
               <table class="apec-cell-table">
                 <colgroup><col style="width:37%"><col style="width:18%"><col style="width:18%"><col></colgroup>
-                <thead><tr><th rowspan="2">Instrumento</th><th colspan="2">Fecha de aprobación</th><th rowspan="2">Sumilla</th></tr><tr><th>Por Director Nacional del Proyecto</th><th>Por Comité Directivo</th></tr></thead>
+                <thead><tr><th rowspan="2">Instrumento</th><th colspan="2" class="execution-approval-heading">Fecha de aprobación</th><th rowspan="2">Sumilla</th></tr><tr><th>Por Director Nacional del Proyecto</th><th>Por Comité Directivo</th></tr></thead>
                 <tbody>
                   ${record.planningInstruments.map((p,i) => `<tr><td>${i+1}. ${p.instrument}</td><td class="mono">${p.directorApprovalDate || "Pendiente"}</td><td class="mono">${p.committeeApprovalDate || "Pendiente"}</td><td>${i===11?"<strong>Alertas: </strong>":""}${formatted(followupText(p.comments))}${record.documentLinks?.[`IV. Planificación|${i}`] ? `<br>Enlace: ${record.documentLinks[`IV. Planificación|${i}`]}` : ""}${record.documentAttachments?.[`IV. Planificación|${i}`] ? `<br>Archivo: ${record.documentAttachments[`IV. Planificación|${i}`].name}` : ""}</td></tr>`).join("")}
                 </tbody>
