@@ -7,6 +7,8 @@ import {visibleSectionLabel} from "../application/visibleSections";
 import {followupText} from "../application/followupElements";
 import {FormattedText} from "./FormattedText";
 import {FinancialExecutionTables} from "./FinancialExecutionTables";
+import {IndicatorExecutionTable} from "./IndicatorExecutionTable";
+import {defaultIndicatorExecution,indicatorTitle} from "../application/indicatorExecution";
 
 interface Props {
   record:ProjectExecutionRecord;
@@ -27,7 +29,9 @@ export function ExecutionMonitoringView({record,edit,document,hasDocument}:Props
   };
   return <section className="execution-monitoring">
     <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("IX")}</h3>{edit()}</div>
-    <div className="execution-subheading"><h4>A. Reportes anuales de ejecución (PIR) y evaluaciones externas</h4>{edit("pir","A. Reportes anuales y evaluaciones externas")}</div>
+    <div className="execution-subheading"><h4>A. {indicatorTitle}</h4>{edit("indicators","A. "+indicatorTitle)}</div>
+    <IndicatorExecutionTable matrix={record.monitoring.indicatorExecution??defaultIndicatorExecution(record.projectId)}/>
+    <div className="execution-subheading"><h4>B. Reportes anuales de ejecución (PIR) y evaluaciones externas</h4>{edit("pir","B. Reportes anuales y evaluaciones externas")}</div>
     <h5>Información general del monitoreo</h5>{catalog("general")}
     <h5>Reportes anuales de ejecución (PIR)</h5>
     <table className="apec-cell-table monitoring-simple-table"><thead><tr><th>PIR (documento)</th><th>Fecha</th><th>Observaciones / Calificación</th></tr></thead><tbody>
@@ -35,13 +39,13 @@ export function ExecutionMonitoringView({record,edit,document,hasDocument}:Props
       {pir.pirDocuments.map(p=><tr key={p.label}><td>{document(p.label,pirDocumentKey(p.label))}</td><td>{p.date}</td><td><FormattedText value={followupText(p.summary)}/></td></tr>)}
     </tbody></table>
     <h5>Evaluaciones de medio término y final</h5>{catalog("evaluations")}
-    <div className="execution-subheading"><h4>B. Ejecución financiera trimestral</h4>{edit("financial","B. Ejecución financiera trimestral")}</div>
+    <div className="execution-subheading"><h4>C. Ejecución financiera trimestral</h4>{edit("financial","C. Ejecución financiera trimestral")}</div>
     <FinancialExecutionTables kind="financial" years={record.monitoring.financialExecution||[]} document={(key,label)=>document(label,key)} hasEvidence={key=>hasDocument(key,"")}/>
     {history("financial")}
-    <div className="execution-subheading"><h4>C. Ejecución física y logros obtenidos</h4>{edit("physical","C. Ejecución física y logros obtenidos")}</div>
+    <div className="execution-subheading"><h4>D. Ejecución física y logros obtenidos</h4>{edit("physical","D. Ejecución física y logros obtenidos")}</div>
     <FinancialExecutionTables kind="physical" years={record.monitoring.financialExecution||[]} document={(key,label)=>document(label,key)}/>
     {history("physical")}
-    <div className="execution-subheading"><h4>D. Alertas y acciones de seguimiento</h4>{edit("alerts","D. Alertas y acciones de seguimiento")}</div>
+    <div className="execution-subheading"><h4>E. Alertas y acciones de seguimiento</h4>{edit("alerts","E. Alertas y acciones de seguimiento")}</div>
     <div className="execution-table-scroll"><table className="apec-cell-table monitoring-simple-table monitoring-alerts"><thead><tr><th>Alerta</th><th>Acción</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead><tbody>
        {record.alerts.map(a=><tr key={a.id}><td><FormattedText value={followupText(a.alertDescription)}/></td><td><FormattedText value={followupText(a.requiredAction)}/></td><td>{a.responsible}</td><td>{a.deadline}</td><td>{a.status}</td></tr>)}
        {!record.alerts.length&&<tr><td colSpan={5}>Sin alertas registradas</td></tr>}

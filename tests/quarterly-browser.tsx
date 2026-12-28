@@ -9,9 +9,9 @@ import {printExecutionTrackingSheet} from "../src/modules/execution/presentation
 import "../src/core/styles/main.css";
 export function Harness(){
  const [record,setRecord]=useState(()=>{const saved=sessionStorage.getItem("quarterly-qa");if(saved)return JSON.parse(saved);const record=buildDefaultExecutionRecord(ASL2);const y=record.monitoring.financialExecution![0];y.notes="NOTA HISTÓRICA QA";y.rows[0].comments="COMENTARIO HISTÓRICO QA";y.rows[0].verification="EVIDENCIA QA";y.physical!.quarters[1]!.achievements=[{id:"qa-logro",description:"LOGRO QA",indicator:"INDICADOR QA"}];record.monitoring.quarterlyFinancial[0].periodReported="T1 QA";record.documentLinks!["IX. Monitoreo|financiero|0"]="https://example.org/historico";y.originalPlan={quarters:{1:100},source:"POA QA"};return record;});
- const [kind,setKind]=useState<"financial"|"physical"|null>(null);
+ const [kind,setKind]=useState<"financial"|"physical"|"indicators"|null>(null);
  return <main style={{maxWidth:1100,margin:"auto",padding:16}}>
- <button onClick={()=>setKind("financial")}>Editar financiera</button><button onClick={()=>setKind("physical")}>Editar física</button>
+ <button onClick={()=>setKind("indicators")}>Editar indicadores</button><button onClick={()=>setKind("financial")}>Editar financiera</button><button onClick={()=>setKind("physical")}>Editar física</button>
  <ExecutionMonitoringView record={record} edit={()=>null} document={(label,key)=><a href={record.documentLinks?.[key]||"#"}>{label}</a>} hasDocument={key=>!!record.documentLinks?.[key]}/>
  <button onClick={()=>{(window as any).__quarterlyPrintQA=quarterlyPrint(record.monitoring.financialExecution||[],"financial",()=> "ARCHIVO QA")+quarterlyPrint(record.monitoring.financialExecution||[],"physical",()=> "ARCHIVO QA");}}>Verificar impresión</button>
  <button onClick={()=>printExecutionTrackingSheet(ASL2,record,["IX"])}>Imprimir monitoreo</button>

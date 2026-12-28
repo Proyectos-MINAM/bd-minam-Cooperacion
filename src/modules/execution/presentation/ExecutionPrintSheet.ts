@@ -8,6 +8,8 @@ import { monitoringGroup, historicalReportReferences } from "../application/moni
 import { pirDocumentKey } from "../application/executionDocumentKeys";
 import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
 import {quarterlyPrint} from "./quarterlyPrint";
+import {indicatorPrint} from "./indicatorPrint";
+import {defaultIndicatorExecution,indicatorTitle} from "../application/indicatorExecution";
 import {followupRows, followupText, type FollowupKind} from "../application/followupElements";
 
 export const executionReportSections = visibleSections;
@@ -236,7 +238,9 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
               ${record.inceptionWorkshop.map((r,i)=>`<tr><td>${i+1}. ${r.aspect}<br>${evidence(r.evidenceKey||"VIII. Taller de inicio|"+i)}</td><td>${r.date}</td><td>${formatted(followupText(r.comment))}</td></tr>`).join("")}
             </tbody></table></td></tr>
           <tr data-section="IX"><td colspan="2" class="apec-form-val monitoring-print"><h3>VI. Monitoreo, reportes y evaluaciones</h3>
-            <h4>A. Reportes anuales de ejecución (PIR) y evaluaciones externas</h4>
+            <h4>A. ${indicatorTitle}</h4>
+            ${indicatorPrint(record.monitoring.indicatorExecution??defaultIndicatorExecution(record.projectId))}
+            <h4>B. Reportes anuales de ejecución (PIR) y evaluaciones externas</h4>
             <h5>Información general del monitoreo</h5>
             <table class="apec-cell-table"><thead><tr><th>Información</th><th>Dato / evidencia</th></tr></thead><tbody>
               ${monitorCatalog("general")}
@@ -248,13 +252,13 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
             </tbody></table>
             <h5>Evaluaciones de medio término y final</h5>
             <table class="apec-cell-table"><thead><tr><th>Información</th><th>Dato / evidencia</th></tr></thead><tbody>${monitorCatalog("evaluations")}</tbody></table>
-            <h4>B. Ejecución financiera trimestral</h4>
+            <h4>C. Ejecución financiera trimestral</h4>
             ${quarterlyPrint(record.monitoring.financialExecution||[],"financial",evidence)}
             ${historyRefs("financial")}
-            <h4>C. Ejecución física y logros obtenidos</h4>
+            <h4>D. Ejecución física y logros obtenidos</h4>
             ${quarterlyPrint(record.monitoring.financialExecution||[],"physical",evidence)}
             ${historyRefs("physical")}
-            <h4>D. Alertas y acciones de seguimiento</h4>
+            <h4>E. Alertas y acciones de seguimiento</h4>
             <table class="apec-cell-table"><thead><tr><th>Alerta</th><th>Acción</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead><tbody>${record.alerts.map(a=>`<tr><td>${formatted(a.alertDescription)}</td><td>${formatted(a.requiredAction)}</td><td>${a.responsible}</td><td>${a.deadline}</td><td>${a.status}</td></tr>`).join("")}</tbody></table>
             ${record.riskManagement.alertHistory?.length?`<table class="apec-cell-table"><thead><tr><th>Fecha</th><th>Riesgo o alerta</th><th>Respuesta</th><th>Estado</th></tr></thead><tbody>${record.riskManagement.alertHistory.map(a=>`<tr><td>${a.date}</td><td>${formatted(a.riskOrAlert)}</td><td>${formatted(a.response)}</td><td>${a.status}</td></tr>`).join("")}</tbody></table>`:""}
             </td></tr>
