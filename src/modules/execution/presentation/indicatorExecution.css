@@ -13,5 +13,11 @@
 .indicator-row-edit input{width:85px}
 .indicator-row-edit textarea{width:100%;min-width:0}
 .indicator-row-edit button,.indicator-execution>button{justify-self:start}
-@media(min-width:800px){.indicator-matrix tbody th,.indicator-matrix thead tr:first-child th:first-child{position:sticky;left:0;z-index:1}.indicator-matrix thead tr:first-child th:first-child{z-index:2}}
+@media(min-width:800px){
+ .indicator-matrix tbody th,.indicator-matrix thead tr:first-child th:first-child{position:sticky;left:0;z-index:2}
+ .indicator-matrix .indicator-target{position:sticky;left:var(--indicator-frozen-offset,320px);z-index:2;box-shadow:2px 0 2px #143e3720}
+ .indicator-matrix tbody .indicator-target{background:#fff}
+ .indicator-matrix tbody tr:nth-child(even) .indicator-target{background:#f5f9f7}
+ .indicator-matrix thead tr:first-child th:first-child,.indicator-matrix thead .indicator-target{z-index:3;background:#e8f4ed}
+}
 @media(max-width:600px){.indicator-matrix thead tr:first-child th:first-child,.indicator-matrix tbody th{min-width:190px;max-width:220px}}

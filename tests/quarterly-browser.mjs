@@ -20,6 +20,8 @@ try{
  const set=(selector,value)=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event("input",{bubbles:true}));})()`);
  await send("Page.navigate",{url:"http://127.0.0.1:4186/tests/quarterly-browser.html"});
  await wait(()=>ev("!!document.querySelector('.quarterly-financial')"));
+ await send("Emulation.setDeviceMetricsOverride",{width:1000,height:900,deviceScaleFactor:1,mobile:false});
+ const frozenCheck=selector=>ev(`(async()=>{const table=document.querySelector(${JSON.stringify(selector)}),scroller=table.parentElement,head=table.tHead.rows[0].cells,row=table.tBodies[0].rows[0].cells;scroller.scrollLeft=0;await new Promise(requestAnimationFrame);const first=head[0].getBoundingClientRect().left;const second=head[1].getBoundingClientRect().left;scroller.scrollLeft=scroller.scrollWidth;await new Promise(requestAnimationFrame);const a=head[0].getBoundingClientRect(),b=head[1].getBoundingClientRect(),c=row[0].getBoundingClientRect(),d=row[1].getBoundingClientRect();const result=scroller.scrollLeft>20&&[head[0],head[1],row[0],row[1]].every(e=>getComputedStyle(e).position==='sticky')&&Math.abs(a.left-first)<2&&Math.abs(b.left-second)<2&&Math.abs(a.right-b.left)<2&&Math.abs(c.right-d.left)<2&&Math.abs(d.left-b.left)<2&&getComputedStyle(row[1]).backgroundColor!=='rgba(0, 0, 0, 0)';scroller.scrollLeft=0;return result})()`);
  assert.equal(await ev("document.querySelectorAll('.execution-monitoring > .execution-subheading').length===5&&document.querySelectorAll('.execution-tracking-catalog').length===2&&!document.querySelector('.quarterly-plan-detail')&&!!document.querySelector('.monitoring-historical-docs a[href=\"https://example.org/historico\"]')"),true);
  await ev("document.querySelector('.quarterly-row-evidence').open=true");
  assert.equal(await ev("!document.body.innerText.includes('NOTA HISTÓRICA QA')&&!document.body.innerText.includes('COMENTARIO HISTÓRICO QA')&&document.body.innerText.includes('EVIDENCIA QA')&&document.body.innerText.includes('LOGRO QA')&&!document.body.innerText.includes('Sin logros registrados')"),true);
@@ -38,11 +40,13 @@ try{
  await set('.execution-section-dialog input[aria-label="Nuevo año de indicadores"]',"2024");
  await button("Agregar año",true);
  await wait(()=>ev("!!document.querySelector('.execution-section-dialog input[aria-label=\"Cantidad 11.1 2024-T1\"]')"));
+ assert.equal(await frozenCheck('.execution-section-dialog .indicator-matrix'),true,"Meta fija durante edición");
  await button("Agregar indicador",true);
  await wait(()=>ev("document.querySelector('.execution-section-dialog .indicator-matrix tbody').rows.length===8"));
  await ev(`(()=>{const row=document.querySelector('.execution-section-dialog .indicator-matrix tbody tr:last-child'); const input=row.querySelector('input'),area=row.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,"99");input.dispatchEvent(new Event("input",{bubbles:true}));Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set.call(area,"Indicador QA");area.dispatchEvent(new Event("input",{bubbles:true}));})()`);
  await button("Guardar cambios",true);await wait(()=>ev("!document.querySelector('.execution-section-dialog')"));
  assert.equal(await ev("document.querySelector('.indicator-matrix').textContent.includes('Indicador QA')&&document.querySelector('.indicator-parent').textContent.includes('1,100')&&document.querySelector('.indicator-matrix thead').textContent.includes('2024')"),true);
+ assert.equal(await frozenCheck('.indicator-matrix'),true,"Meta fija en consulta");
  await button("Editar financiera");await wait(()=>ev("!!document.querySelector('.execution-section-dialog')"));
  assert.equal(await ev("!!document.querySelector('.execution-section-dialog .quarterly-plan-detail')&&!!document.querySelector('.execution-section-dialog textarea[aria-label$=\"Medio de verificación\"]')"),true);
  await set('.execution-section-dialog input[aria-label="Año de ejercicio"]',"2024");
