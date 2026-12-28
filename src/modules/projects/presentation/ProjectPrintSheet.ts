@@ -381,6 +381,7 @@ export function printProjectTechSheet(project: Project): void {
         .tech-finance-pmc-note { font-style: italic; font-size: 10.5px; color: #475569 !important; margin-top: 2px; }
         .tech-finance-subtotal > td { background: #eef6f1 !important; color: #005a36 !important; font-weight: 700 !important; border-top: 1.5px solid #9bc2b1 !important; }
         .tech-dnp-team-table th { background: #e8f4ed; color: #005a36; font-weight: 700; text-align: left; padding: 5px 8px; border-top: 1px solid #c5dcd0; border-bottom: 1px solid #c5dcd0; }
+        .tech-sheet .tech-dnp-team-table tbody tr > td { background: #ffffff !important; }
         .tech-dnp-team-table tbody tr + tr td { border-top: 1px solid #bcdacb !important; }
         .tech-sheet .apec-cell-table th, .tech-sheet .apec-cell-table td {
           border-color: #c5dcd0; line-height: 1.5; overflow-wrap: anywhere;

@@ -61,7 +61,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
   const followup = (kind:FollowupKind) => {
     const indicator=kind==="indicator";
     const rows=followupRows(record.coreIndicators,kind,(project.components||[]).map(c=>c.title));
-    return `<h4 class="followup-print-heading">${indicator?"A. Indicadores FMAM":"B. Componentes"}</h4><table class="apec-cell-table followup-print-table"><thead><tr><th>${indicator?"Indicador / Core indicators FMAM":"Componente"}</th><th>${indicator?"Indicadores y metas":"Resultados"}</th><th>Evidencia (archivo o enlace)</th></tr></thead><tbody>${rows.length?rows.map(({item})=>`<tr><td><strong>${item.componentOrIndicator}</strong></td><td>${formatted(followupText(indicator?item.targets:item.results))}</td><td>${evidence("I. Indicadores|"+item.code+"|evidencia")}</td></tr>`).join(""):'<tr><td colspan="3">Sin registros.</td></tr>'}</tbody></table>`;
+    return `<table class="apec-cell-table followup-print-table"><thead><tr><th>${indicator?"Indicadores":"Componentes"}</th><th>${indicator?"Indicadores y metas":"Resultados"}</th><th>Evidencia (archivo o enlace)</th></tr></thead><tbody>${rows.length?rows.map(({item})=>`<tr><td><strong>${item.componentOrIndicator}</strong></td><td>${formatted(followupText(indicator?item.targets:item.results))}</td><td>${evidence("I. Indicadores|"+item.code+"|evidencia")}</td></tr>`).join(""):'<tr><td colspan="3">Sin registros.</td></tr>'}</tbody></table>`;
   };
   const governanceHtml = (["directivo","tecnico","consultivo"] as const).map((kind,i)=>{
     const name = ["Comité Directivo","Comité Técnico Consultivo","Comité Consultivo"][i];
