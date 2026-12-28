@@ -3,7 +3,8 @@ import type { Project } from "../../projects/domain/Project";
 import { formatGefCycleWithPeriod } from "../../projects/domain/GefPhases";
 import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
 import { visibleSections, visibleSectionLabel } from "../application/visibleSections";
-import { trackingCatalog, trackingValue, closureCatalog } from "../application/ogcaiSheet";
+import { trackingValue, closureCatalog } from "../application/ogcaiSheet";
+import { monitoringGroup, historicalReportReferences } from "../application/monitoringPresentation";
 import { pirDocumentKey } from "../application/executionDocumentKeys";
 import { evidenceKinds, governanceSessionKey, governanceDesignationKey } from "../application/governanceDocuments";
 import {quarterlyPrint} from "./quarterlyPrint";
@@ -50,6 +51,11 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
     return [link ? "Enlace: "+link : "", file ? "Archivo: "+file : ""].filter(Boolean).join("<br>");
   };
   const formatted = (value?:string) => !value?"":formattedLines(value).map(l=>l.marker?`<div class="execution-text-point"><span>${l.marker}</span><span>${l.text}</span></div>`:`<div class="execution-text-paragraph">${l.text||"&nbsp;"}</div>`).join("");
+  const monitorCatalog=(kind:"general"|"evaluations")=>monitoringGroup(kind).map(r=>`<tr><td>${r.id}. ${r.label}</td><td>${trackingValue(record.monitoring.pir,r.field)}${"key" in r?"<br>"+evidence(r.key):""}</td></tr>`).join("");
+  const historyRefs=(kind:"financial"|"physical")=>{
+    const refs=historicalReportReferences(record,kind,key=>!!evidence(key));
+    return refs.length?`<h5>Documentos históricos</h5><ul>${refs.map(r=>`<li>${r.label}${r.period?" · "+r.period:""}${r.detail?" · "+r.detail:""}${evidence(r.key)?"<br>"+evidence(r.key):""}</li>`).join("")}</ul>`:"";
+  };
   const followup = (kind:FollowupKind) => {
     const indicator=kind==="indicator";
     const rows=followupRows(record.coreIndicators,kind,(project.components||[]).map(c=>c.title));
@@ -76,6 +82,13 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
         @page { size: A4 ${sections.includes("IX")?"landscape":"portrait"}; margin: 10mm 12mm; }
         .quarterly-print {table-layout:fixed;width:100%;font-size:8px;overflow-wrap:anywhere}
         .quarterly-print th,.quarterly-print td {padding:3px!important;font-size:8px!important}
+        .quarterly-print th {text-align:center;}
+        .quarterly-print-total td {font-weight:700;background:#e4eee7!important;}
+        .quarterly-print-evidence {margin-top:4px;font-size:7px;overflow-wrap:anywhere;}
+        .monitoring-print h3 {color:#005a36;border-bottom:2px solid #005a36;padding-bottom:6px;font-size:13px;}
+        .monitoring-print h4,.monitoring-print h5 {color:#005a36;break-after:avoid;}
+        .monitoring-print .apec-cell-table th,.monitoring-print .apec-cell-table td {vertical-align:top;overflow-wrap:anywhere;}
+        .monitoring-print .apec-cell-table tbody tr:nth-child(even) td {background:#f5f9f7;}
         * { box-sizing: border-box; }
         body {
           font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
@@ -222,26 +235,26 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
             <table class="apec-cell-table"><thead><tr><th style="width:40%;">Hito / actividad</th><th style="width:15%;">Fecha</th><th>Sumilla</th></tr></thead><tbody>
               ${record.inceptionWorkshop.map((r,i)=>`<tr><td>${i+1}. ${r.aspect}<br>${evidence(r.evidenceKey||"VIII. Taller de inicio|"+i)}</td><td>${r.date}</td><td>${formatted(followupText(r.comment))}</td></tr>`).join("")}
             </tbody></table></td></tr>
-          <tr data-section="IX"><td colspan="2" class="apec-form-val"><h3>VI. Monitoreo, reportes y evaluaciones</h3>
-            <h4>A. Reportes anuales de ejecución (PIR) y Evaluaciones externas</h4>
+          <tr data-section="IX"><td colspan="2" class="apec-form-val monitoring-print"><h3>VI. Monitoreo, reportes y evaluaciones</h3>
+            <h4>A. Reportes anuales de ejecución (PIR) y evaluaciones externas</h4>
+            <h5>Información general del monitoreo</h5>
             <table class="apec-cell-table"><thead><tr><th>Información</th><th>Dato / evidencia</th></tr></thead><tbody>
-              ${trackingCatalog.map(r=>`<tr><td>${r.id}. ${r.label}</td><td>${trackingValue(record.monitoring.pir,r.field)}${"key" in r?"<br>"+evidence(r.key):""}</td></tr>`).join("")}
+              ${monitorCatalog("general")}
               <tr><td>Duración del proyecto</td><td>${record.monitoring.pir.durationYears ? record.monitoring.pir.durationYears+" años" : "Pendiente"}</td></tr>
             </tbody></table>
-            <table class="apec-cell-table"><thead><tr><th>PIR</th><th>Fecha</th><th>Observaciones</th></tr></thead><tbody>
+            <h5>Reportes anuales de ejecución (PIR)</h5>
+            <table class="apec-cell-table"><thead><tr><th>PIR</th><th>Fecha</th><th>Observaciones / Calificación</th></tr></thead><tbody>
               ${record.monitoring.pir.pirDocuments.length===0?'<tr><td colspan="3">Pendiente de definir año y duración</td></tr>':""}${record.monitoring.pir.pirDocuments.map(p=>`<tr><td>${p.label}<br>${evidence(pirDocumentKey(p.label))}</td><td>${p.date}</td><td>${formatted(p.summary)}</td></tr>`).join("")}
             </tbody></table>
+            <h5>Evaluaciones de medio término y final</h5>
+            <table class="apec-cell-table"><thead><tr><th>Información</th><th>Dato / evidencia</th></tr></thead><tbody>${monitorCatalog("evaluations")}</tbody></table>
             <h4>B. Ejecución financiera trimestral</h4>
             ${quarterlyPrint(record.monitoring.financialExecution||[],"financial",evidence)}
+            ${historyRefs("financial")}
             <h4>C. Ejecución física y logros obtenidos</h4>
             ${quarterlyPrint(record.monitoring.financialExecution||[],"physical",evidence)}
-            <h4>Reportes financieros históricos</h4>
-            <table class="apec-cell-table"><thead><tr><th>Información</th><th>Período reportado</th><th>Fecha de remisión a la Agencia implementadora FMAM</th></tr></thead><tbody>
-              ${record.monitoring.quarterlyFinancial.map((q,i)=>`<tr><td>${q.reportLabel}<br>${evidence("IX. Monitoreo|financiero|"+i)}</td><td>${q.periodReported}</td><td>${q.agencySubmissionDate}<br>${q.submissionDoc}<br>${evidence("IX. Monitoreo|remision|"+i)}</td></tr>`).join("")}
-            </tbody></table>
-            <h4>Reportes físicos y financieros históricos</h4>
-            ${(["UO","OGCAI"] as const).map(source=>`<h4>${source==="UO"?"Reportes de ejecución":"Informe consolidado OGCAI"}</h4><table class="apec-cell-table"><thead><tr><th>Documento</th><th>Período reportado</th><th>Problemas identificados y Alertas</th></tr></thead><tbody>${record.monitoring.quarterlyPhysicalFinancial.filter(q=>q.source===source).map(q=>`<tr><td>${q.reportLabel}<br>${evidence(q.evidenceKey||"")}</td><td>${q.periodReported}</td><td>${formatted(q.issuesAndActions)}<br>${formatted(q.alertsRequiringAttention)}</td></tr>`).join("")}</tbody></table>`).join("")}
-            <h4>Alertas y seguimiento</h4>
+            ${historyRefs("physical")}
+            <h4>D. Alertas y acciones de seguimiento</h4>
             <table class="apec-cell-table"><thead><tr><th>Alerta</th><th>Acción</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead><tbody>${record.alerts.map(a=>`<tr><td>${formatted(a.alertDescription)}</td><td>${formatted(a.requiredAction)}</td><td>${a.responsible}</td><td>${a.deadline}</td><td>${a.status}</td></tr>`).join("")}</tbody></table>
             ${record.riskManagement.alertHistory?.length?`<table class="apec-cell-table"><thead><tr><th>Fecha</th><th>Riesgo o alerta</th><th>Respuesta</th><th>Estado</th></tr></thead><tbody>${record.riskManagement.alertHistory.map(a=>`<tr><td>${a.date}</td><td>${formatted(a.riskOrAlert)}</td><td>${formatted(a.response)}</td><td>${a.status}</td></tr>`).join("")}</tbody></table>`:""}
             </td></tr>

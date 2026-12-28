@@ -6,11 +6,41 @@
 .quarterly-year-input{width:95px}
 .quarterly-scroll{overflow-x:auto;max-width:100%;min-width:0}
 .quarterly-matrix{width:max-content;min-width:100%;table-layout:auto}
-.quarterly-matrix th,.quarterly-matrix td{min-width:112px;text-align:right;vertical-align:middle;padding:8px!important}
+.quarterly-matrix th,.quarterly-matrix td{min-width:112px;text-align:right;vertical-align:top;padding:8px!important;border-color:#c5dcd0;line-height:1.55;font-variant-numeric:tabular-nums}
 .quarterly-matrix thead th{text-align:center;font-size:11px;white-space:normal}
 .quarterly-financial tr>th:first-child{position:sticky;left:0;min-width:230px;max-width:300px;text-align:left;background:#f6faf7;z-index:1;overflow-wrap:anywhere}
 .quarterly-financial thead tr:first-child>th:first-child{background:#e4eee7;z-index:2}
 .quarterly-total td,.quarterly-total th{background:#e4eee7!important;font-weight:700}
+.quarterly-physical-total{font-weight:700;background:#e4eee7!important}
+.quarterly-matrix thead th{background:#e8f4ed;color:#005a36}
+.quarterly-matrix tbody tr:nth-child(even):not(.quarterly-total)>td{background:#f5f9f7}
+.quarterly-row-evidence{font-size:11px;font-weight:400;margin-top:8px;white-space:normal;overflow-wrap:anywhere}
+.quarterly-row-evidence summary{color:#005a36;cursor:pointer;font-weight:600}
+.quarterly-row-evidence>div{display:grid;gap:5px;margin-top:8px}
+.quarterly-row-evidence textarea{width:100%;min-width:0}
+.quarterly-row-evidence .execution-section-document{min-width:0}
+.quarterly-row-evidence .execution-section-fields{display:block}
+.execution-monitoring .execution-subheading{margin:22px 0 10px}
+.execution-monitoring .execution-subheading h4,.execution-monitoring h5{color:#005a36;font-weight:700}
+.execution-monitoring>h5{margin:14px 0 7px;font-size:13px}
+.execution-monitoring .monitoring-simple-table{table-layout:fixed;width:100%;font-size:13px}
+.execution-monitoring .monitoring-simple-table th,.execution-monitoring .monitoring-simple-table td,.execution-monitoring .quarterly-comments th,.execution-monitoring .quarterly-comments td{vertical-align:top;padding:10px 12px;line-height:1.55;overflow-wrap:anywhere;white-space:normal;border-color:#c5dcd0}
+.execution-monitoring .monitoring-simple-table th,.execution-monitoring .quarterly-comments th{background:#e8f4ed;color:#005a36;font-weight:700}
+.execution-monitoring .monitoring-simple-table tbody tr:nth-child(even)>td,.execution-monitoring .quarterly-comments tbody tr:nth-child(even)>td{background:#f5f9f7}
+.execution-monitoring .monitoring-simple-table td:first-child{color:#143e37;font-weight:600}
+.execution-monitoring .execution-tracking-catalog th:first-child{width:45%}
+.execution-monitoring .monitoring-alerts th:nth-child(1),.execution-monitoring .monitoring-alerts th:nth-child(2){width:29%}
+.execution-monitoring .monitoring-alerts th:nth-child(3){width:18%}
+.execution-monitoring .monitoring-alerts th:nth-child(4),.execution-monitoring .monitoring-alerts th:nth-child(5){width:12%}
+.monitoring-historical-docs{margin:12px 0;color:#005a36;font-size:12px}
+.monitoring-historical-docs summary{cursor:pointer;font-weight:600}
+.monitoring-historical-docs ul{margin:8px 0;padding-inline-start:20px}
+.monitoring-historical-docs li{margin:6px 0;overflow-wrap:anywhere}
+.monitoring-historical-docs small{color:var(--ink-secondary)}
+.execution-monitoring .quarterly-comments{table-layout:fixed;width:100%}
+.execution-monitoring .quarterly-comments th:first-child{width:65%;min-width:0}
+.execution-monitoring .quarterly-comments td,.execution-monitoring .quarterly-comments th{min-width:0}
+@media(max-width:640px){.execution-monitoring .monitoring-simple-table th,.execution-monitoring .monitoring-simple-table td,.execution-monitoring .quarterly-comments th,.execution-monitoring .quarterly-comments td{padding:6px;font-size:12px}}
 .quarterly-number{width:100%;min-width:84px;text-align:right}
 .quarterly-comments td,.quarterly-comments th{vertical-align:top;min-width:120px;overflow-wrap:anywhere}
 .quarterly-comments th:first-child{min-width:180px}
