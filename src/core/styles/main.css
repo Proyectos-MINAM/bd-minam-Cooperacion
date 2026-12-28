@@ -1014,7 +1014,7 @@ button, input, select, textarea {
 }
 
 .apec-doc-table th {
-  background: #e8f4ed;
+  background: #f5f9f7;
   color: #005a36;
   font-weight: 700;
   border: 1px solid #bcdacb;
@@ -1056,10 +1056,11 @@ button, input, select, textarea {
 }
 
 .apec-doc-section-row td {
-  background: #f0f7f3 !important;
+  background: #dff0e6 !important;
   color: #005a36 !important;
   font-weight: 700;
   font-size: 12.5px;
+  text-transform: uppercase;
   border-top: 1.5px solid #9bc2b1 !important;
   border-bottom: 1.5px solid #9bc2b1 !important;
   padding: 8px 12px !important;
@@ -1897,13 +1898,51 @@ button, input, select, textarea {
   border-top: 1.5px solid #9bc2b1;
 }
 .tech-sheet .tech-dnp-team-table th {
-  background: #dff0e6 !important;
-  color: #145338 !important;
+  background: #f5f9f7 !important;
+  color: #005a36 !important;
   font-weight: 700;
   text-align: left;
   padding: 8px 12px;
-  border-top: 1px solid #b8d8c6;
-  border-bottom: 1px solid #b8d8c6;
+  border-top: 1px solid #c5dcd0;
+  border-bottom: 1px solid #c5dcd0;
+}
+.tech-docs-accordion {
+  border: 1px solid #a9c7b7;
+  background: #ffffff;
+  margin: 0 0 14px;
+}
+.tech-docs-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  background: #eef6f1;
+  color: #005a36;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.tech-docs-summary::-webkit-details-marker { display: none; }
+.tech-docs-summary::after {
+  content: "▸";
+  font-size: 14px;
+  color: #005a36;
+  transition: transform 0.15s ease;
+}
+.tech-docs-accordion[open] > .tech-docs-summary {
+  border-bottom: 1px solid #c5dcd0;
+}
+.tech-docs-accordion[open] > .tech-docs-summary::after {
+  transform: rotate(90deg);
+}
+.tech-docs-body {
+  padding: 12px 14px;
+}
+.tech-docs-body .apec-doc-table {
+  margin-bottom: 0;
 }
 .tech-sheet .tech-dnp-team-table tbody tr > td {
   background: #ffffff !important;

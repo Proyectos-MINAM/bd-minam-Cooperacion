@@ -34,8 +34,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
   // Carpetas estilo APEC: Nivel 1 (Ficha Técnica / Documentos) + Nivel 2 interno (Seguimiento de Ejecución)
   const access=permissions(currentUser,project.id);
   const canAccessProcurement = access.procurement;
-  const [activeTab, setActiveTab] = useState<"proposal" | "documents" | "execution" | "procurement">("proposal");
+  const [activeTab, setActiveTab] = useState<"proposal" | "execution" | "procurement">("proposal");
   const [proposalView, setProposalView] = useState<"sheet" | "budget">("sheet");
+  const [docsOpen, setDocsOpen] = useState(false);
   const [editSection,setEditSection]=useState<TechnicalSection|null>(null);
   const edit=(section:TechnicalSection)=>access.edit?<button className="execution-section-pencil tech-section-edit" type="button" aria-label={"Editar "+technicalSections[section]} onClick={()=>setEditSection(section)}><Edit3 size={13}/> Editar sección</button>:null;
 
@@ -92,14 +93,6 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
           onClick={() => {if(activeTab==="proposal"||confirmNavigation())setActiveTab("proposal");}}
         >
           <span>FICHA TÉCNICA</span>
-        </button>
-
-        <button
-          type="button"
-          className={`apec-folder-tab ${activeTab === "documents" ? "active" : ""}`}
-          onClick={() => {if(activeTab==="documents"||confirmNavigation())setActiveTab("documents");}}
-        >
-          <span>DOCUMENTOS DE RESPALDO</span>
         </button>
 
         {currentUser && (
@@ -528,22 +521,28 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </tr>
               </tbody>
             </table>
+
+            <details
+              className="tech-docs-accordion"
+              open={docsOpen}
+              onToggle={(e) => setDocsOpen(e.currentTarget.open)}
+            >
+              <summary className="tech-docs-summary">
+                <span>DOCUMENTOS DE RESPALDO</span>
+              </summary>
+              {docsOpen && (
+                <div className="tech-docs-body">
+                  <DocumentListTable project={project} />
+                </div>
+              )}
+            </details>
           </div>
             )}
           </div>
         )}
 
         {/* =========================================================================
-            PESTAÑA 2: DOCUMENTOS DE RESPALDO (Directorio Oficial de Expedientes)
-            ========================================================================= */}
-        {activeTab === "documents" && (
-          <div style={{ marginTop: "10px" }}>
-            <DocumentListTable project={project} />
-          </div>
-        )}
-
-        {/* =========================================================================
-            PESTAÑA 3 (INTERNA): SEGUIMIENTO DE EJECUCIÓN (NIVEL 2 - OGCAI)
+            PESTAÑA 2 (INTERNA): SEGUIMIENTO DE EJECUCIÓN (NIVEL 2 - OGCAI)
             ========================================================================= */}
         {activeTab === "execution" && currentUser && (
           <ExecutionTrackingSheet project={project} />
