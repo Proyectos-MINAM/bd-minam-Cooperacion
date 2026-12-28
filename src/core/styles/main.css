@@ -2014,6 +2014,19 @@ button, input, select, textarea {
 .execution-early-section .execution-formatted-text > * + * { margin-top:0; }
 textarea { tab-size:4; white-space:pre-wrap; }
 .tech-sheet .tech-focal-list > div, .tech-sheet .tech-treaty-list > div { min-height:1.4em; }
+/* Compact consultation without altering the full edit forms or the stored data. */
+.tech-sheet [hidden], .execution-edit-scope [hidden], .procurement-sheet [hidden] { display:none!important; }
+.tech-sheet .apec-cell-table:not(:has(tbody tr:not([hidden]))),
+.tech-sheet .apec-cell-row-table:not(:has(tbody tr:not([hidden]))),
+.execution-edit-scope .apec-cell-table:not(:has(tbody tr:not([hidden]))),
+.procurement-sheet .apec-cell-table:not(:has(tbody tr:not([hidden]))) { display:none; }
+.tech-sheet .tech-finance-subtitle:has(+ table:not(:has(tbody tr:not([hidden])))) { display:none; }
+.execution-monitoring h5:has(+ table:not(:has(tbody tr:not([hidden])))) { display:none; }
+.quarterly-meta[hidden] { display:none!important; }
+.tech-edit-picker { display:inline-flex; align-items:center; gap:4px; }
+.tech-edit-picker select { border:1px solid #bcdacb; background:#fff; color:#005a36; padding:5px 8px; border-radius:4px; font:inherit; max-width:220px; }
+.tech-edit-picker .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.procurement-sheet .procurement-value:empty { display:none; min-height:0; }
 @media(max-width:640px){
   .execution-early-section .apec-cell-table { font-size:12px; }
   .execution-early-section .apec-cell-table th,.execution-early-section .apec-cell-table td { padding:6px; }

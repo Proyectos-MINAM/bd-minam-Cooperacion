@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import {hasRecorded,visibleValue} from "../../../core/filledFields";
 import type { ProjectExecutionRecord } from "../domain/ExecutionRecord";
 import { visibleSectionLabel } from "../application/visibleSections";
 import { followupText } from "../application/followupElements";
@@ -13,10 +14,11 @@ interface Props {
 }
 
 export function ExecutionPreparationRows({record, sectionEdit, documentLink, projectDocument}: Props) {
+  const hasDocument=(key:string,labels:string[]=[])=>!!(record.documentLinks?.[key]||record.documentAttachments?.[key]||projectDocument(labels));
   return <>
           {/* III. GOBERNANZA Y ORGANIZACIÓN */}
           <tr><td colSpan={2} className="apec-form-val execution-full-section execution-early-section">
-            <ExecutionGovernanceView governance={record.governance} edit={sectionEdit("III")} editCommittee={(kind,label)=>sectionEdit("III",kind,label)} document={documentLink}/>
+            <ExecutionGovernanceView governance={record.governance} edit={sectionEdit("III")} editCommittee={(kind,label)=>sectionEdit("III",kind,label)} document={documentLink} hasDocument={(key,label)=>hasDocument(key,[label])}/>
           </td></tr>
           {/* II. DOCUMENTOS BASE */}
           <tr>
@@ -32,10 +34,10 @@ export function ExecutionPreparationRows({record, sectionEdit, documentLink, pro
                 </thead>
                 <tbody>
                   {record.baseDocuments.map((doc, idx) => (
-                    <tr key={idx}>
+                    <tr key={idx} hidden={![doc.date,doc.comments,doc.documentUrl,doc.attachment].some(hasRecorded)&&!hasDocument(`II. Documentos base|${idx}`,[doc.document,doc.legacyTitle||""])}>
                       <td><strong>{idx + 1}. </strong>{documentLink(doc.document, `II. Documentos base|${idx}`, doc.documentUrl, [doc.legacyTitle || ""])}<div>{sectionEdit("II","row:"+idx,doc.document)}</div></td>
                       <td className="execution-early-date">
-                        {doc.date}
+                        {visibleValue(doc.date)}
                       </td>
                       <td>{<FormattedText value={followupText(doc.comments)}/>}</td>
                     </tr>
@@ -63,11 +65,11 @@ export function ExecutionPreparationRows({record, sectionEdit, documentLink, pro
                 </thead>
                 <tbody>
                   {record.planningInstruments.map((inst, idx) => (
-                    <tr key={idx}>
+                    <tr key={idx} hidden={![inst.directorApprovalDate,inst.committeeApprovalDate,inst.comments,inst.approvalDate].some(hasRecorded)&&!hasDocument(`IV. Planificación|${idx}`,[inst.instrument,inst.legacyTitle||""])}>
                       <td><strong>{idx + 1}. </strong>{inst.instrument}<div>{sectionEdit("IV","row:"+idx,inst.instrument)}</div></td>
-                      <td className="execution-early-date">{inst.directorApprovalDate || "Pendiente"}</td>
-                      <td className="execution-early-date">{inst.committeeApprovalDate || "Pendiente"}</td>
-                      <td>{idx===11&&<strong>Alertas: </strong>}{<FormattedText value={followupText(inst.comments || "—")}/>}{(record.documentLinks?.[`IV. Planificación|${idx}`] || record.documentAttachments?.[`IV. Planificación|${idx}`] || projectDocument([inst.instrument,inst.legacyTitle || ""])) && <div>{documentLink("Documento de respaldo", `IV. Planificación|${idx}`, undefined, [inst.instrument,inst.legacyTitle || ""])}</div>}</td>
+                      <td className="execution-early-date">{visibleValue(inst.directorApprovalDate)}</td>
+                      <td className="execution-early-date">{visibleValue(inst.committeeApprovalDate)}</td>
+                      <td>{idx===11&&<strong>Alertas: </strong>}{<FormattedText value={followupText(visibleValue(inst.comments))}/>}{(record.documentLinks?.[`IV. Planificación|${idx}`] || record.documentAttachments?.[`IV. Planificación|${idx}`] || projectDocument([inst.instrument,inst.legacyTitle || ""])) && <div>{documentLink("Documento de respaldo", `IV. Planificación|${idx}`, undefined, [inst.instrument,inst.legacyTitle || ""])}</div>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -79,8 +81,8 @@ export function ExecutionPreparationRows({record, sectionEdit, documentLink, pro
             <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("VIII")}</h3>{sectionEdit("VIII")}</div>
             <table className="apec-cell-table execution-project-milestones"><thead><tr>
               <th>Hito / actividad</th><th>Fecha</th><th>Sumilla</th>
-            </tr></thead><tbody>{record.inceptionWorkshop.map((row,i)=><tr key={i}>
-              <td><strong>{i+1}. </strong>{documentLink(row.aspect,row.evidenceKey||"VIII. Taller de inicio|"+i)}<div>{sectionEdit("VIII","row:"+i,row.aspect)}</div></td><td className="execution-early-date">{row.date}</td><td>{<FormattedText value={followupText(row.comment)}/>}</td>
+            </tr></thead><tbody>{record.inceptionWorkshop.map((row,i)=><tr key={i} hidden={![row.date,row.comment].some(hasRecorded)&&!hasDocument(row.evidenceKey||"VIII. Taller de inicio|"+i,[row.aspect])}>
+              <td><strong>{i+1}. </strong>{documentLink(row.aspect,row.evidenceKey||"VIII. Taller de inicio|"+i)}<div>{sectionEdit("VIII","row:"+i,row.aspect)}</div></td><td className="execution-early-date">{visibleValue(row.date)}</td><td>{<FormattedText value={followupText(row.comment)}/>}</td>
             </tr>)}</tbody></table>
           </td></tr>
   </>;

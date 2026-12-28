@@ -1,3 +1,4 @@
+import {hasRecorded,hasValue,visibleValue} from "../../../core/filledFields";
 import type {ReactNode} from "react";
 import type {ProjectExecutionRecord} from "../domain/ExecutionRecord";
 import {trackingValue} from "../application/ogcaiSheet";
@@ -20,8 +21,8 @@ interface Props {
 export function ExecutionMonitoringView({record,edit,document,hasDocument}:Props){
   const pir=record.monitoring.pir;
   const catalog=(kind:"general"|"evaluations")=><table className="apec-cell-table monitoring-simple-table execution-tracking-catalog"><thead><tr><th>Información</th><th>Dato / evidencia</th></tr></thead><tbody>
-    {monitoringGroup(kind).map(row=><tr key={row.id}><td>{row.id}. {row.label}</td><td>{"key" in row?document(trackingValue(pir,row.field),row.key):trackingValue(pir,row.field)}</td></tr>)}
-    {kind==="general"&&<tr><td>Duración del proyecto</td><td>{pir.durationYears?pir.durationYears+" años":"Pendiente"}</td></tr>}
+    {monitoringGroup(kind).map(row=><tr key={row.id} hidden={!hasRecorded(pir[row.field])&&!("key" in row&&hasDocument(row.key,row.label))}><td>{row.id}. {row.label}</td><td>{"key" in row?document(visibleValue(trackingValue(pir,row.field))||row.label,row.key):visibleValue(trackingValue(pir,row.field))}</td></tr>)}
+    {kind==="general"&&<tr hidden={!pir.durationYears}><td>Duración del proyecto</td><td>{pir.durationYears?pir.durationYears+" años":"Pendiente"}</td></tr>}
   </tbody></table>;
   const history=(kind:"financial"|"physical")=>{
     const refs=historicalReportReferences(record,kind,hasDocument);
@@ -35,8 +36,7 @@ export function ExecutionMonitoringView({record,edit,document,hasDocument}:Props
     <h5>Información general del monitoreo</h5>{catalog("general")}
     <h5>Reportes anuales de ejecución (PIR)</h5>
     <table className="apec-cell-table monitoring-simple-table"><thead><tr><th>PIR (documento)</th><th>Fecha</th><th>Observaciones / Calificación</th></tr></thead><tbody>
-      {!pir.pirDocuments.length&&<tr><td colSpan={3}>Pendiente de definir año y duración</td></tr>}
-      {pir.pirDocuments.map(p=><tr key={p.label}><td>{document(p.label,pirDocumentKey(p.label))}</td><td>{p.date}</td><td><FormattedText value={followupText(p.summary)}/></td></tr>)}
+      {pir.pirDocuments.map(p=><tr key={p.label} hidden={![p.date,p.summary].some(hasRecorded)&&!hasDocument(pirDocumentKey(p.label),p.label)}><td>{document(p.label,pirDocumentKey(p.label))}</td><td>{visibleValue(p.date)}</td><td><FormattedText value={followupText(visibleValue(p.summary))}/></td></tr>)}
     </tbody></table>
     <h5>Evaluaciones de medio término y final</h5>{catalog("evaluations")}
     <div className="execution-subheading"><h4>C. Ejecución financiera trimestral</h4>{edit("financial","C. Ejecución financiera trimestral")}</div>
@@ -47,8 +47,7 @@ export function ExecutionMonitoringView({record,edit,document,hasDocument}:Props
     {history("physical")}
     <div className="execution-subheading"><h4>E. Alertas y acciones de seguimiento</h4>{edit("alerts","E. Alertas y acciones de seguimiento")}</div>
     <div className="execution-table-scroll"><table className="apec-cell-table monitoring-simple-table monitoring-alerts"><thead><tr><th>Alerta</th><th>Acción</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr></thead><tbody>
-       {record.alerts.map(a=><tr key={a.id}><td><FormattedText value={followupText(a.alertDescription)}/></td><td><FormattedText value={followupText(a.requiredAction)}/></td><td>{a.responsible}</td><td>{a.deadline}</td><td>{a.status}</td></tr>)}
-       {!record.alerts.length&&<tr><td colSpan={5}>Sin alertas registradas</td></tr>}
+       {record.alerts.map(a=><tr key={a.id} hidden={![a.alertDescription,a.requiredAction,a.responsible,a.deadline].some(hasRecorded)&&!(hasValue(a.status)&&a.status!=="Pendiente")}><td><FormattedText value={followupText(a.alertDescription)}/></td><td><FormattedText value={followupText(a.requiredAction)}/></td><td>{a.responsible}</td><td>{visibleValue(a.deadline)}</td><td>{a.status}</td></tr>)}
     </tbody></table></div>
     {!!record.riskManagement.alertHistory?.length&&<details className="monitoring-historical-docs"><summary>Historial de riesgos y alertas</summary><div className="execution-table-scroll"><table className="apec-cell-table monitoring-simple-table"><thead><tr><th>Fecha</th><th>Riesgo o alerta</th><th>Respuesta</th><th>Estado</th></tr></thead><tbody>{record.riskManagement.alertHistory.map(a=><tr key={a.id}><td>{a.date}</td><td><FormattedText value={followupText(a.riskOrAlert)}/></td><td><FormattedText value={followupText(a.response)}/></td><td>{a.status}</td></tr>)}</tbody></table></div></details>}
   </section>;

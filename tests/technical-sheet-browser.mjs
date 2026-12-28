@@ -107,7 +107,9 @@ try {
   await clickText("Imprimir Ficha");
   assert.equal(await evaluate(`(async()=>{const f=document.createElement('iframe');document.body.append(f);await new Promise(r=>{f.onload=r;f.srcdoc=window.__print});const c=[...f.contentDocument.querySelectorAll('.tech-sheet td')].find(e=>e.textContent===${JSON.stringify(layoutText)});const ok=!!c&&f.contentWindow.getComputedStyle(c).whiteSpace==='pre-wrap';f.remove();return ok})()`),true);
   for(const section of ["identity","name","nameEn","objective","indicators","components","outcome","focal","treaties","scope","finance","agencies","executing","support","governance","direction","director","staff"]){await openSection(section);assert.ok(await evaluate("document.querySelector('.technical-editor [aria-labelledby]')===null&&document.querySelector('.technical-editor h3').textContent.length>0"));await clickText("Cancelar");await waitFor(()=>evaluate("!document.querySelector('.technical-editor')"));}
-  await openSection("nameEn");await input("Nombre en inglés","QA technical name");await save();
+  await openSection("nameEn");await input("Nombre en inglés","");await save();
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.tech-identity-english').closest('tr')).display"),"none");
+  await openSection("nameEn");assert.equal(await evaluate("document.querySelector('.technical-editor input, .technical-editor textarea').value"),"");await input("Nombre en inglés","QA technical name");await save();
   assert.equal(await evaluate("document.querySelector('.tech-identity-english').textContent.includes('QA technical name')"),true);
   await openSection("focal");await input("Áreas focales (una por línea)","Cambio Climático\nBiodiversidad\nNueva área QA");await save();
   assert.equal(await evaluate("document.querySelector('.tech-focal-list').textContent.includes('Nueva área QA')"),true);

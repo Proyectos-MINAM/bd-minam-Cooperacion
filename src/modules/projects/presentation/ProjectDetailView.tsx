@@ -17,7 +17,8 @@ import { formatGefCycleWithPeriod } from "../domain/GefPhases";
 import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote, technicalList, technicalLocationRows } from "../domain/technicalSheetFormatting";
 import type { Project, StaffContact, FinancialDetails, ProjectTeamMember } from "../domain/Project";
 import {TechnicalSectionEditor} from "./TechnicalSectionEditor";
-import {technicalSections,type TechnicalSection} from "../domain/technicalEditing";
+import {technicalSections,type TechnicalSection,officialForEdit} from "../domain/technicalEditing";
+import {hasRecorded,hasValue,visibleValue} from "../../../core/filledFields";
 const DocumentListTable=lazy(()=>import('../../documents/presentation/DocumentListTable').then(m=>({default:m.DocumentListTable})));
 const ExecutionTrackingSheet=lazy(()=>import('../../execution/presentation/ExecutionTrackingSheet').then(m=>({default:m.ExecutionTrackingSheet})));
 const ProcurementSheet=lazy(()=>import('../../procurement/ProcurementSheet').then(m=>({default:m.ProcurementSheet})));
@@ -54,7 +55,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
   const isNational = (project.scope || "").toLowerCase() === "nacional";
   const focalAreas = technicalList(project.focal, official?.focalAreas);
   const treaties = technicalList(project.treaty, official?.treaties);
-  const scopeRows = technicalLocationRows(official?.locations?.length ? official.locations : isNational ? [{region: project.region || "", province: project.province || "", district: project.district || ""}] : []);
+  const scopeRows = technicalLocationRows(official?.locations?.length ? official.locations : isNational ? [{region: project.region || "", province: project.province || "", district: project.district || ""}] : []).filter(r=>[r.region,r.province,...r.districts].some(hasRecorded));
 
   const finance: Partial<FinancialDetails> = project.finance ?? {};
   const governance = project.governance ?? { minamDirection: "" };
@@ -63,7 +64,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
   const agencyContact: StaffContact = governance.implementingAgencyContact ?? { name: "Pendiente" };
   const execContact: StaffContact = governance.executingEntityContact ?? { name: "Pendiente" };
   const team = governance.projectTeam ?? [];
-  const components = project.components ?? [];
+  const components = (project.components ?? []).filter(c=>[c.title,c.description,c.budgetUSD].some(hasRecorded));
+  const indicators=technicalIndicators(officialForEdit(project).indicators).filter(r=>hasRecorded(r.target)||(!!official&&hasRecorded(r.label)));
+  const agencies=(governance.implementingAgencyContacts?.length ? governance.implementingAgencyContacts : [governance.implementingAgencyContact??{name:project.agency}]).filter(c=>Object.values(c).some(hasRecorded));
+  const hasFinance=[finance.donationUSD,finance.cofinancingUSD??finance.national?.cofinancingCountryUSD,finance.ppgUSD??finance.national?.ppgUSD,finance.feeUSD??finance.national?.executionFeeUSD,finance.totalProjectUSD,official?.pmcUSD,technicalFinanceNote(finance.sourceNote),...components.map(c=>c.budgetUSD)].some(hasRecorded);
+  const filled=(...values:unknown[])=>values.some(hasRecorded);
 
   return (
     <div style={{ width: "100%", padding: "0 0 30px 0" }}>
@@ -185,6 +190,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         <Edit3 size={13} />
                         <span>Editar Proyecto</span>
                       </button>
+                      <label className="tech-edit-picker"><span className="sr-only">Editar cualquier sección</span><select aria-label="Editar cualquier sección" value="" onChange={e=>{if(e.target.value)setEditSection(e.target.value as TechnicalSection);}}><option value="">Editar sección…</option>{Object.entries(technicalSections).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
                     </>
                   )}
                 </div>
@@ -203,7 +209,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </tr>
 
                 {/* 2. Nombre en ingles */}
-                <tr>
+                <tr hidden={!filled(project.nameEn)}>
                   <td className="apec-form-label">Nombre en inglés{edit("nameEn")}</td>
                   <td className="apec-form-val tech-identity-english" style={{ color: "var(--ink-secondary)" }}>
                     {project.nameEn || "—"}
@@ -211,7 +217,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </tr>
 
                 {/* 3. Objetivo */}
-                <tr>
+                <tr hidden={!filled(project.objective??project.description)}>
                   <td className="apec-form-label">
                     Objetivo<span className="apec-req-star">*</span>{edit("objective")}
                   </td>
@@ -221,7 +227,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </tr>
 
                 {/* 4. Indicadores */}
-                <tr>
+                <tr hidden={!filled(indicators,technicalIndicatorNote(official?.indicatorNote))}>
                   <td className="apec-form-label">Indicadores{edit("indicators")}</td>
                   <td className="apec-form-val">
                     <table className="apec-cell-table tech-indicators-table">
@@ -232,38 +238,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         </tr>
                       </thead>
                       <tbody>
-                        {official ? <>{technicalIndicators(official.indicators).map(row=><tr key={row.label}><td>{row.label}</td><td style={{textAlign:"right",fontWeight:700}}>{row.target}</td></tr>)}{technicalIndicatorNote(official.indicatorNote) && <tr><td colSpan={2}>{technicalIndicatorNote(official.indicatorNote)}</td></tr>}</> : <>
-                        <tr>
-                          <td>Hectáreas de ecosistemas bajo conservación y manejo sostenible</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
-                            {project.impact?.targetHectares || "—"}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>Beneficiarios directos (con enfoque de género e intercultural)</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
-                            {project.impact?.directBeneficiaries || "—"}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>Comunidades nativas y campesinas fortalecidas</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
-                            {project.impact?.communitiesCount || "—"}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>Reducción o captura directa de gases de efecto invernadero (GEI)</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700 }}>
-                            {project.impact?.co2Reduction || "—"}
-                          </td>
-                        </tr></>}
+                        {indicators.map((row,i)=><tr key={i}><td>{row.label}</td><td style={{textAlign:"right",fontWeight:700}}>{row.target}</td></tr>)}{hasRecorded(technicalIndicatorNote(official?.indicatorNote))&&<tr><td colSpan={2}>{technicalIndicatorNote(official?.indicatorNote)}</td></tr>}
                       </tbody>
                     </table>
                   </td>
                 </tr>
 
                 {/* 5. Componentes */}
-                <tr>
+                <tr hidden={!components.length}>
                   <td className="apec-form-label">
                     Componentes<span className="apec-req-star">*</span>{edit("components")}
                   </td>
@@ -290,7 +272,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </tr>
 
                 {/* 6. Resultado esperado */}
-                <tr>
+                <tr hidden={!filled(project.expectedOutcome)}>
                   <td className="apec-form-label">Resultado esperado{edit("outcome")}</td>
                   <td className="apec-form-val">
                     {project.expectedOutcome ||
@@ -299,47 +281,48 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </tr>
 
                 {/* 7. Area focal */}
-                <tr>
+                <tr hidden={!focalAreas.some(hasRecorded)}>
                   <td className="apec-form-label">
                     Área focal<span className="apec-req-star">*</span>{edit("focal")}
                   </td>
                   <td className="apec-form-val">
-                    <div className="tech-focal-list">{focalAreas.length ? focalAreas.map((area, i) => <div key={i}>{area}</div>) : "—"}</div>
+                    <div className="tech-focal-list">{focalAreas.length ? focalAreas.filter(hasRecorded).map((area, i) => <div key={i}>{area}</div>) : "—"}</div>
                   </td>
                 </tr>
 
                 {/* 8. Tratado relacionado */}
-                <tr>
+                <tr hidden={!treaties.some(hasRecorded)}>
                   <td className="apec-form-label">Tratado relacionado{edit("treaties")}</td>
                   <td className="apec-form-val">
-                    <div className="tech-treaty-list">{treaties.length ? treaties.map((treaty, i) => <div key={i}>{treaty}</div>) : "—"}</div>
+                    <div className="tech-treaty-list">{treaties.length ? treaties.filter(hasRecorded).map((treaty, i) => <div key={i}>{treaty}</div>) : "—"}</div>
                   </td>
                 </tr>
 
                 {/* 9. Alcance */}
-                <tr>
+                <tr hidden={!filled(project.scope,project.country,project.participatingCountries,project.transboundaryRegion,scopeRows)}>
                   <td className="apec-form-label">Alcance{edit("scope")}</td>
                   <td className="apec-form-val">
                     {scopeRows.length ? (
                       <div className="tech-scope">
-                        <div>Ámbito: {project.scope || "—"}</div>
+                        {filled(project.scope)&&<div>Ámbito: {project.scope}</div>}
                         <table className="apec-cell-table tech-scope-table">
                           <thead><tr><th style={{width:"24%"}}>Región / Departamento</th><th style={{width:"24%"}}>Provincia</th><th>Distritos</th></tr></thead>
-                          <tbody>{scopeRows.map((row, i) => <tr key={i}><td>{row.region || "—"}</td><td>{row.province || "—"}</td><td>{row.districts.join(", ") || "—"}</td></tr>)}</tbody>
+                          <tbody>{scopeRows.map((row, i) => <tr key={i}><td>{visibleValue(row.region)}</td><td>{visibleValue(row.province)}</td><td>{visibleValue(row.districts.filter(hasRecorded).join(", "))}</td></tr>)}</tbody>
                         </table>
                       </div>
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-                        <div><span style={{ color: "#475569" }}>Ámbito:</span> {project.scope} (Regional / Global)</div>
-                        <div><span style={{ color: "#475569" }}>Países participantes:</span> {project.participatingCountries?.join(", ") || "—"}</div>
-                        <div><span style={{ color: "#475569" }}>Región Transfronteriza / Cuenca:</span> {project.transboundaryRegion || "—"}</div>
+                        {filled(project.scope)&&<div><span style={{ color: "#475569" }}>Ámbito:</span> {project.scope}</div>}
+                        {filled(project.country)&&!filled(project.participatingCountries)&&<div><span style={{ color: "#475569" }}>País:</span> {project.country}</div>}
+                        {filled(project.participatingCountries)&&<div><span style={{ color: "#475569" }}>Países participantes:</span> {project.participatingCountries?.filter(hasRecorded).join(", ")}</div>}
+                        {filled(project.transboundaryRegion)&&<div><span style={{ color: "#475569" }}>Región Transfronteriza / Cuenca:</span> {project.transboundaryRegion}</div>}
                       </div>
                     )}
                   </td>
                 </tr>
 
                 {/* 10. Financiamiento (Componentes con financiamiento + Financiamiento Perú - Costos administrativos eliminados) */}
-                <tr>
+                <tr hidden={!hasFinance}>
                   <td className="apec-form-label">
                     Financiamiento<span className="apec-req-star">*</span>{edit("finance")}
                   </td>
@@ -356,7 +339,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         </tr>
                       </thead>
                       <tbody>
-                        {components.map((comp, idx) => (
+                        {components.filter(c=>hasValue(c.budgetUSD)).map((comp, idx) => (
                           <tr key={idx}>
                             <td style={{ fontWeight: 700 }}>C{comp.number || idx + 1}</td>
                             <td>{comp.title}</td>
@@ -379,32 +362,32 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         </tr>
                       </thead>
                       <tbody>
-                        <tr>
+                        <tr hidden={!hasValue(finance.donationUSD)}>
                           <td>Donación GEF (Subvención Neta)</td>
                           <td style={{ textAlign: "right", fontWeight: 700, color: "var(--primary)" }}>
                             {formatUSD(finance.donationUSD)}
                           </td>
                         </tr>
-                        <tr>
+                        <tr hidden={!hasValue(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD)}>
                           <td>Financiamiento Perú (Contrapartida Nacional y Socios)</td>
                           <td style={{ textAlign: "right", fontWeight: 700, color: "#0284c7" }}>
                             {formatUSD(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD)}
                           </td>
                         </tr>
-                        <tr>
+                        <tr hidden={!hasValue(finance.ppgUSD ?? finance.national?.ppgUSD)}>
                           <td>PPG (Project Preparation Grant)</td>
                           <td style={{ textAlign: "right" }}>
                             {formatUSD(finance.ppgUSD ?? finance.national?.ppgUSD)}
                           </td>
                         </tr>
-                        <tr>
+                        <tr hidden={!hasValue(finance.feeUSD ?? finance.national?.executionFeeUSD)}>
                           <td>FEE de la Agencia Implementadora</td>
                           <td style={{ textAlign: "right" }}>
                             {formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}
                           </td>
                         </tr>
                         {official?.pmcUSD!==undefined && <tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td style={{textAlign:"right"}}>{formatUSD(official.pmcUSD)}</td></tr>}
-                        <tr className="tech-finance-total">
+                        <tr className="tech-finance-total" hidden={!hasValue(finance.totalProjectUSD)}>
                           <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
                           <td style={{ textAlign: "right", color: "var(--primary)" }}>
                             {formatUSD(finance.totalProjectUSD)}
@@ -417,66 +400,67 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </tr>
 
                 {/* 11. Agencia implementadora GEF */}
-                <tr>
+                <tr hidden={!agencies.length}>
                   <td className="apec-form-label">Agencia implementadora FMAM{edit("agencies")}</td>
                   <td className="apec-form-val" style={{ padding: 0 }}>
                     <table className="apec-cell-row-table tech-agency-table">
                       <tbody>
-                        {(governance.implementingAgencyContacts?.length ? governance.implementingAgencyContacts : [agencyContact]).map((contact,i)=><tr key={i}>
-                          <td style={{width:"22%"}}>{contact.name}</td><td style={{width:"28%"}}>{contact.contactPerson || "Pendiente"}</td><td style={{width:"28%"}}>{contact.role || "Pendiente"}</td><td style={{width:"22%",overflowWrap:"anywhere"}}>{contact.email || "Pendiente"}</td>
+                        {agencies.map((contact,i)=><tr key={i}>
+                          <td style={{width:"22%"}}>{contact.name}</td><td style={{width:"28%"}}>{visibleValue(contact.contactPerson)}</td><td style={{width:"28%"}}>{visibleValue(contact.role)}</td><td style={{width:"22%",overflowWrap:"anywhere"}}>{visibleValue(contact.email)}</td>
                         </tr>)}
                       </tbody>
                     </table>
                   </td>
                 </tr>
 
-                <tr>
+                <tr hidden={!filled(governance.executingEntity)}>
                   <td className="apec-form-label">Entidad Ejecutora{edit("executing")}</td>
                   <td className="apec-form-val">{project.governance?.executingEntity || "Pendiente"}</td>
                 </tr>
-                <tr>
+                <tr hidden={!filled(governance.executionSupportEntity)}>
                   <td className="apec-form-label">Entidad de Apoyo en la ejecución{edit("support")}</td>
                   <td className="apec-form-val">{project.governance?.executionSupportEntity || "Pendiente"}</td>
                 </tr>
 
                 {/* 12. Gobernanzas */}
-                <tr>
+                <tr hidden={!filled(project.agency,project.entity,governance.leadingEntity,governance.leadingSector,governance.beneficiaryRep,governance.executingEntity,governance.minamRep,governance.agencyRep,governance.steeringCommittee)}>
                   <td className="apec-form-label">Gobernanzas{edit("governance")}</td>
                   <td className="apec-form-val">
                     <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                      <div>
+                      <div hidden={!filled(project.agency,agencyContact.contactPerson,agencyContact.name)}>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Agencia Implementadora:</span>{" "}
-                        {project.agency || "—"} ({agencyContact.contactPerson || agencyContact.name})
+                        {visibleValue(project.agency)}{filled(agencyContact.contactPerson)&&` (${agencyContact.contactPerson})`}
                       </div>
-                      <div>
+                      <div hidden={!filled(project.entity,governance.leadingEntity,governance.leadingSector)}>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Líder:</span>{" "}
-                        {project.entity || governance.leadingEntity || "—"}
+                        {visibleValue(project.entity || governance.leadingEntity)}
                         {governance.leadingSector && governance.leadingSector.trim() !== ""
                           ? ` (Sector: ${governance.leadingSector})`
                           : ""}
                       </div>
-                      <div>
+                      <div hidden={!filled(governance.beneficiaryRep)}>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Beneficiarios:</span>{" "}
-                        <span style={{whiteSpace:"pre-wrap"}}>{governance.beneficiaryRep || "Pendiente"}</span>
+                        <span style={{whiteSpace:"pre-wrap"}}>{visibleValue(governance.beneficiaryRep)}</span>
                       </div>
-                      <div>
+                      <div hidden={!filled(governance.executingEntity,execContact.contactPerson,execContact.name)}>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Ejecutora:</span>{" "}
-                        {governance.executingEntity || "—"} ({execContact.contactPerson || execContact.name})
+                        {visibleValue(governance.executingEntity)}{filled(execContact.contactPerson)&&` (${execContact.contactPerson})`}
                       </div>
                     </div>
                   </td>
                 </tr>
 
                 {/* 13. Órgano encargado por Dirección General */}
-                <tr>
+                <tr hidden={!filled(governance.minamDirection,governance.specialist)}>
                   <td className="apec-form-label">Órgano encargado por Dirección General{edit("direction")}</td>
                   <td className="apec-form-val">
-                    {governance.minamDirection || "—"}
+                    {visibleValue(governance.minamDirection)}
+                    {filled(governance.specialist)&&<div>Especialista: {typeof governance.specialist==="string"?governance.specialist:[governance.specialist?.name,governance.specialist?.role,governance.specialist?.email,governance.specialist?.phone].filter(hasRecorded).join(" · ")}</div>}
                   </td>
                 </tr>
 
                 {/* 14. Director nacional */}
-                <tr>
+                <tr hidden={!Object.values(director).some(hasRecorded)}>
                   <td className="apec-form-label">
                     Director nacional<span className="apec-req-star">*</span>{edit("director")}
                   </td>
@@ -484,9 +468,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                     <table className="apec-cell-row-table">
                       <tbody>
                         <tr>
-                          <td style={{ width: "30%", fontWeight: 600 }}>{director.name}</td>
-                          <td style={{ width: "44%" }}>{director.role}</td>
-                          <td style={{ width: "26%" }}>{director.email}</td>
+                          <td style={{ width: "30%", fontWeight: 600 }}>{visibleValue(director.name)}</td>
+                          <td style={{ width: "44%" }}>{visibleValue(director.role)}</td>
+                          <td style={{ width: "26%" }}>{visibleValue(director.email)}</td>
                         </tr>
                       </tbody>
                     </table>
@@ -494,7 +478,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </tr>
 
                 {/* 15. Staff */}
-                <tr>
+                <tr hidden={!team.some(m=>[m.name,m.role,m.organization,m.email].some(hasRecorded))}>
                   <td className="apec-form-label">Staff{edit("staff")}</td>
                   <td className="apec-form-val">
                     <table className="apec-cell-table">
@@ -507,12 +491,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         </tr>
                       </thead>
                       <tbody>
-                        {team.map((m: ProjectTeamMember, idx: number) => (
+                        {team.filter(m=>[m.name,m.role,m.organization,m.email].some(hasRecorded)).map((m: ProjectTeamMember, idx: number) => (
                           <tr key={idx}>
                             <td style={{ fontWeight: 600 }}>{m.name}</td>
                             <td>{m.role}</td>
-                            <td>{m.organization || "—"}</td>
-                            <td>{m.email || "Pendiente"}</td>
+                            <td>{visibleValue(m.organization)}</td>
+                            <td>{visibleValue(m.email)}</td>
                           </tr>
                         ))}
                       </tbody>

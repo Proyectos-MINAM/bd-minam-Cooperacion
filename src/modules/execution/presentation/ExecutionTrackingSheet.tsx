@@ -1,3 +1,4 @@
+import {hasRecorded,visibleValue} from "../../../core/filledFields";
 import {FormattedText} from "./FormattedText";
 import {BulkEvidenceModal} from "./BulkEvidenceModal";
 import {PrivatePdf} from "../../documents/presentation/PrivatePdf";
@@ -77,6 +78,16 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   if(!currentUser)return null;
   if(!ready)return <div role="status">{loadError?"No se pudo cargar el seguimiento. Vuelva a abrir la ficha.":"Cargando seguimiento…"}</div>;
   const componentTitles=(project.components||[]).map(c=>c.title);
+  const hasEvidence=(key:string,label:string)=>!!(record.documentLinks?.[key]||record.documentAttachments?.[key]||projectDocument([label]));
+  const validationRows=(kind:"prepared"|"reviewed")=>{
+    const v=record.validation,prepared=kind==="prepared",label=prepared?"Elaborado por":"Revisado por",signature=prepared?"XIV. Validación|firma-elaboracion":"XIV. Validación|firma-revision",signatureLabel=prepared?"Documento firmado — elaboración":"Documento firmado — revisión";
+    const values=[{label,value:prepared?v.preparedBy:v.reviewedBy},{label:"Cargo",value:prepared?v.preparedRole:v.reviewedRole},{label:"Fecha",value:prepared?v.preparedDate:v.reviewedDate}].filter(r=>hasRecorded(r.value));
+    const comments=prepared?v.preparedComments:v.reviewedComments;
+    const rows=values.map(r=>({label:r.label,content:<>{r.value}</>}));
+    if(hasEvidence(signature,signatureLabel))rows.push({label:"Firma digital",content:<>{documentLink(signatureLabel,signature)}</>});
+    if(!rows.length&&hasRecorded(comments))rows.push({label:prepared?"Elaboración":"Revisión",content:<></>});
+    return rows.map((r,i)=><tr key={kind+":"+i}><td>{r.label}{i===0&&<div>{sectionEdit("XIV",kind,prepared?"Elaboración":"Revisión")}</div>}</td><td>{r.content}</td>{i===0&&<td rowSpan={rows.length}><FormattedText value={visibleValue(comments)}/></td>}</tr>);
+  };
   return (
     <div>
       {/* Barra de Herramientas idéntica a Ficha Técnica */}
@@ -175,19 +186,15 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
             <ExecutionMonitoringView record={record} edit={(focus,label)=>sectionEdit("IX",focus,label)} document={documentLink} hasDocument={(key,label)=>!!(record.documentLinks?.[key]||record.documentAttachments?.[key]||projectDocument([label]))}/>
           </td></tr>
           <tr><td colSpan={2} className="apec-form-val execution-full-section">
-            <table className="apec-cell-table execution-closure-catalog"><thead><tr><th>{visibleSectionLabel("XIII")}</th><th><div className="execution-base-heading">Sumilla{sectionEdit("XIII")}</div></th></tr></thead><tbody>
-              {record.closure.items.map((item,i)=><tr key={i}><td>{closureCatalog[i]?.[0]}. {documentLink(item.aspect,item.evidenceKey||"XIII. Cierre|"+i)}<div>{sectionEdit("XIII","row:"+i,item.aspect)}</div></td><td>{["2","3"].includes(closureCatalog[i]?.[0])&&<div>{item.date||"Pendiente"}</div>}{<FormattedText value={item.comments}/>}</td></tr>)}
+            <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("XIII")}</h3>{sectionEdit("XIII")}</div>
+            <table className="apec-cell-table execution-closure-catalog"><thead><tr><th>Aspecto</th><th>Sumilla</th></tr></thead><tbody>
+              {record.closure.items.map((item,i)=><tr key={i} hidden={![item.date,item.comments].some(hasRecorded)&&!hasEvidence(item.evidenceKey||"XIII. Cierre|"+i,item.aspect)}><td>{closureCatalog[i]?.[0]}. {documentLink(item.aspect,item.evidenceKey||"XIII. Cierre|"+i)}<div>{sectionEdit("XIII","row:"+i,item.aspect)}</div></td><td>{["2","3"].includes(closureCatalog[i]?.[0])&&<div>{visibleValue(item.date)}</div>}{<FormattedText value={item.comments}/>}</td></tr>)}
             </tbody></table>
           </td></tr>
           <tr><td colSpan={2} className="apec-form-val execution-full-section">
             <div className="execution-horizontal-heading"><h3>{visibleSectionLabel("XIV")}</h3>{sectionEdit("XIV")}</div>
             <table className="apec-cell-table execution-validation-catalog"><thead><tr><th>Dato</th><th>Información</th><th>Comentarios</th></tr></thead><tbody>
-              <tr><td>Elaborado por<div>{sectionEdit("XIV","prepared","Elaboración")}</div></td><td>{record.validation.preparedBy}</td><td rowSpan={4}>{<FormattedText value={record.validation.preparedComments}/>}</td></tr>
-              <tr><td>Cargo</td><td>{record.validation.preparedRole}</td></tr><tr><td>Fecha</td><td>{record.validation.preparedDate}</td></tr>
-              <tr><td>Firma digital</td><td>{documentLink("Documento firmado — elaboración","XIV. Validación|firma-elaboracion")}</td></tr>
-              <tr><td>Revisado por<div>{sectionEdit("XIV","reviewed","Revisión")}</div></td><td>{record.validation.reviewedBy}</td><td rowSpan={4}>{<FormattedText value={record.validation.reviewedComments}/>}</td></tr>
-              <tr><td>Cargo</td><td>{record.validation.reviewedRole}</td></tr><tr><td>Fecha</td><td>{record.validation.reviewedDate}</td></tr>
-              <tr><td>Firma digital</td><td>{documentLink("Documento firmado — revisión","XIV. Validación|firma-revision")}</td></tr>
+              {validationRows("prepared")}{validationRows("reviewed")}
             </tbody></table>
               <div
                 style={{
