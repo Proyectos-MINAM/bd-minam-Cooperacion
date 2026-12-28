@@ -16,8 +16,7 @@ export function followupRows(rows: readonly ExecutionCoreIndicator[], kind: Foll
   return rows.map((item, index) => ({item, index})).filter(({item}) => followupKind(item, componentTitles) === kind);
 }
 
-// Presentation only: imported text often begins and ends with blank lines.
-// Keep the wording and nonempty lines; let the layout own the vertical spacing.
+// Normalize line endings only; the author controls spacing and indentation.
 export function followupText(value?: string): string {
-  return (value || "").replace(/\r\n?/g,"\n").split("\n").filter(line=>line.trim().length>0).join("\n").trim();
+  return (value || "").replace(/\r\n?/g,"\n");
 }

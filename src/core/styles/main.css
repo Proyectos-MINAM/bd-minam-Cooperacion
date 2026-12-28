@@ -1999,6 +1999,21 @@ button, input, select, textarea {
 .execution-early-section .execution-formatted-text > * { margin:0; }
 .execution-early-section .execution-formatted-text > * + * { margin-top:6px; }
 .execution-early-section .execution-document-link { overflow-wrap:anywhere; }
+/* Preserve authored spaces, tabs and blank lines in every project sheet. */
+.tech-sheet td, .tech-sheet-summary td, .execution-edit-scope td,
+.execution-followup-table td, .execution-early-section .apec-cell-table td,
+.execution-monitoring .monitoring-simple-table td, .execution-monitoring .quarterly-comments td,
+.quarterly-matrix tbody th, .indicator-matrix tbody tr th, .procurement-sheet td,
+.procurement-value, .execution-formatted-text, .execution-followup-name {
+  white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4;
+}
+.execution-formatted-text .execution-text-point,
+.execution-formatted-text .execution-text-paragraph { display:block; white-space:pre-wrap; min-height:1.5em; margin:0; tab-size:4; }
+.execution-formatted-text .execution-text-point > span { white-space:inherit; }
+.execution-followup .execution-followup-table .execution-formatted-text > * + *,
+.execution-early-section .execution-formatted-text > * + * { margin-top:0; }
+textarea { tab-size:4; white-space:pre-wrap; }
+.tech-sheet .tech-focal-list > div, .tech-sheet .tech-treaty-list > div { min-height:1.4em; }
 @media(max-width:640px){
   .execution-early-section .apec-cell-table { font-size:12px; }
   .execution-early-section .apec-cell-table th,.execution-early-section .apec-cell-table td { padding:6px; }

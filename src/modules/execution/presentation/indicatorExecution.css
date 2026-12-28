@@ -3,7 +3,7 @@
 .indicator-year-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border:1px solid #c5dcd0;border-radius:4px}
 .indicator-year-actions label{display:flex;align-items:center;gap:8px}
 .indicator-matrix thead th{vertical-align:middle}
-.indicator-matrix thead tr:first-child th:first-child,.indicator-matrix tbody th{min-width:260px;width:320px;max-width:340px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.indicator-matrix thead tr:first-child th:first-child,.indicator-matrix tbody th{min-width:260px;width:320px;max-width:340px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 .indicator-matrix tbody th{font-weight:400;background:#f4f9f6;color:#143e37}
 .indicator-matrix tbody th strong{font-weight:700}
 .indicator-matrix tbody .indicator-child th{padding-left:24px!important;background:#fff}

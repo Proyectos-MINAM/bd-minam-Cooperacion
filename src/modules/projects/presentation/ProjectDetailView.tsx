@@ -412,7 +412,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         </tr>
                       </tbody>
                     </table>
-                    {technicalFinanceNote(finance.sourceNote)&&<p style={{fontSize:"12px",whiteSpace:"pre-line"}}>{technicalFinanceNote(finance.sourceNote)}</p>}
+                    {technicalFinanceNote(finance.sourceNote)&&<p style={{fontSize:"12px",whiteSpace:"pre-wrap"}}>{technicalFinanceNote(finance.sourceNote)}</p>}
                   </td>
                 </tr>
 
@@ -457,7 +457,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                       </div>
                       <div>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Beneficiarios:</span>{" "}
-                        <span style={{whiteSpace:"pre-line"}}>{governance.beneficiaryRep || "Pendiente"}</span>
+                        <span style={{whiteSpace:"pre-wrap"}}>{governance.beneficiaryRep || "Pendiente"}</span>
                       </div>
                       <div>
                         <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Ejecutora:</span>{" "}

@@ -19,6 +19,7 @@ export function technicalFinanceNote(note?: string): string {
 
 /** Keep user-edited lists authoritative; use the source array only when empty. */
 export function technicalList(text?: string, fallback: string[] = []): string[] {
+  if (text?.trim() && !/[;,](?![^()]*\))/.test(text)) return text.replace(/\r\n?/g,"\n").split("\n");
   const entries = text?.split(/[\r\n]+|[;,](?![^()]*\))/).map(item => item.trim()).filter(Boolean) ?? [];
   return entries.length ? entries : fallback.map(item => item.trim()).filter(Boolean);
 }

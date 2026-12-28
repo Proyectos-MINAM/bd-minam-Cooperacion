@@ -13,7 +13,7 @@ export function FollowupElementsView({rows,componentTitles,edit,document}:{rows:
       <table className="apec-cell-table execution-followup-table">
         <thead><tr><th scope="col">{indicator?"Indicador / Core indicators FMAM":"Componente"}</th><th scope="col">{indicator?"Indicadores y metas":"Resultados"}</th><th scope="col">Evidencia (archivo o enlace)</th></tr></thead>
         <tbody>{items.length?items.map(({item,index})=><tr key={item.code}>
-          <td><div className="execution-followup-name">{item.componentOrIndicator.trim()}</div>{edit("row:"+index,item.componentOrIndicator)}</td>
+          <td><div className="execution-followup-name">{item.componentOrIndicator}</div>{edit("row:"+index,item.componentOrIndicator)}</td>
           <td><FormattedText value={followupText(indicator?item.targets:item.results)}/></td>
           <td>{document(`Evidencia ${item.code}`,`I. Indicadores|${item.code}|evidencia`)}</td>
         </tr>):<tr><td colSpan={3} className="execution-followup-empty">Sin registros.</td></tr>}</tbody>

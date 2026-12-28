@@ -15,10 +15,12 @@ interface Props {
   editCommittee: (kind:GovernanceCommitteeKind,label:string)=>React.ReactNode;
   document: (label: string, key: string) => React.ReactNode;
 }
-const display = (value?: string) => value?.trim() || "Pendiente";
+const display = (value?: string) => value?.trim() ? value : "Pendiente";
 const membersList = (value?: string) => {
   const content = display(value);
   if (content === "Pendiente") return content;
+  // Explicitly authored multiline lists must keep their own indentation and numbering.
+  if (/[\r\n]/u.test(content) || !/[,;]/.test(content)) return <FormattedText value={content}/>;
   const parts = content.split(/[\r\n;]/u.test(content) ? /\r?\n|;/u : /,(?![^()]*\))/u).map(part=>part.trim().replace(/^\d+[.)]\s*/u,"")).filter(Boolean);
   return <ol className="execution-committee-members">{parts.map((part,i)=><li key={i}>{part}</li>)}</ol>;
 };

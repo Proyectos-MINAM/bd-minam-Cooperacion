@@ -7,7 +7,7 @@ import {useUnsavedChanges,confirmNavigation} from "../../../core/unsavedChanges"
 import "./technicalEditing.css";
 
 type Props={project:Project;section:TechnicalSection;onClose:()=>void;onSave:(p:Project,source:Project)=>Promise<void>};
-const lines=(v:string)=>v.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+const lines=(v:string)=>v.replace(/\r\n?/g,"\n").split("\n").filter(x=>x.trim());
 const unique=(v:string[])=>[...new Set(v)];
 export function TechnicalSectionEditor({project,section,onClose,onSave}:Props){
  const source=useRef(project);
@@ -69,8 +69,8 @@ export function TechnicalSectionEditor({project,section,onClose,onSave}:Props){
    case "nameEn":return fields(field("Nombre en inglés",draft.nameEn,v=>root("nameEn",v),true,true));
    case "objective":return fields(field("Objetivo del proyecto",draft.objective??draft.description,v=>root("objective",v),true,true));
    case "outcome":return fields(field("Resultado esperado",draft.expectedOutcome,v=>root("expectedOutcome",v),true,true));
-   case "focal":return fields(field("Áreas focales (una por línea)",focalText,v=>{setFocalText(v);change(p=>{p.focal=unique(lines(v)).join("; ");if(p.officialData)p.officialData.focalAreas=unique(lines(v));});},true,true));
-   case "treaties":return fields(field("Tratados (uno por línea)",treatyText,v=>{setTreatyText(v);change(p=>{p.treaty=unique(lines(v)).join("; ");if(p.officialData)p.officialData.treaties=unique(lines(v));});},true,true));
+   case "focal":return fields(field("Áreas focales (una por línea)",focalText,v=>{setFocalText(v);change(p=>{p.focal=v;if(p.officialData)p.officialData.focalAreas=lines(v);});},true,true));
+   case "treaties":return fields(field("Tratados (uno por línea)",treatyText,v=>{setTreatyText(v);change(p=>{p.treaty=v;if(p.officialData)p.officialData.treaties=lines(v);});},true,true));
    case "indicators":return <>{official.indicators.map((r,i)=>technicalIndicators([r]).length?<div key={i}>{card("Indicador",fields(field("Indicador estratégico",r.label,v=>officialSet("indicators",official.indicators.map((x,n)=>n===i?{...x,label:v}:x)),true,true),field("Meta programada",r.target,v=>officialSet("indicators",official.indicators.map((x,n)=>n===i?{...x,target:v}:x)))),()=>officialSet("indicators",official.indicators.filter((_,n)=>n!==i)))}</div>:null)}{add("Agregar indicador",()=>officialSet("indicators",[...official.indicators,{label:"",target:""}]))}{technicalIndicatorNote(official.indicatorNote)&&card("Nota",fields(field("Nota",official.indicatorNote,v=>officialSet("indicatorNote",v),true,true)))}</>;
    case "components":return <>{rows.map((r,i)=><div key={i}>{card("Componente "+r.number,fields(field("Número",String(r.number),v=>component(i,{number:v})),field("Título",r.title,v=>component(i,{title:v}),true,true),field("Descripción técnica y metas",r.description,v=>component(i,{description:v}),true,true)),()=>root("components",rows.filter((_,n)=>n!==i)))}</div>)}{add("Agregar componente",()=>{let n=1;while(rows.some(r=>String(r.number)===String(n)))n++;root("components",[...rows,{number:n,title:"",description:""}]);})}</>;
    case "finance":return <>{card("Presupuesto por componentes",rows.length?fields(...rows.map((r,i)=>numeric("C"+r.number+" · "+r.title,r.budgetUSD,v=>component(i,{budgetUSD:v})))):<p>Agregue los componentes desde su sección.</p>)}{card("Estructura de financiamiento",fields(

@@ -52,7 +52,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
     const file = record.documentAttachments?.[key]?.name;
     return [link ? "Enlace: "+link : "", file ? "Archivo: "+file : ""].filter(Boolean).join("<br>");
   };
-  const formatted = (value?:string) => !value?"":formattedLines(value).map(l=>l.marker?`<div class="execution-text-point"><span>${l.marker}</span><span>${l.text}</span></div>`:`<div class="execution-text-paragraph">${l.text||"&nbsp;"}</div>`).join("");
+  const formatted = (value?:string) => !value?"":formattedLines(value).map(l=>l.marker?`<div class="execution-text-point"><span>${l.indent}${l.marker}${l.separator}</span><span>${l.text}</span></div>`:`<div class="execution-text-paragraph">${l.text}</div>`).join("");
   const monitorCatalog=(kind:"general"|"evaluations")=>monitoringGroup(kind).map(r=>`<tr><td>${r.id}. ${r.label}</td><td>${trackingValue(record.monitoring.pir,r.field)}${"key" in r?"<br>"+evidence(r.key):""}</td></tr>`).join("");
   const historyRefs=(kind:"financial"|"physical")=>{
     const refs=historicalReportReferences(record,kind,key=>!!evidence(key));
@@ -61,7 +61,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
   const followup = (kind:FollowupKind) => {
     const indicator=kind==="indicator";
     const rows=followupRows(record.coreIndicators,kind,(project.components||[]).map(c=>c.title));
-    return `<h4 class="followup-print-heading">${indicator?"A. Indicadores FMAM":"B. Componentes"}</h4><table class="apec-cell-table followup-print-table"><thead><tr><th>${indicator?"Indicador / Core indicators FMAM":"Componente"}</th><th>${indicator?"Indicadores y metas":"Resultados"}</th><th>Evidencia (archivo o enlace)</th></tr></thead><tbody>${rows.length?rows.map(({item})=>`<tr><td><strong>${item.componentOrIndicator.trim()}</strong></td><td>${formatted(followupText(indicator?item.targets:item.results))}</td><td>${evidence("I. Indicadores|"+item.code+"|evidencia")}</td></tr>`).join(""):'<tr><td colspan="3">Sin registros.</td></tr>'}</tbody></table>`;
+    return `<h4 class="followup-print-heading">${indicator?"A. Indicadores FMAM":"B. Componentes"}</h4><table class="apec-cell-table followup-print-table"><thead><tr><th>${indicator?"Indicador / Core indicators FMAM":"Componente"}</th><th>${indicator?"Indicadores y metas":"Resultados"}</th><th>Evidencia (archivo o enlace)</th></tr></thead><tbody>${rows.length?rows.map(({item})=>`<tr><td><strong>${item.componentOrIndicator}</strong></td><td>${formatted(followupText(indicator?item.targets:item.results))}</td><td>${evidence("I. Indicadores|"+item.code+"|evidencia")}</td></tr>`).join(""):'<tr><td colspan="3">Sin registros.</td></tr>'}</tbody></table>`;
   };
   const governanceHtml = (["directivo","tecnico","consultivo"] as const).map((kind,i)=>{
     const name = ["Comité Directivo","Comité Técnico Consultivo","Comité Consultivo"][i];
@@ -103,10 +103,12 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
-        .execution-text-point { display:flex; align-items:flex-start; gap:6px; margin:0 0 4px; }
+        .execution-text-point { display:block; white-space:pre-wrap; min-height:1.4em; margin:0; tab-size:4; }
         .execution-text-point > span:first-child { flex:0 0 1.7em; }
         .execution-text-point > span:last-child { flex:1; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; }
-        .execution-text-paragraph { white-space:pre-wrap; overflow-wrap:anywhere; }
+        .execution-text-paragraph { white-space:pre-wrap; overflow-wrap:anywhere; min-height:1.4em; margin:0; tab-size:4; }
+        .execution-text-point > span { white-space:inherit; }
+        .apec-cell-table td, .apec-summary-table td, .indicator-print tbody th, .quarterly-print tbody th, .monitoring-print p, .monitoring-print li { white-space:pre-wrap; overflow-wrap:anywhere; tab-size:4; }
         .mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; }
         .no-print {
           display: flex; justify-content: space-between; align-items: center;
@@ -153,7 +155,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
         .followup-print-table tbody tr:nth-child(even) td {background:#f5f9f7;}
         .followup-print-table td:first-child {color:#143e37;}
         .followup-print-table .execution-text-point,.followup-print-table .execution-text-paragraph { margin:0; }
-        .followup-print-table td > .execution-text-point + div,.followup-print-table td > .execution-text-paragraph + div { margin-top:4px; }
+        .followup-print-table td > .execution-text-point + div,.followup-print-table td > .execution-text-paragraph + div { margin-top:0; }
         .early-print-section h3 { color:#005a36; border-bottom:2px solid #005a36; padding-bottom:6px; margin:4px 0 12px; font-size:13px; break-after:avoid; }
         .early-print-section h4 { color:#005a36; margin:12px 0 6px; break-after:avoid; }
         .early-print-section .apec-cell-table { table-layout:fixed; }
@@ -163,7 +165,7 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
         .early-print-section .apec-cell-table td:first-child { color:#143e37; font-weight:600; }
         .early-print-section .mono { font-family:inherit; font-size:inherit; font-variant-numeric:tabular-nums; }
         .early-print-section .execution-text-point,.early-print-section .execution-text-paragraph { margin:0; }
-        .early-print-section td > .execution-text-point + div,.early-print-section td > .execution-text-paragraph + div { margin-top:4px; }
+        .early-print-section td > .execution-text-point + div,.early-print-section td > .execution-text-paragraph + div { margin-top:0; }
       </style>
     </head>
     <body>

@@ -98,7 +98,7 @@ export const ProjectEditModal: React.FC = () => {
     const projectData: Project = {
       ...editingProject,
       id: id.trim(),
-      name: name.trim(),
+      name,
       acronym: acronym.trim(),
       year: Number(year),
       type,
@@ -114,7 +114,7 @@ export const ProjectEditModal: React.FC = () => {
       amountUSD,
       start,
       end,
-      description: description.trim(),
+      description,
       fund: fund.trim() || undefined,
       gefPhase: gefPhase.trim() || undefined,
       treaty: editingProject?.treaty,

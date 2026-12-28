@@ -11,8 +11,8 @@ test('separa registros heredados sin cambiar índices, códigos ni campos histó
   assert.equal(followupKind({kind:'component',componentOrIndicator:'Nombre editado'}),'component');
 });
 
-test('quita líneas vacías externas e internas solo en presentación, conserva resultados y sangría',()=>{
+test('conserva líneas vacías externas e internas, resultados y sangría',()=>{
   const original='\n\nResultado 2.1 Gestión integrada\r\n\r\n   a. Detalle\n\nResultado 2.2 Sostenibilidad\n\n';
-  assert.equal(followupText(original),'Resultado 2.1 Gestión integrada\n   a. Detalle\nResultado 2.2 Sostenibilidad');
-  assert.equal(followupText('\n \t\n'),'');
+  assert.equal(followupText(original),original.replace(/\r\n/g,'\n'));
+  assert.equal(followupText('\n \t\n'),'\n \t\n');
 });

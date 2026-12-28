@@ -24,7 +24,7 @@
 .execution-monitoring .execution-subheading h4,.execution-monitoring h5{color:#005a36;font-weight:700}
 .execution-monitoring>h5{margin:14px 0 7px;font-size:13px}
 .execution-monitoring .monitoring-simple-table{table-layout:fixed;width:100%;font-size:13px}
-.execution-monitoring .monitoring-simple-table th,.execution-monitoring .monitoring-simple-table td,.execution-monitoring .quarterly-comments th,.execution-monitoring .quarterly-comments td{vertical-align:top;padding:10px 12px;line-height:1.55;overflow-wrap:anywhere;white-space:normal;border-color:#c5dcd0}
+.execution-monitoring .monitoring-simple-table th,.execution-monitoring .monitoring-simple-table td,.execution-monitoring .quarterly-comments th,.execution-monitoring .quarterly-comments td{vertical-align:top;padding:10px 12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap;border-color:#c5dcd0}
 .execution-monitoring .monitoring-simple-table th,.execution-monitoring .quarterly-comments th{background:#e8f4ed;color:#005a36;font-weight:700}
 .execution-monitoring .monitoring-simple-table tbody tr:nth-child(even)>td,.execution-monitoring .quarterly-comments tbody tr:nth-child(even)>td{background:#f5f9f7}
 .execution-monitoring .monitoring-simple-table td:first-child{color:#143e37;font-weight:600}

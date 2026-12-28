@@ -373,6 +373,7 @@ export function printProjectTechSheet(project: Project): void {
         .tech-sheet .apec-cell-table th, .tech-sheet .apec-cell-table td {
           border-color: #c5dcd0; line-height: 1.5; overflow-wrap: anywhere;
         }
+        .tech-sheet td.apec-form-val:not(:has(table, div)), .tech-sheet .apec-cell-table td, .tech-sheet .apec-cell-row-table td, .tech-sheet .tech-focal-list > div, .tech-sheet .tech-treaty-list > div, .tech-sheet .tech-financing p, .tech-sheet .tech-scope > div, .tech-sheet .apec-form-val > div > div { white-space:pre-wrap; overflow-wrap:anywhere; tab-size:4; }
         .tech-sheet .apec-cell-table tbody tr:nth-child(even) > td,
         .tech-sheet .apec-cell-row-table tbody tr:nth-child(even) > td { background: #f5f9f7; }
         .tech-sheet .tech-focal-list, .tech-sheet .tech-treaty-list { display: grid; gap: 2px; }
@@ -461,17 +462,13 @@ export function printProjectTechSheet(project: Project): void {
             <td class="apec-form-label">
               Nombre<span class="apec-req-star">*</span>
             </td>
-            <td class="apec-form-val tech-identity-name" style="font-weight: 700;">
-              ${p.name}
-            </td>
+            <td class="apec-form-val tech-identity-name" style="font-weight: 700;">${p.name}</td>
           </tr>
 
           <!-- 2. Nombre en ingles -->
           <tr>
             <td class="apec-form-label">Nombre en inglés</td>
-            <td class="apec-form-val tech-identity-english" style="color: #475569;">
-              ${p.nameEn || "—"}
-            </td>
+            <td class="apec-form-val tech-identity-english" style="color: #475569;">${p.nameEn || "—"}</td>
           </tr>
 
           <!-- 3. Objetivo -->
@@ -479,9 +476,7 @@ export function printProjectTechSheet(project: Project): void {
             <td class="apec-form-label">
               Objetivo<span class="apec-req-star">*</span>
             </td>
-            <td class="apec-form-val">
-              ${(p.objective ?? p.description) || "—"}
-            </td>
+            <td class="apec-form-val">${(p.objective ?? p.description) || "—"}</td>
           </tr>
 
           <!-- 4. Indicadores -->
@@ -549,9 +544,7 @@ export function printProjectTechSheet(project: Project): void {
           <!-- 6. Resultado esperado -->
           <tr>
             <td class="apec-form-label">Resultado esperado</td>
-            <td class="apec-form-val">
-              ${p.expectedOutcome || "—"}
-            </td>
+            <td class="apec-form-val">${p.expectedOutcome || "—"}</td>
           </tr>
 
           <!-- 7. Area focal -->
@@ -679,9 +672,7 @@ export function printProjectTechSheet(project: Project): void {
           <!-- 13. Órgano encargado por Dirección General -->
           <tr>
             <td class="apec-form-label">Órgano encargado por Dirección General</td>
-            <td class="apec-form-val">
-              ${governance.minamDirection || "—"}
-            </td>
+            <td class="apec-form-val">${governance.minamDirection || "—"}</td>
           </tr>
 
           <!-- 14. Director nacional -->

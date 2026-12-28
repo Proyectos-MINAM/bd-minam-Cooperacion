@@ -30,12 +30,13 @@ try{
  await wait(()=>ev("!!document.querySelector('.procurement-save')"));
  const input=async(selector,value)=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});const proto=e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
  assert.equal(await ev("!!document.querySelector('textarea[aria-label=\"Nombre del proyecto\"]')"),false);
- await input('textarea[aria-label="Punto Focal Operativo GEF"]',"QA aislada");
+ const formattedValue="QA aislada\n    Segunda línea  con espacios\n\n\tTercera línea";
+ await input('textarea[aria-label="Punto Focal Operativo GEF"]',formattedValue);
  await input(".procurement-save label:nth-of-type(1) input","QA operador");
  await input(".procurement-save label:nth-of-type(2) input","QA cargo");
  await click("document.querySelector('.procurement-save .btn-primary')");
  await wait(()=>ev("document.body.innerText.includes('Nueva información registrada')"));
- assert.equal(await ev("document.querySelector('.procurement-identification').innerText.includes('QA aislada')"),true);
+ assert.equal(await ev(`(()=>{const v=[...document.querySelectorAll('.procurement-identification .procurement-value')].find(x=>x.textContent===${JSON.stringify(formattedValue)});return !!v&&getComputedStyle(v).whiteSpace==='pre-wrap'})()`),true);
  assert.equal(await ev("document.querySelector('.procurement-sheet section:last-child tbody tr').innerText.includes('QA operador')"),true);
  await click("document.querySelectorAll('.procurement-sheet section')[1].querySelector('button')");
  await click("[...document.querySelectorAll('.procurement-sheet section')[1].querySelectorAll('button')].find(b=>b.innerText.includes('Agregar proceso'))");
