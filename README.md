@@ -9,6 +9,8 @@ Plataforma oficial desarrollada para el **Ministerio del Ambiente del Perú (MIN
 
 ## 📚 Documentación del Proyecto
 
+**Para retomar el desarrollo en Antigravity, comenzar por [HANDOFF_ANTIGRAVITY.md](./HANDOFF_ANTIGRAVITY.md).** Contiene el estado actualizado de diciembre de 2026, Supabase, las tres fichas, reportería, reglas de diseño, pruebas y publicación. Los documentos anteriores conservan contexto histórico; no usarlos como estado operativo actual cuando contradigan el handoff, el código o la base real.
+
 El repositorio cuenta con guías completas y estructuradas:
 
 1. **[PROJECT_DOCUMENTATION.md](./PROJECT_DOCUMENTATION.md):**  
@@ -46,4 +48,8 @@ npm run preview
 ## 🏛️ Entorno Institucional y Acceso
 
 - **Nivel 1 (Público):** Consulta libre de la cartera de proyectos, visualizador GIS territorial, Ficha Técnica Institucional (formato APEC / ANEXO 2) y repositorio de documentos públicos.
-- **Nivel 2 (Interno / OGCAI):** Pestaña **`SEGUIMIENTO DE EJECUCIÓN`**, accesible mediante autenticación institucional (simulada SSO `@minam.gob.pe`), que incluye las 14 secciones operativas de proyectos GEF, control integrado de cambios, contrataciones UGP y auditoría append-only.
+- **Nivel 2 (Interno / OGCAI):** Pestaña **`SEGUIMIENTO DE EJECUCIÓN`**, accesible mediante Supabase Auth y membresía institucional activa; ocho secciones visibles, edición granular según rol, evidencias y monitoreo trimestral.
+- **Nivel 3 (Contrataciones):** Piloto ASL2 (GEF 10248), restringido al administrador según las políticas actuales, con procesos de personal UGP y bienes/servicios, evidencias y versiones.
+- **Reportería de cooperación:** Acceso independiente para administrador y miembros autorizados; reporte por proyecto/ejercicio, 29 campos, gráficos y exportaciones.
+
+Configurar `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en el entorno local autorizado antes de iniciar. No usar claves privadas en el cliente.

@@ -1,4 +1,6 @@
 # Plataforma de Proyectos de Cooperación Internacional — MINAM (OGCAI)
+
+> Referencia histórica. El estado operativo actualizado a diciembre de 2026 se documenta en [HANDOFF_ANTIGRAVITY.md](./HANDOFF_ANTIGRAVITY.md), incluyendo Supabase real, tres fichas y reportería; prevalece sobre las referencias antiguas a localStorage y SSO simulado.
 ## Documentación Técnica y Funcional del Sistema
 
 > **Entidad:** Ministerio del Ambiente del Perú (MINAM)  

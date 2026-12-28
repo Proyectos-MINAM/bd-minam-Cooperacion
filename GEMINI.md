@@ -2,6 +2,8 @@
 
 Este archivo define las reglas de contexto y diseño institucional que deben respetarse en cualquier desarrollo, modificación de vistas o refactorización dentro de este repositorio.
 
+**Continuidad actual:** leer primero [HANDOFF_ANTIGRAVITY.md](./HANDOFF_ANTIGRAVITY.md), que documenta la arquitectura vigente, los tres niveles, permisos, reportería y decisiones posteriores del cliente.
+
 ---
 
 ## 1. Directrices de Estilo Visual y UI (Style Guidelines)
@@ -27,5 +29,5 @@ Este archivo define las reglas de contexto y diseño institucional que deben res
      - Superficies: `--surface: #ffffff`, `--surface-alt: #f1f5f9`
    - No introducir colores arbitrarios ni estilos inline complejos para elementos de tabla.
 
-Para mayores detalles y especificaciones técnicas completas, consultar [STYLE_GUIDELINES.md](file:///c:/Users/Usuario/Downloads/Plataforma_Proyectos_MINAM_HTML_CSS_JS/Plataforma_Proyectos_MINAM/STYLE_GUIDELINES.md).
+Para mayores detalles y especificaciones técnicas completas, consultar [STYLE_GUIDELINES.md](./STYLE_GUIDELINES.md).
 

@@ -1,4 +1,6 @@
 # Documento de Relevo Técnico (Handoff para Codex)
+
+> Documento histórico de noviembre de 2026. Para continuar el desarrollo actual, leer [HANDOFF_ANTIGRAVITY.md](./HANDOFF_ANTIGRAVITY.md); los requerimientos aquí enumerados no deben tratarse como pendientes sin comprobar el código vigente.
 ## Plataforma de Base de Datos de Proyectos — MINAM / OGCAI
 
 > **Fecha del Handoff:** Noviembre 2026  
