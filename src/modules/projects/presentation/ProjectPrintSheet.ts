@@ -26,7 +26,6 @@ export function printProjectTechSheet(project: Project): void {
   const director: StaffContact = typeof governance.nationalDirector === "object" && governance.nationalDirector !== null
     ? governance.nationalDirector : { name: String(governance.nationalDirector || "Pendiente") };
   const agencyContact: StaffContact = governance.implementingAgencyContact ?? { name: "Pendiente" };
-  const execContact: StaffContact = governance.executingEntityContact ?? { name: "Pendiente" };
   const team = governance.projectTeam ?? [];
   const components = p.components ?? [];
 
@@ -666,7 +665,7 @@ export function printProjectTechSheet(project: Project): void {
                 <div><span style="color: #475569; font-weight: 600;">Agencia Implementadora:</span> ${p.agency || "—"} (${agencyContact.contactPerson || agencyContact.name})</div>
                 <div><span style="color: #475569; font-weight: 600;">Entidad Líder:</span> ${p.entity || governance.leadingEntity || "—"} ${""}</div>
                 <div><span style="color: #475569; font-weight: 600;">Beneficiarios:</span> ${governance.beneficiaryRep || "Pendiente"}</div>
-                <div><span style="color: #475569; font-weight: 600;">Entidad Ejecutora:</span> ${governance.executingEntity || "—"} (${execContact.contactPerson || execContact.name})</div>
+                <div><span style="color: #475569; font-weight: 600;">Comité Directivo (Presidencia):</span> ${governance.steeringCommittee ?? "MINAM"}</div>
               </div>
             </td>
           </tr>

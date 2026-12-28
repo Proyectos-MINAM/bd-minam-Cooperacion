@@ -49,6 +49,7 @@ export const ASL2: Project = {
       "name": "Pendiente",
       "contactPerson": "Pendiente"
     },
+    "steeringCommittee": "MINAM",
     "projectTeam": []
   },
   "docs": [],

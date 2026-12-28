@@ -62,7 +62,6 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
   const director: StaffContact = typeof governance.nationalDirector === "object" && governance.nationalDirector !== null
     ? governance.nationalDirector : { name: String(governance.nationalDirector || "Pendiente") };
   const agencyContact: StaffContact = governance.implementingAgencyContact ?? { name: "Pendiente" };
-  const execContact: StaffContact = governance.executingEntityContact ?? { name: "Pendiente" };
   const team = governance.projectTeam ?? [];
   const components = (project.components ?? []).filter(c=>[c.title,c.description,c.budgetUSD].some(hasRecorded));
   const indicators=technicalIndicators(officialForEdit(project).indicators).filter(r=>hasRecorded(r.target)||(!!official&&hasRecorded(r.label)));
@@ -423,7 +422,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </tr>
 
                 {/* 12. Gobernanzas */}
-                <tr hidden={!filled(project.agency,project.entity,governance.leadingEntity,governance.leadingSector,governance.beneficiaryRep,governance.executingEntity,governance.minamRep,governance.agencyRep,governance.steeringCommittee)}>
+                <tr hidden={!filled(project.agency,project.entity,governance.leadingEntity,governance.leadingSector,governance.beneficiaryRep,governance.minamRep,governance.agencyRep,governance.steeringCommittee??"MINAM")}>
                   <td className="apec-form-label">Gobernanzas{edit("governance")}</td>
                   <td className="apec-form-val">
                     <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -442,9 +441,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                         <span style={{ color: "#475569", fontWeight: 600 }}>Beneficiarios:</span>{" "}
                         <span style={{whiteSpace:"pre-wrap"}}>{visibleValue(governance.beneficiaryRep)}</span>
                       </div>
-                      <div hidden={!filled(governance.executingEntity,execContact.contactPerson,execContact.name)}>
-                        <span style={{ color: "#475569", fontWeight: 600 }}>Entidad Ejecutora:</span>{" "}
-                        {visibleValue(governance.executingEntity)}{filled(execContact.contactPerson)&&` (${execContact.contactPerson})`}
+                      <div hidden={!filled(governance.steeringCommittee??"MINAM")}>
+                        <span style={{ color: "#475569", fontWeight: 600 }}>Comité Directivo (Presidencia):</span>{" "}
+                        {visibleValue(governance.steeringCommittee??"MINAM")}
                       </div>
                     </div>
                   </td>
