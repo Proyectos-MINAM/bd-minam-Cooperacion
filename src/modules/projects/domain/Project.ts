@@ -35,8 +35,8 @@ export interface OfficialProjectData {
   indicatorNote?: string;
   focalAreas: string[];
   treaties: string[];
-  locations: { region: string; province: string; district: string; coords: [number, number]; altitude: number }[];
-  pmcUSD: number;
+  locations: { region: string; province: string; district: string; coords: [number, number]; altitude?: number }[];
+  pmcUSD?: number;
   sources: string[];
 }
 
@@ -60,7 +60,7 @@ export interface RegionalGlobalFinanceDetails {
 
 // Comprehensive Financial Structure
 export interface FinancialDetails {
-  donationUSD: number; // Donación neta principal no reembolsable
+  donationUSD?: number; // Donación neta principal no reembolsable
   feeBreakdownUSD?: number[];
   sourceNote?: string;
   totalProjectUSD?: number; // Monto total de inversión (Donación + Contrapartida)

@@ -58,7 +58,7 @@ interface ProjectsContextType {
   importProjects: (projects: Project[]) => Promise<void>;
   setFilters: (f: ProjectFilters) => void;
   clearFilters: () => void;
-  saveProject: (project: Project) => Promise<void>;
+  saveProject: (project: Project, source?: Project) => Promise<void>;
   deleteProject: (id: string) => Promise<void>;
   addDocument: (projectId: string, doc: ProjectDocument) => Promise<void>;
   toggleDocVisibility: (projectId: string, docId: string) => Promise<void>;
@@ -184,7 +184,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       list = list.filter((p) => p.fund?.toLowerCase() === filters.fund?.toLowerCase());
     }
     if (filters.region) {
-      list = list.filter((p) => (p.officialData?.locations.map(l=>l.region) || [p.region]).some(v=>v.toLowerCase() === filters.region?.toLowerCase()));
+      list = list.filter((p) => (p.officialData?.locations.length ? p.officialData.locations.map(l=>l.region) : [p.region]).some(v=>v.toLowerCase() === filters.region?.toLowerCase()));
     }
     if (filters.agency) {
       list = list.filter((p) => p.agency.toLowerCase().includes(filters.agency?.toLowerCase() || ""));
@@ -257,9 +257,9 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setFilters({});
   };
 
-  const saveProject = async (project: Project) => {
-    if(!currentUser||currentUser.role==="viewer")throw new Error("Sin permiso de edición.");
-    try {if(isEditModalOpen && !editingProject) await importNewProjects([project]); else await saveProjectRemote(project,editingProject??projects.find(p=>p.id===project.id));}catch(e){showToast(e instanceof Error?e.message:"No se pudo guardar.",false);throw e;}
+  const saveProject = async (project: Project, source?: Project) => {
+    if(!permissions(currentUser,project.id).edit)throw new Error("Sin permiso de edición.");
+    try {if(isEditModalOpen && !editingProject && !source) await importNewProjects([project]); else await saveProjectRemote(project,source??editingProject??projects.find(p=>p.id===project.id));}catch(e){showToast(e instanceof Error?e.message:"No se pudo guardar.",false);throw e;}
     const updatedList = await listProjects(!!currentUser);
     setProjects(updatedList);
     if (selectedProject?.id === project.id) {

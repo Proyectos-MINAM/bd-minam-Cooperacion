@@ -1,0 +1,10 @@
+.tech-section-edit{display:flex;float:none;margin:8px 0 0;align-items:center;width:max-content;max-width:100%}
+.technical-edit-field{min-width:0;display:contents}
+.technical-editor .execution-section-fields .technical-edit-field>label:not(.execution-section-wide):not(:has(textarea)){grid-column:auto}
+.technical-editor .execution-section-fields label.execution-section-wide,.technical-editor .execution-section-fields label:has(textarea){grid-column:1/-1}
+.technical-editor .execution-section-fields textarea{min-height:90px}
+.technical-edit-card-heading{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #d9e5de}
+.technical-edit-card-heading h4{font-size:14px;color:#005a36;margin:0}
+.technical-editor .execution-section-body>.btn{margin:8px 0}
+.technical-edit-error{color:#a61b29;font-size:13px;font-weight:600}
+@media print{.tech-section-edit,.technical-editor{display:none!important}}

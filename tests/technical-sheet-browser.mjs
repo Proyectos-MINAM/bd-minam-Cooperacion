@@ -37,7 +37,7 @@ try {
   });
   const evaluate = async expression => {
     const response = (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result;
-    if (response.exceptionDetails) throw new Error(response.exceptionDetails.text);
+    if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description||response.exceptionDetails.text);
     return response.result.value;
   };
   const clickText = async text => evaluate(`(()=>{
@@ -96,6 +96,25 @@ try {
   assert.equal(await evaluate(`(${geographicChecks})(new DOMParser().parseFromString(window.__print,'text/html'))`),true);
   assert.deepEqual(await evaluate(`(async()=>{const frame=document.createElement('iframe');document.body.append(frame);await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc=window.__print});const pass=(${visualChecks})(frame.contentDocument);frame.remove();return pass})()`),expectedVisual);
   console.log("PASS impresión ficha técnica");
+  assert.equal(await evaluate("document.querySelectorAll('.tech-section-edit').length"),0);
+  const openSection=async key=>{await evaluate(`document.querySelector('#technical-qa-controls [data-section="${key}"]').click()`);await waitFor(()=>evaluate("!!document.querySelector('.technical-editor')"));};
+  const input=async(label,value)=>evaluate(`(()=>{const l=[...document.querySelectorAll('.technical-editor label')].find(l=>l.firstChild.textContent.trim()===${JSON.stringify(label)});const e=l.querySelector('input,textarea');const p=e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  const save=async()=>{await clickText("Guardar cambios");await waitFor(()=>evaluate("!document.querySelector('.technical-editor')"));};
+  for(const section of ["identity","name","nameEn","objective","indicators","components","outcome","focal","treaties","scope","finance","agencies","executing","support","governance","direction","director","staff"]){await openSection(section);assert.ok(await evaluate("document.querySelector('.technical-editor [aria-labelledby]')===null&&document.querySelector('.technical-editor h3').textContent.length>0"));await clickText("Cancelar");await waitFor(()=>evaluate("!document.querySelector('.technical-editor')"));}
+  await openSection("nameEn");await input("Nombre en inglés","QA technical name");await save();
+  assert.equal(await evaluate("document.querySelector('.tech-identity-english').textContent.includes('QA technical name')"),true);
+  await openSection("focal");await input("Áreas focales (una por línea)","Cambio Climático\nBiodiversidad\nNueva área QA");await save();
+  assert.equal(await evaluate("document.querySelector('.tech-focal-list').textContent.includes('Nueva área QA')"),true);
+  await openSection("finance");await input("FEE de la agencia (USD)","12345");await save();
+  assert.equal(await evaluate("document.querySelector('.tech-financing').textContent.includes('US$ 12,345.00')"),true);
+  await openSection("indicators");await clickText("Agregar indicador");await waitFor(()=>evaluate("[...document.querySelectorAll('.technical-editor textarea')].some(e=>e.value==='')"));
+  await evaluate(`(()=>{const e=[...document.querySelectorAll('.technical-editor textarea')].find(e=>e.value==='');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Indicador QA nuevo');e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  await save();
+  assert.equal(await evaluate("document.querySelector('.tech-indicators-table').textContent.includes('Indicador QA nuevo')"),true);
+  await send("Page.reload");
+  await waitFor(()=>evaluate("document.querySelector('.tech-indicators-table')?.textContent.includes('Indicador QA nuevo')&&document.querySelector('.tech-identity-english')?.textContent.includes('QA technical name')"));
+  assert.equal(await evaluate("(()=>{const p=JSON.parse(sessionStorage.getItem('technical-qa'));return p.components.length===4&&p.officialData.locations.length===17&&p.governance.implementingAgencyContacts.length===2&&p.finance.feeUSD===12345})()"),true);
+  console.log("PASS edición por sección, guardado y reapertura; datos no editados intactos");
 } finally {
   socket?.close();
   chrome.kill("SIGTERM");

@@ -480,7 +480,7 @@ export function printProjectTechSheet(project: Project): void {
               Objetivo<span class="apec-req-star">*</span>
             </td>
             <td class="apec-form-val">
-              ${p.objective || p.description || "—"}
+              ${(p.objective ?? p.description) || "—"}
             </td>
           </tr>
 
@@ -631,7 +631,7 @@ export function printProjectTechSheet(project: Project): void {
                     <td>FEE de la Agencia Implementadora</td>
                     <td style="text-align: right;">${formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}</td>
                   </tr>
-                  ${official ? `<tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td>${formatUSD(official.pmcUSD)}</td></tr>` : ""}
+                  ${official?.pmcUSD!==undefined ? `<tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td>${formatUSD(official.pmcUSD)}</td></tr>` : ""}
                   <tr class="tech-finance-total">
                     <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
                     <td style="text-align: right; color: #005a36;">${formatUSD(finance.totalProjectUSD)}</td>

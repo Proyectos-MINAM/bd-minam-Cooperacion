@@ -45,7 +45,7 @@ export const FullscreenGisView: React.FC = () => {
   const filteredGisProjects = useMemo(() => {
     return visibleProjects.filter((p) => {
       if (selectedStatus && p.status !== selectedStatus) return false;
-      if (selectedRegion && !(p.officialData?.locations.map(l=>l.region) || [p.region]).includes(selectedRegion)) return false;
+      if (selectedRegion && !(p.officialData?.locations.length ? p.officialData.locations.map(l=>l.region) : [p.region]).includes(selectedRegion)) return false;
       if (selectedFocal && !(p.officialData?.focalAreas || [p.focal]).includes(selectedFocal)) return false;
       if (selectedAgency && !p.agency.includes(selectedAgency)) return false;
       if (searchTerm) {
@@ -99,7 +99,7 @@ export const FullscreenGisView: React.FC = () => {
     const bounds: [number, number][] = [];
 
     filteredGisProjects.forEach((p) => {
-      for (const coords of (p.officialData?.locations.filter(l=>!selectedRegion||l.region===selectedRegion).map(l=>l.coords) || [p.coords?.some(Boolean) ? p.coords : DEPARTMENT_COORDS[p.region]].filter(Boolean))) {
+      for (const coords of (p.officialData?.locations.length ? p.officialData.locations.filter(l=>!selectedRegion||l.region===selectedRegion).map(l=>l.coords) : [p.coords?.some(Boolean) ? p.coords : DEPARTMENT_COORDS[p.region]].filter(Boolean))) {
       if (!coords || !coords.every(Number.isFinite) || !coords.some(Boolean)) continue;
       bounds.push(coords);
 

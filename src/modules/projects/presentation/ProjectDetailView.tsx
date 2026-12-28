@@ -16,6 +16,8 @@ import { confirmNavigation } from "../../../core/unsavedChanges";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
 import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote, technicalList, technicalLocationRows } from "../domain/technicalSheetFormatting";
 import type { Project, StaffContact, FinancialDetails, ProjectTeamMember } from "../domain/Project";
+import {TechnicalSectionEditor} from "./TechnicalSectionEditor";
+import {technicalSections,type TechnicalSection} from "../domain/technicalEditing";
 const DocumentListTable=lazy(()=>import('../../documents/presentation/DocumentListTable').then(m=>({default:m.DocumentListTable})));
 const ExecutionTrackingSheet=lazy(()=>import('../../execution/presentation/ExecutionTrackingSheet').then(m=>({default:m.ExecutionTrackingSheet})));
 const ProcurementSheet=lazy(()=>import('../../procurement/ProcurementSheet').then(m=>({default:m.ProcurementSheet})));
@@ -25,7 +27,7 @@ interface ProjectDetailViewProps {
 }
 
 export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project }) => {
-  const { selectProject, openEditProjectModal } = useProjects();
+  const { selectProject, saveProject } = useProjects();
   const { currentUser } = useAuth();
 
   // Carpetas estilo APEC: Nivel 1 (Ficha Técnica / Documentos) + Nivel 2 interno (Seguimiento de Ejecución)
@@ -33,6 +35,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
   const canAccessProcurement = access.procurement;
   const [activeTab, setActiveTab] = useState<"proposal" | "documents" | "execution" | "procurement">("proposal");
   const [proposalView, setProposalView] = useState<"sheet" | "budget">("sheet");
+  const [editSection,setEditSection]=useState<TechnicalSection|null>(null);
+  const edit=(section:TechnicalSection)=>access.edit?<button className="execution-section-pencil tech-section-edit" type="button" aria-label={"Editar "+technicalSections[section]} onClick={()=>setEditSection(section)}><Edit3 size={13}/> Editar sección</button>:null;
 
   useEffect(() => {
     if ((!currentUser && activeTab === "execution") || (!canAccessProcurement && activeTab === "procurement")) {
@@ -138,7 +142,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         {activeTab === "proposal" && (
           <div>
             {proposalView === "budget" ? (
-              official ? <div><button className="apec-toolbar-link" onClick={()=>setProposalView("sheet")}>Volver</button><table className="apec-cell-table"><thead><tr><th>Componente</th><th>Presupuesto GEF (USD)</th></tr></thead><tbody>{components.map(c=><tr key={c.number}><td>{c.title}</td><td>{formatUSD(c.budgetUSD)}</td></tr>)}<tr><td>PMC</td><td>{formatUSD(official.pmcUSD)}</td></tr><tr><td>Total presupuesto por componentes y PMC</td><td>{formatUSD(components.length && components.every(c=>c.budgetUSD!==undefined) ? components.reduce((sum,c)=>sum+(c.budgetUSD??0),0)+official.pmcUSD : undefined)}</td></tr></tbody></table></div> : <ProposalBudgetView project={project} onBack={() => setProposalView("sheet")}/>
+              official?.pmcUSD!==undefined ? <div><button className="apec-toolbar-link" onClick={()=>setProposalView("sheet")}>Volver</button><table className="apec-cell-table"><thead><tr><th>Componente</th><th>Presupuesto GEF (USD)</th></tr></thead><tbody>{components.map(c=><tr key={c.number}><td>{c.title}</td><td>{formatUSD(c.budgetUSD)}</td></tr>)}<tr><td>PMC</td><td>{formatUSD(official.pmcUSD)}</td></tr><tr><td>Total presupuesto por componentes y PMC</td><td>{formatUSD(official.pmcUSD!==undefined && components.length && components.every(c=>c.budgetUSD!==undefined) ? components.reduce((sum,c)=>sum+(c.budgetUSD??0),0)+official.pmcUSD! : undefined)}</td></tr></tbody></table></div> : <ProposalBudgetView project={project} onBack={() => setProposalView("sheet")}/>
             ) : (
               <div>
                 {/* Barra de Herramientas Estilo APEC */}
@@ -176,7 +180,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                       <button
                         type="button"
                         className="apec-toolbar-link"
-                        onClick={() => openEditProjectModal(project)}
+                        onClick={() => setEditSection("identity")}
                       >
                         <Edit3 size={13} />
                         <span>Editar Proyecto</span>
@@ -191,7 +195,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 {/* 1. Nombre */}
                 <tr>
                   <td className="apec-form-label">
-                    Nombre<span className="apec-req-star">*</span>
+                    Nombre<span className="apec-req-star">*</span>{edit("name")}
                   </td>
                   <td className="apec-form-val tech-identity-name" style={{ fontWeight: 600 }}>
                     {project.name}
@@ -200,7 +204,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
 
                 {/* 2. Nombre en ingles */}
                 <tr>
-                  <td className="apec-form-label">Nombre en inglés</td>
+                  <td className="apec-form-label">Nombre en inglés{edit("nameEn")}</td>
                   <td className="apec-form-val tech-identity-english" style={{ color: "var(--ink-secondary)" }}>
                     {project.nameEn || "—"}
                   </td>
@@ -209,18 +213,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 {/* 3. Objetivo */}
                 <tr>
                   <td className="apec-form-label">
-                    Objetivo<span className="apec-req-star">*</span>
+                    Objetivo<span className="apec-req-star">*</span>{edit("objective")}
                   </td>
                   <td className="apec-form-val">
-                    {project.objective ||
-                      project.description ||
-                      "—"}
+                    {(project.objective ?? project.description) || "—"}
                   </td>
                 </tr>
 
                 {/* 4. Indicadores */}
                 <tr>
-                  <td className="apec-form-label">Indicadores</td>
+                  <td className="apec-form-label">Indicadores{edit("indicators")}</td>
                   <td className="apec-form-val">
                     <table className="apec-cell-table tech-indicators-table">
                       <thead>
@@ -263,7 +265,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 {/* 5. Componentes */}
                 <tr>
                   <td className="apec-form-label">
-                    Componentes<span className="apec-req-star">*</span>
+                    Componentes<span className="apec-req-star">*</span>{edit("components")}
                   </td>
                   <td className="apec-form-val">
                     <table className="apec-cell-table tech-components-table">
@@ -289,7 +291,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
 
                 {/* 6. Resultado esperado */}
                 <tr>
-                  <td className="apec-form-label">Resultado esperado</td>
+                  <td className="apec-form-label">Resultado esperado{edit("outcome")}</td>
                   <td className="apec-form-val">
                     {project.expectedOutcome ||
                       "—"}
@@ -299,7 +301,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 {/* 7. Area focal */}
                 <tr>
                   <td className="apec-form-label">
-                    Área focal<span className="apec-req-star">*</span>
+                    Área focal<span className="apec-req-star">*</span>{edit("focal")}
                   </td>
                   <td className="apec-form-val">
                     <div className="tech-focal-list">{focalAreas.length ? focalAreas.map((area, i) => <div key={i}>{area}</div>) : "—"}</div>
@@ -308,7 +310,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
 
                 {/* 8. Tratado relacionado */}
                 <tr>
-                  <td className="apec-form-label">Tratado relacionado</td>
+                  <td className="apec-form-label">Tratado relacionado{edit("treaties")}</td>
                   <td className="apec-form-val">
                     <div className="tech-treaty-list">{treaties.length ? treaties.map((treaty, i) => <div key={i}>{treaty}</div>) : "—"}</div>
                   </td>
@@ -316,7 +318,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
 
                 {/* 9. Alcance */}
                 <tr>
-                  <td className="apec-form-label">Alcance</td>
+                  <td className="apec-form-label">Alcance{edit("scope")}</td>
                   <td className="apec-form-val">
                     {scopeRows.length ? (
                       <div className="tech-scope">
@@ -339,7 +341,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 {/* 10. Financiamiento (Componentes con financiamiento + Financiamiento Perú - Costos administrativos eliminados) */}
                 <tr>
                   <td className="apec-form-label">
-                    Financiamiento<span className="apec-req-star">*</span>
+                    Financiamiento<span className="apec-req-star">*</span>{edit("finance")}
                   </td>
                   <td className="apec-form-val tech-financing">
                     <div className="tech-finance-subtitle">
@@ -401,7 +403,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                             {formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}
                           </td>
                         </tr>
-                        {official && <tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td style={{textAlign:"right"}}>{formatUSD(official.pmcUSD)}</td></tr>}
+                        {official?.pmcUSD!==undefined && <tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td style={{textAlign:"right"}}>{formatUSD(official.pmcUSD)}</td></tr>}
                         <tr className="tech-finance-total">
                           <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
                           <td style={{ textAlign: "right", color: "var(--primary)" }}>
@@ -416,7 +418,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
 
                 {/* 11. Agencia implementadora GEF */}
                 <tr>
-                  <td className="apec-form-label">Agencia implementadora FMAM</td>
+                  <td className="apec-form-label">Agencia implementadora FMAM{edit("agencies")}</td>
                   <td className="apec-form-val" style={{ padding: 0 }}>
                     <table className="apec-cell-row-table tech-agency-table">
                       <tbody>
@@ -429,17 +431,17 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 </tr>
 
                 <tr>
-                  <td className="apec-form-label">Entidad Ejecutora</td>
+                  <td className="apec-form-label">Entidad Ejecutora{edit("executing")}</td>
                   <td className="apec-form-val">{project.governance?.executingEntity || "Pendiente"}</td>
                 </tr>
                 <tr>
-                  <td className="apec-form-label">Entidad de Apoyo en la ejecución</td>
+                  <td className="apec-form-label">Entidad de Apoyo en la ejecución{edit("support")}</td>
                   <td className="apec-form-val">{project.governance?.executionSupportEntity || "Pendiente"}</td>
                 </tr>
 
                 {/* 12. Gobernanzas */}
                 <tr>
-                  <td className="apec-form-label">Gobernanzas</td>
+                  <td className="apec-form-label">Gobernanzas{edit("governance")}</td>
                   <td className="apec-form-val">
                     <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                       <div>
@@ -467,7 +469,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
 
                 {/* 13. Órgano encargado por Dirección General */}
                 <tr>
-                  <td className="apec-form-label">Órgano encargado por Dirección General</td>
+                  <td className="apec-form-label">Órgano encargado por Dirección General{edit("direction")}</td>
                   <td className="apec-form-val">
                     {governance.minamDirection || "—"}
                   </td>
@@ -476,7 +478,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                 {/* 14. Director nacional */}
                 <tr>
                   <td className="apec-form-label">
-                    Director nacional<span className="apec-req-star">*</span>
+                    Director nacional<span className="apec-req-star">*</span>{edit("director")}
                   </td>
                   <td className="apec-form-val" style={{ padding: 0 }}>
                     <table className="apec-cell-row-table">
@@ -493,7 +495,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
 
                 {/* 15. Staff */}
                 <tr>
-                  <td className="apec-form-label">Staff</td>
+                  <td className="apec-form-label">Staff{edit("staff")}</td>
                   <td className="apec-form-val">
                     <table className="apec-cell-table">
                       <thead>
@@ -542,6 +544,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         {activeTab === "procurement" && canAccessProcurement && <ProcurementSheet key={project.id} project={project}/>}
         {activeTab==="proposal"&&currentUser&&<ProjectAuditHistory key={project.id} projectId={project.id}/>}
       </Suspense></div>
+      {access.edit&&editSection&&<TechnicalSectionEditor key={project.id+":"+editSection} project={project} section={editSection} onClose={()=>setEditSection(null)} onSave={saveProject}/>}
     </div>
   );
 };
