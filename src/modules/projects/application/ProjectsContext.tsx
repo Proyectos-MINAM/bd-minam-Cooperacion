@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
 import type { Project, ProjectFilters } from "../domain/Project";
+import { formatEntityAcronym, formatProjectStage } from "../domain/technicalSheetFormatting";
 import type { ProjectDocument, DocumentVisibility } from "../../documents/domain/Document";
 import { listProjects, saveProjectRemote, importNewProjects } from "../infrastructure/SupabaseProjectRepository";
 import { permissions } from "../../auth/domain/permissions";
@@ -172,13 +173,13 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
     if (filters.entity) {
       const q = filters.entity.toLowerCase().trim();
-      list = list.filter((p) => p.entity.toLowerCase().includes(q));
+      list = list.filter((p) => `${p.entity} ${formatEntityAcronym(p.entity)}`.toLowerCase().includes(q));
     }
     if (filters.scope) {
       list = list.filter((p) => p.scope.toLowerCase() === filters.scope?.toLowerCase());
     }
     if (filters.status) {
-      list = list.filter((p) => p.status.toLowerCase() === filters.status?.toLowerCase());
+      list = list.filter((p) => formatProjectStage(p.status).toLowerCase() === filters.status?.toLowerCase());
     }
     if (filters.fund) {
       list = list.filter((p) => p.fund?.toLowerCase() === filters.fund?.toLowerCase());

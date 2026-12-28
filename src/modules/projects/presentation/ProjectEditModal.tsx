@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { Edit3, PlusCircle, X, MapPin } from "lucide-react";
 import { useProjects } from "../application/ProjectsContext";
 import { DEPARTMENT_COORDS, DEPARTMENTS_LIST, GEF_FOCAL_AREAS, COOPERATING_AGENCIES } from "../../gis/domain/coordinates";
-import type { Project, ProjectStatus, ProjectType, ProjectScope } from "../domain/Project";
+import { PROJECT_TYPE_OPTIONS, type Project, type ProjectStatus, type ProjectType, type ProjectScope } from "../domain/Project";
+import { formatProjectStage, formatProjectType } from "../domain/technicalSheetFormatting";
 import {useUnsavedChanges,confirmNavigation} from "../../../core/unsavedChanges";
 
 export const ProjectEditModal: React.FC = () => {
@@ -14,9 +15,9 @@ export const ProjectEditModal: React.FC = () => {
   const [name, setName] = useState("");
   const [acronym, setAcronym] = useState("");
   const [year, setYear] = useState<number | "">("");
-  const [type, setType] = useState<ProjectType>("Proyecto individual");
+  const [type, setType] = useState<ProjectType>("Proyecto Individual");
   const [scope, setScope] = useState<ProjectScope>("Nacional");
-  const [status, setStatus] = useState<ProjectStatus>("Pendiente");
+  const [status, setStatus] = useState<ProjectStatus>("Ejecución");
   const [approved, setApproved] = useState(false);
   const [region, setRegion] = useState("");
   const [country, setCountry] = useState("");
@@ -40,9 +41,9 @@ export const ProjectEditModal: React.FC = () => {
       setName(editingProject.name);
       setAcronym(editingProject.acronym || "");
       setYear(editingProject.year);
-      setType(editingProject.type as ProjectType);
+      setType((formatProjectType(editingProject.type, editingProject.id) || "Proyecto Individual") as ProjectType);
       setScope(editingProject.scope as ProjectScope);
-      setStatus(editingProject.status);
+      setStatus(formatProjectStage(editingProject.status));
       setApproved(editingProject.approved);
       setRegion(editingProject.region || "");
       setCountry(editingProject.country || "");
@@ -60,9 +61,9 @@ export const ProjectEditModal: React.FC = () => {
       setName("");
       setAcronym("");
       setYear("");
-      setType("Proyecto individual");
+      setType("Proyecto Individual");
       setScope("Nacional");
-      setStatus("Pendiente");
+      setStatus("Ejecución");
       setApproved(false);
       setRegion("");
       setCountry("");
@@ -153,12 +154,12 @@ export const ProjectEditModal: React.FC = () => {
             <div className="form-group"><label htmlFor="modalGefPhase">Reposición GEF</label><input id="modalGefPhase" value={gefPhase} onChange={e=>setGefPhase(e.target.value)} placeholder="Ej. GEF-7"/></div>
           </div>
           <div className="form-row">
-            <div className="form-group"><label htmlFor="modalEntity">Entidad líder</label><input id="modalEntity" value={entity} onChange={e=>setEntity(e.target.value)}/></div>
+            <div className="form-group"><label htmlFor="modalEntity">Entidad del Sector Ambiente</label><input id="modalEntity" value={entity} onChange={e=>setEntity(e.target.value)}/></div>
             <div className="form-group"><label htmlFor="modalCountry">País</label><input id="modalCountry" value={country} onChange={e=>setCountry(e.target.value)}/></div>
           </div>
           <div className="form-row">
             <div className="form-group"><label htmlFor="modalScope">Ámbito</label><select id="modalScope" value={scope} onChange={e=>setScope(e.target.value as ProjectScope)}><option>Nacional</option><option>Regional</option><option>Global</option></select></div>
-            <div className="form-group"><label htmlFor="modalType">Tipo</label><select id="modalType" value={type} onChange={e=>setType(e.target.value as ProjectType)}><option>Proyecto individual</option><option>Programa integrado</option><option>Actividad habilitante</option><option>Otro</option></select></div>
+            <div className="form-group"><label htmlFor="modalType">Tipo</label><select id="modalType" value={type} onChange={e=>setType(e.target.value as ProjectType)}>{PROJECT_TYPE_OPTIONS.map(opt=><option key={opt} value={opt}>{opt}</option>)}</select></div>
           </div>
           <div className="form-row">
             <div className="form-group">
@@ -200,13 +201,12 @@ export const ProjectEditModal: React.FC = () => {
           <div className="form-row">
             <div className="form-group"><label htmlFor="modalProjYear">Año</label><input id="modalProjYear" type="number" min="1900" max="2100" required value={year} onChange={e=>setYear(e.target.value ? Number(e.target.value) : "")}/></div>
             <div className="form-group">
-              <label htmlFor="modalProjStatus">Estado del Proyecto</label>
+              <label htmlFor="modalProjStatus">Etapa del Proyecto</label>
               <select
                 id="modalProjStatus"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ProjectStatus)}
               >
-                <option value="Pendiente">Pendiente</option>
                 <option value="Ejecución">Ejecución</option>
                 <option value="Diseño">Diseño</option>
                 <option value="Cierre">Cierre</option>

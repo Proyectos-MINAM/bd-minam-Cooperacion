@@ -1,4 +1,5 @@
 import type { Project } from "../domain/Project";
+import { formatEntityAcronym, formatProjectStage, formatProjectType } from "../domain/technicalSheetFormatting";
 
 export function exportProjectsToCSV(dataset: Project[], filenamePrefix = "MINAM_Proyectos_Cooperacion"): void {
   const headers = [
@@ -8,11 +9,11 @@ export function exportProjectsToCSV(dataset: Project[], filenamePrefix = "MINAM_
     "Año",
     "Tipo de Proyecto",
     "Ámbito",
-    "Estado",
+    "Etapa",
     "Región / Departamento",
     "País",
     "Presupuesto / Monto",
-    "Entidad Líder",
+    "Entidad del Sector Ambiente",
     "Agencia Cooperante",
     "Reposición GEF",
     "Área Focal GEF",
@@ -32,13 +33,13 @@ export function exportProjectsToCSV(dataset: Project[], filenamePrefix = "MINAM_
     escapeCSV(p.name),
     escapeCSV(p.acronym || ""),
     escapeCSV(p.year),
-    escapeCSV(p.type),
+    escapeCSV(formatProjectType(p.type, p.id) || p.type),
     escapeCSV(p.scope),
-    escapeCSV(p.status),
+    escapeCSV(formatProjectStage(p.status)),
     escapeCSV(p.region || "Multiregional"),
     escapeCSV(p.country || "Perú"),
     escapeCSV(p.amount || ""),
-    escapeCSV(p.entity || "MINAM"),
+    escapeCSV(formatEntityAcronym(p.entity) || "MINAM"),
     escapeCSV(p.agency || ""),
     escapeCSV(p.gefPhase || ""),
     escapeCSV(p.focal || ""),

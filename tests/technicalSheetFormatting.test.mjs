@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote, technicalList, technicalLocationRows } from "../src/modules/projects/domain/technicalSheetFormatting.ts";
+import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote, technicalList, technicalLocationRows, formatTreatyWithFullName, formatEntityAcronym, formatProjectStage, formatProjectType } from "../src/modules/projects/domain/technicalSheetFormatting.ts";
 
 test("only result labels are emphasized, with original text and whitespace preserved", () => {
   const text = "Descripción general.\n  Resultado 1.1: Texto\nResultado2.3: Otra meta\nResultado 4: sin subnumeración";
@@ -38,4 +38,17 @@ test("territorial rows preserve distinct provinces and deduplicate districts wit
   ]);
   assert.equal(locations.length, 5);
   assert.deepEqual(technicalLocationRows([]), []);
+});
+
+test("treaty, entity acronym, project stage, and project type formatters follow institutional rules", () => {
+  assert.equal(formatTreatyWithFullName("CMNUCC"), "CMNUCC - Convención Marco de las Naciones Unidas sobre el Cambio Climático");
+  assert.equal(formatTreatyWithFullName("CBD"), "CBD - Convenio sobre la Diversidad Biológica");
+  assert.equal(formatTreatyWithFullName("CMNUCC - Texto ya detallado"), "CMNUCC - Texto ya detallado");
+  assert.equal(formatEntityAcronym("Ministerio del Ambiente (MINAM)"), "MINAM");
+  assert.equal(formatEntityAcronym("Servicio Nacional de Áreas Naturales Protegidas por el Estado"), "SERNANP");
+  assert.equal(formatEntityAcronym("Pendiente"), "");
+  assert.equal(formatProjectStage("Pendiente"), "Ejecución");
+  assert.equal(formatProjectStage("Diseño"), "Diseño");
+  assert.equal(formatProjectType("Pendiente", "10248"), "Programa de Impacto");
+  assert.equal(formatProjectType("proyecto individual"), "Proyecto Individual");
 });

@@ -1861,7 +1861,7 @@ button, input, select, textarea {
   font-size: 15px;
   line-height: 1.5;
 }
-.tech-sheet.project-value-plain .tech-identity-english { color: #475569 !important; font-size: 12.5px; }
+.tech-sheet.project-value-plain .tech-identity-english { color: #475569 !important; font-size: 13px; font-style: italic; }
 .tech-sheet .apec-cell-table { border-color: #c5dcd0; font-size: 13px; margin: 4px 0; }
 .tech-sheet .apec-cell-table th, .tech-sheet .apec-cell-table td {
   border-color: #c5dcd0;
@@ -1891,6 +1891,25 @@ button, input, select, textarea {
 .tech-sheet.project-value-plain .apec-form-val .tech-result-label { color: #005a36 !important; }
 .tech-sheet .tech-finance-subtitle { color: #005a36; font-weight: 700; font-size: 13px; margin: 4px 0 7px; }
 .tech-sheet .tech-financing .apec-cell-table tbody td:last-child { font-variant-numeric: tabular-nums; }
+.tech-sheet .tech-finance-pmc-note { font-style: italic; font-size: 12px; color: #475569 !important; font-weight: 400 !important; margin-top: 2px; }
+.tech-sheet.project-value-plain .tech-financing .tech-finance-subtotal > td {
+  background: #eef6f1;
+  color: #005a36 !important;
+  font-weight: 700 !important;
+  border-top: 2px solid #9bc2b1;
+}
+.tech-sheet .tech-dnp-team-table th {
+  background: #e8f4ed;
+  color: #005a36;
+  font-weight: 700;
+  text-align: left;
+  padding: 8px 12px;
+  border-top: 1px solid #c5dcd0;
+  border-bottom: 1px solid #c5dcd0;
+}
+.tech-sheet .tech-dnp-team-table tbody tr + tr td {
+  border-top: 1px solid #c5dcd0 !important;
+}
 .tech-sheet.project-value-plain .tech-financing .tech-finance-total > td {
   background: #e2f0e7;
   color: #005a36 !important;
@@ -1904,7 +1923,8 @@ button, input, select, textarea {
   .tech-sheet > tbody > tr > .apec-form-label { width: 26%; }
   .tech-sheet > tbody > tr > .apec-form-val { width: 74%; }
   .tech-sheet > tbody > tr > .apec-form-label,
-  .tech-sheet > tbody > tr > .apec-form-val { padding: 8px; font-size: 12px; }
+  .tech-sheet > tbody > tr > .apec-form-val,
+  .tech-sheet.project-value-plain .tech-identity-english { padding: 8px; font-size: 12px; }
   .tech-sheet .apec-cell-table { font-size: 12px; }
   .tech-sheet .apec-cell-table th, .tech-sheet .apec-cell-table td { padding: 6px; }
   .tech-sheet-summary th, .tech-sheet-summary td { font-size: 11.5px; padding: 7px; white-space: normal; overflow-wrap: anywhere; }

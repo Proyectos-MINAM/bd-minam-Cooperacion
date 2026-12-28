@@ -5,6 +5,7 @@ import { exportProjectsToCSV } from "../application/exportCsv";
 import { GefBasicFilterForm } from "./GefBasicFilterForm";
 import { BasicSearchForm, AdvancedSearchForm } from "./SearchForms";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
+import { formatEntityAcronym, formatProjectStage } from "../domain/technicalSheetFormatting";
 
 export const ProjectTableView: React.FC = () => {
   const {
@@ -152,9 +153,9 @@ export const ProjectTableView: React.FC = () => {
               <th>Reposición GEF</th>
               <th>Área Focal</th>
               <th>Tratado</th>
-              <th>Entidad Líder</th>
+              <th>Entidad del Sector Ambiente</th>
               <th>Alcance</th>
-              <th>Estado</th>
+              <th>Etapa</th>
             </tr>
           </thead>
           <tbody>
@@ -189,12 +190,12 @@ export const ProjectTableView: React.FC = () => {
                     </td>
                     <td>
                       <span style={{ fontWeight: "600", color: "#1e293b", fontSize: "12px" }}>
-                        {p.entity || "—"}
+                        {formatEntityAcronym(p.entity) || "—"}
                       </span>
                     </td>
                     <td>{p.scope}</td>
                     <td>
-                      {p.status}
+                      {formatProjectStage(p.status)}
                     </td>
                   </tr>
                 );

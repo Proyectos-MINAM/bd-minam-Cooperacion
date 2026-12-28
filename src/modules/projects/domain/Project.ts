@@ -1,7 +1,18 @@
 import type { ProjectDocument } from "../../documents/domain/Document";
 
 export type ProjectStatus = "Ejecución" | "Diseño" | "Cierre" | "Pendiente";
-export type ProjectType = "Proyecto individual" | "Programa integrado" | "Actividad habilitante" | "Otro";
+export const PROJECT_TYPE_OPTIONS = [
+  "Proyecto Individual",
+  "Actividad Habilitante",
+  "Programa Integrado",
+  "Programa de Impacto",
+] as const;
+export type ProjectType =
+  | (typeof PROJECT_TYPE_OPTIONS)[number]
+  | "Proyecto individual"
+  | "Programa integrado"
+  | "Actividad habilitante"
+  | "Otro";
 export type ProjectScope = "Nacional" | "Regional" | "Global";
 export type ProjectVisibility = "public" | "restricted";
 

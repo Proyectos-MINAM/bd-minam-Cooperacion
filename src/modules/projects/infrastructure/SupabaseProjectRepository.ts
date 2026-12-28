@@ -1,15 +1,22 @@
 import {supabase} from "../../../core/infrastructure/supabase";
 import type {Project} from "../domain/Project";
+import {formatProjectStage,formatProjectType} from "../domain/technicalSheetFormatting";
+const REMOVED_PROJECT_IDS=new Set(["10307"]);
+function normalizeLoadedProject(p:Project):Project{
+ const type=(formatProjectType(p.type,p.id)||p.type) as Project["type"];
+ const status=formatProjectStage(p.status);
+ return {...p,type,status};
+}
 const revisions=new WeakMap<Project,number>();
 export async function listProjects(institutional:boolean):Promise<Project[]>{
  const result:Project[]=[];const pageSize=500;
  for(let offset=0;;offset+=pageSize){
   if(!institutional){
    const {data,error}=await supabase.from('project_publications').select('public_data').order('project_id').range(offset,offset+pageSize-1);
-   if(error)throw error;for(const r of data||[])result.push({...r.public_data,approved:true} as Project);if((data||[]).length<pageSize)return result;
+   if(error)throw error;for(const r of data||[]){const raw={...r.public_data,approved:true} as Project;if(!REMOVED_PROJECT_IDS.has(raw.id))result.push(normalizeLoadedProject(raw));}if((data||[]).length<pageSize)return result;
   }else{
    const {data,error}=await supabase.from('projects').select('id,technical_data,published,revision').order('id').range(offset,offset+pageSize-1);
-   if(error)throw error;for(const r of data||[]){const p={...r.technical_data,approved:r.published} as Project;revisions.set(p,r.revision);result.push(p);}if((data||[]).length<pageSize)return result;
+   if(error)throw error;for(const r of data||[]){if(REMOVED_PROJECT_IDS.has(r.id))continue;const p=normalizeLoadedProject({...r.technical_data,approved:r.published} as Project);revisions.set(p,r.revision);result.push(p);}if((data||[]).length<pageSize)return result;
   }
  }
 }

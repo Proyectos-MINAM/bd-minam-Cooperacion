@@ -1,6 +1,6 @@
 import type { Project, StaffContact, FinancialDetails } from "../domain/Project";
 import { formatGefCycleWithPeriod } from "../domain/GefPhases";
-import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote, technicalList, technicalLocationRows } from "../domain/technicalSheetFormatting";
+import { componentResultParts, technicalIndicators, technicalIndicatorNote, technicalFinanceNote, technicalList, technicalLocationRows, formatTreatyWithFullName, formatProjectType } from "../domain/technicalSheetFormatting";
 
 import { escapePrintData } from "../../../core/escapePrintData";
 
@@ -28,23 +28,30 @@ export function printProjectTechSheet(project: Project): void {
   const agencyContact: StaffContact = governance.implementingAgencyContact ?? { name: "Pendiente" };
   const team = governance.projectTeam ?? [];
   const components = p.components ?? [];
+  const donationUSD = finance.donationUSD;
+  const ppgUSD = finance.ppgUSD ?? finance.national?.ppgUSD;
+  const feeUSD = finance.feeUSD ?? finance.national?.executionFeeUSD;
+  const cofinancingUSD = finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD;
+  const totalGefResourcesUSD = [donationUSD, ppgUSD, feeUSD].some((n) => n !== undefined && n !== null)
+    ? (donationUSD ?? 0) + (ppgUSD ?? 0) + (feeUSD ?? 0)
+    : undefined;
+  const projectTypeLabel = escapePrintData(formatProjectType(project.type, project.id));
 
-  // Filas del equipo
+  // Filas del equipo MINAM de apoyo al DNP
   const teamRowsHtml = team
     .map(
       (m) => `
       <tr>
-        <td>${m.name}</td>
-        <td>${m.role}</td>
-        <td>${m.organization || "—"}</td>
-        <td>${m.email || "Pendiente"}</td>
+        <td style="width: 30%; font-weight: 600;">${m.name}</td>
+        <td style="width: 44%;">${m.role}</td>
+        <td style="width: 26%;">${m.email || "—"}</td>
       </tr>`
     )
     .join("");
 
   // Alcance
   const focalAreas = escapePrintData(technicalList(project.focal, project.officialData?.focalAreas));
-  const treaties = escapePrintData(technicalList(project.treaty, project.officialData?.treaties));
+  const treaties = escapePrintData(technicalList(project.treaty, project.officialData?.treaties).map(formatTreatyWithFullName));
   const scopeRows = technicalLocationRows(official?.locations?.length ? official.locations : isNational ? [{region: p.region || "", province: p.province || "", district: p.district || ""}] : []);
   const scopeHtml = scopeRows.length
     ? `<div class="tech-scope"><div>Ámbito: ${p.scope || "—"}</div><table class="apec-cell-table tech-scope-table"><thead><tr><th style="width:24%">Región / Departamento</th><th style="width:24%">Provincia</th><th>Distritos</th></tr></thead><tbody>${scopeRows.map(row => `<tr><td>${row.region || "—"}</td><td>${row.province || "—"}</td><td>${row.districts.join(", ") || "—"}</td></tr>`).join("")}</tbody></table></div>`
@@ -370,7 +377,11 @@ export function printProjectTechSheet(project: Project): void {
           overflow-wrap: anywhere;
         }
         .tech-sheet > tbody > tr > .tech-identity-name { color: #005a36 !important; font-weight: 700 !important; font-size: 13px; }
-        .tech-sheet .tech-identity-english { color: #475569 !important; }
+        .tech-sheet .tech-identity-english { color: #475569 !important; font-style: italic; }
+        .tech-finance-pmc-note { font-style: italic; font-size: 10.5px; color: #475569 !important; margin-top: 2px; }
+        .tech-finance-subtotal > td { background: #eef6f1 !important; color: #005a36 !important; font-weight: 700 !important; border-top: 1.5px solid #9bc2b1 !important; }
+        .tech-dnp-team-table th { background: #e8f4ed; color: #005a36; font-weight: 700; text-align: left; padding: 5px 8px; border-top: 1px solid #c5dcd0; border-bottom: 1px solid #c5dcd0; }
+        .tech-dnp-team-table tbody tr + tr td { border-top: 1px solid #bcdacb !important; }
         .tech-sheet .apec-cell-table th, .tech-sheet .apec-cell-table td {
           border-color: #c5dcd0; line-height: 1.5; overflow-wrap: anywhere;
         }
@@ -441,16 +452,18 @@ export function printProjectTechSheet(project: Project): void {
         FICHA TÉCNICA
       </div>
 
-      <!-- Tabla de Resumen Superior APEC: SOLO ID - REPOSICIÓN GEF - ACRÓNIMO -->
+      <!-- Tabla de Resumen Superior APEC: ID - REPOSICIÓN GEF - ACRÓNIMO - TIPO -->
       <table class="apec-summary-table tech-sheet-summary">
         <tbody>
           <tr>
-            <th class="apec-label" style="width: 12%;">ID:</th>
-            <td class="apec-value" style="width: 21%; font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #005a36;">${p.id}</td>
-            <th class="apec-label" style="width: 16%;">Reposición GEF:</th>
-            <td class="apec-value" style="width: 23%;">${formatGefCycleWithPeriod(p.gefPhase) || "—"}</td>
-            <th class="apec-label" style="width: 14%;">Acrónimo:</th>
-            <td class="apec-value" style="width: 14%; font-weight: 600;">${p.acronym || "—"}</td>
+            <th class="apec-label" style="width: 7%;">ID:</th>
+            <td class="apec-value" style="width: 13%; font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #005a36;">${p.id}</td>
+            <th class="apec-label" style="width: 14%;">Reposición GEF:</th>
+            <td class="apec-value" style="width: 19%;">${formatGefCycleWithPeriod(p.gefPhase) || "—"}</td>
+            <th class="apec-label" style="width: 10%;">Acrónimo:</th>
+            <td class="apec-value" style="width: 11%; font-weight: 600;">${p.acronym || "—"}</td>
+            <th class="apec-label" style="width: 8%;">Tipo:</th>
+            <td class="apec-value" style="width: 18%;">${projectTypeLabel || "—"}</td>
           </tr>
         </tbody>
       </table>
@@ -461,7 +474,7 @@ export function printProjectTechSheet(project: Project): void {
           <!-- 1. Nombre -->
           <tr>
             <td class="apec-form-label">
-              Nombre<span class="apec-req-star">*</span>
+              Nombre
             </td>
             <td class="apec-form-val tech-identity-name" style="font-weight: 700;">${p.name}</td>
           </tr>
@@ -475,7 +488,7 @@ export function printProjectTechSheet(project: Project): void {
           <!-- 3. Objetivo -->
           <tr>
             <td class="apec-form-label">
-              Objetivo<span class="apec-req-star">*</span>
+              Objetivo
             </td>
             <td class="apec-form-val">${(p.objective ?? p.description) || "—"}</td>
           </tr>
@@ -487,8 +500,8 @@ export function printProjectTechSheet(project: Project): void {
               <table class="apec-cell-table tech-indicators-table">
                 <thead>
                   <tr>
-                    <th>Indicador Estratégico</th>
-                    <th style="text-align: right;">Meta Programada</th>
+                    <th>Indicadores</th>
+                    <th style="text-align: right;">Meta</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -518,14 +531,14 @@ export function printProjectTechSheet(project: Project): void {
           <!-- 5. Componentes -->
           <tr>
             <td class="apec-form-label">
-              Componentes<span class="apec-req-star">*</span>
+              Componentes
             </td>
             <td class="apec-form-val">
               <table class="apec-cell-table tech-components-table">
                 <thead>
                   <tr>
                     <th style="width: 40px; text-align: center;">#</th>
-                    <th style="width: 35%;">Título</th>
+                    <th style="width: 24%;">Título</th>
                     <th>Descripción Técnica y Metas</th>
                   </tr>
                 </thead>
@@ -551,7 +564,7 @@ export function printProjectTechSheet(project: Project): void {
           <!-- 7. Area focal -->
           <tr>
             <td class="apec-form-label">
-              Área focal<span class="apec-req-star">*</span>
+              Área focal
             </td>
             <td class="apec-form-val">
               <div class="tech-focal-list">${focalAreas.length ? focalAreas.map(area => `<div>${area}</div>`).join("") : "—"}</div>
@@ -574,19 +587,18 @@ export function printProjectTechSheet(project: Project): void {
             </td>
           </tr>
 
-          <!-- 10. Financiamiento (Componentes con financiamiento + Financiamiento Perú - Costos administrativos eliminados) -->
+          <!-- 10. Financiamiento -->
           <tr>
             <td class="apec-form-label">
-              Financiamiento<span class="apec-req-star">*</span>
+              Financiamiento
             </td>
             <td class="apec-form-val tech-financing">
-              <div class="tech-finance-subtitle">Componentes con Asignación Presupuestal:</div>
               <table class="apec-cell-table" style="margin-bottom: 10px;">
                 <thead>
                   <tr>
                     <th style="width: 36px; text-align: center;">#</th>
-                    <th>Componente</th>
-                    <th style="width: 140px; text-align: right;">Presupuesto Asignado</th>
+                    <th>Componentes con Asignación Presupuestal</th>
+                    <th style="width: 170px; text-align: right;">Presupuesto Inicial Aprobado</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -600,34 +612,39 @@ export function printProjectTechSheet(project: Project): void {
                 </tbody>
               </table>
 
-              <div class="tech-finance-subtitle">Estructura de Financiamiento:</div>
               <table class="apec-cell-table">
                 <thead>
                   <tr>
-                    <th>Fuente de Financiamiento</th>
-                    <th style="text-align: right;">Monto Asignado (USD)</th>
+                    <th>Estructura</th>
+                    <th style="width: 170px; text-align: right;">Monto</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td>Donación GEF (Subvención Neta)</td>
-                    <td style="text-align: right; font-weight: 700; color: #005a36;">${formatUSD(finance.donationUSD)}</td>
+                    <td>
+                      <div>Donación GEF</div>
+                      ${official?.pmcUSD !== undefined ? `<div class="tech-finance-pmc-note">* Incluye el costo de gestión del proyecto (${formatUSD(official.pmcUSD)})</div>` : ""}
+                    </td>
+                    <td style="text-align: right; font-weight: 700; color: #005a36;">${formatUSD(donationUSD)}</td>
+                  </tr>
+                  <tr>
+                    <td>Subvención para la preparación del proyecto (PPG - Project Preparation Grant)</td>
+                    <td style="text-align: right;">${formatUSD(ppgUSD)}</td>
+                  </tr>
+                  <tr>
+                    <td>Tarifa de la agencia implementadora (FEE - Implementing Agency Fee)</td>
+                    <td style="text-align: right;">${formatUSD(feeUSD)}</td>
+                  </tr>
+                  <tr class="tech-finance-subtotal">
+                    <td>Total Recursos GEF</td>
+                    <td style="text-align: right; font-weight: 700; color: #005a36;">${formatUSD(totalGefResourcesUSD)}</td>
                   </tr>
                   <tr>
                     <td>Financiamiento Perú (Contrapartida Nacional y Socios)</td>
-                    <td style="text-align: right; font-weight: 700; color: #0284c7;">${formatUSD(finance.cofinancingUSD ?? finance.national?.cofinancingCountryUSD)}</td>
+                    <td style="text-align: right; font-weight: 700; color: #0284c7;">${formatUSD(cofinancingUSD)}</td>
                   </tr>
-                  <tr>
-                    <td>PPG (Project Preparation Grant)</td>
-                    <td style="text-align: right;">${formatUSD(finance.ppgUSD ?? finance.national?.ppgUSD)}</td>
-                  </tr>
-                  <tr>
-                    <td>FEE de la Agencia Implementadora</td>
-                    <td style="text-align: right;">${formatUSD(finance.feeUSD ?? finance.national?.executionFeeUSD)}</td>
-                  </tr>
-                  ${official?.pmcUSD!==undefined ? `<tr><td>Project Management Cost (PMC) — presupuesto por componentes</td><td>${formatUSD(official.pmcUSD)}</td></tr>` : ""}
                   <tr class="tech-finance-total">
-                    <td>Total Inversión Proyecto (Donación GEF + Financiamiento Perú)</td>
+                    <td>Total del Proyecto (Donación GEF + Financiamiento Perú)</td>
                     <td style="text-align: right; color: #005a36;">${formatUSD(finance.totalProjectUSD)}</td>
                   </tr>
                 </tbody>
@@ -636,13 +653,13 @@ export function printProjectTechSheet(project: Project): void {
             </td>
           </tr>
 
-          <!-- 11. Agencia implementadora GEF -->
+          <!-- 11. Agencia implementadora -->
           <tr>
-            <td class="apec-form-label">Agencia implementadora FMAM</td>
+            <td class="apec-form-label">Agencia implementadora</td>
             <td class="apec-form-val" style="padding: 0;">
               <table class="apec-cell-row-table tech-agency-table">
                 <tbody>
-                  ${(governance.implementingAgencyContacts?.length ? governance.implementingAgencyContacts : [agencyContact]).map(c=>`<tr><td>${c.name}</td><td>${c.contactPerson||"Pendiente"}</td><td>${c.role||"Pendiente"}</td><td>${c.email||"Pendiente"}</td></tr>`).join("")}
+                  ${(governance.implementingAgencyContacts?.length ? governance.implementingAgencyContacts : [agencyContact]).map(c=>`<tr><td style="width: 34%;">${c.name}</td><td style="width: 18%;">${c.contactPerson||"Pendiente"}</td><td style="width: 26%;">${c.role||"Pendiente"}</td><td style="width: 22%;">${c.email||"Pendiente"}</td></tr>`).join("")}
                 </tbody>
               </table>
             </td>
@@ -662,8 +679,8 @@ export function printProjectTechSheet(project: Project): void {
             <td class="apec-form-label">Gobernanzas</td>
             <td class="apec-form-val">
               <div style="display: flex; flex-direction: column; gap: 5px;">
-                <div><span style="color: #475569; font-weight: 600;">Agencia Implementadora:</span> ${p.agency || "—"} (${agencyContact.contactPerson || agencyContact.name})</div>
-                <div><span style="color: #475569; font-weight: 600;">Entidad Líder:</span> ${p.entity || governance.leadingEntity || "—"} ${""}</div>
+                <div><span style="color: #475569; font-weight: 600;">Agencia Implementadora:</span> ${p.agency || agencyContact.name || "—"}</div>
+                <div><span style="color: #475569; font-weight: 600;">Entidad del Sector Ambiente:</span> ${p.entity || governance.leadingEntity || "—"} ${""}</div>
                 <div><span style="color: #475569; font-weight: 600;">Beneficiarios:</span> ${governance.beneficiaryRep || "Pendiente"}</div>
                 <div><span style="color: #475569; font-weight: 600;">Comité Directivo (Presidencia):</span> ${governance.steeringCommittee ?? "MINAM"}</div>
               </div>
@@ -676,10 +693,10 @@ export function printProjectTechSheet(project: Project): void {
             <td class="apec-form-val">${governance.minamDirection || "—"}</td>
           </tr>
 
-          <!-- 14. Director nacional -->
+          <!-- 14. Director nacional + Equipo MINAM de apoyo al DNP -->
           <tr>
             <td class="apec-form-label">
-              Director nacional<span class="apec-req-star">*</span>
+              Director nacional
             </td>
             <td class="apec-form-val" style="padding: 0;">
               <table class="apec-cell-row-table">
@@ -691,26 +708,17 @@ export function printProjectTechSheet(project: Project): void {
                   </tr>
                 </tbody>
               </table>
-            </td>
-          </tr>
-
-          <!-- 15. Staff -->
-          <tr>
-            <td class="apec-form-label">Staff</td>
-            <td class="apec-form-val">
-              <table class="apec-cell-table">
+              ${team.length ? `
+              <table class="apec-cell-row-table tech-dnp-team-table">
                 <thead>
                   <tr>
-                    <th>Nombres y Apellidos</th>
-                    <th>Cargo / Función</th>
-                    <th>Entidad de Contratación</th>
-                    <th>Correo Electrónico</th>
+                    <th colspan="3">Equipo MINAM de apoyo al DNP</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${teamRowsHtml}
                 </tbody>
-              </table>
+              </table>` : ""}
             </td>
           </tr>
         </tbody>

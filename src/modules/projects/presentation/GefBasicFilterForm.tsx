@@ -258,11 +258,11 @@ export const GefBasicFilterForm: React.FC = () => {
             </select>
           </div>
 
-          {/* 7. Entidad Líder */}
+          {/* 7. Entidad del Sector Ambiente */}
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
               <Building2 size={13} color="#005a36" />
-              <span>Entidad Líder:</span>
+              <span>Entidad del Sector Ambiente:</span>
             </label>
             <select
               value={entity}
@@ -312,11 +312,11 @@ export const GefBasicFilterForm: React.FC = () => {
             </select>
           </div>
 
-          {/* 9. Estado */}
+          {/* 9. Etapa */}
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
               <Activity size={13} color="#005a36" />
-              <span>Estado:</span>
+              <span>Etapa:</span>
             </label>
             <select
               value={status}
@@ -330,7 +330,7 @@ export const GefBasicFilterForm: React.FC = () => {
                 background: "#ffffff",
               }}
             >
-              <option value="">Todos los estados</option>
+              <option value="">Todas las etapas</option>
               {PROJECT_STATUSES.map((st) => (
                 <option key={st} value={st}>
                   {st}

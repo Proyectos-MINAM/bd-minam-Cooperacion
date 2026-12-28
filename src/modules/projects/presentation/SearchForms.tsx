@@ -3,8 +3,10 @@ import { Search, RotateCcw, SlidersHorizontal, Layers, MapPin, Building2, Calend
 import { useProjects } from "../application/ProjectsContext";
 import { DEPARTMENTS_LIST, GEF_FOCAL_AREAS, COOPERATING_AGENCIES } from "../../gis/domain/coordinates";
 
+import { PROJECT_TYPE_OPTIONS } from "../domain/Project";
+
 const PARTICIPATING_COUNTRIES = ["Perú", "Colombia", "Ecuador", "Bolivia", "Brasil"];
-const PROJECT_TYPES = ["Proyecto individual", "Programa integrado", "Actividad habilitante"];
+const PROJECT_TYPES = [...PROJECT_TYPE_OPTIONS];
 const PROJECT_SCOPES = ["Nacional", "Regional", "Global"];
 const PROJECT_STATUSES = ["Diseño", "Ejecución", "Cierre"];
 const LEADING_ENTITIES = ["MINAM", "Otro sector"];
@@ -147,11 +149,11 @@ export const BasicSearchForm: React.FC = () => {
             </select>
           </div>
 
-          {/* 5. Estado actual */}
+          {/* 5. Etapa actual */}
           <div className="form-group" style={{ margin: 0 }}>
-            <label>Estado actual:</label>
+            <label>Etapa:</label>
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">Todos los estados</option>
+              <option value="">Todas las etapas</option>
               {PROJECT_STATUSES.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
@@ -183,11 +185,11 @@ export const BasicSearchForm: React.FC = () => {
             </select>
           </div>
 
-          {/* 8. Entidad líder */}
+          {/* 8. Entidad del Sector Ambiente */}
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ display: "flex", alignItems: "center", gap: "5px" }}>
               <Building2 size={13} color="#005a36" />
-              Entidad líder:
+              Entidad del Sector Ambiente:
             </label>
             <select value={entity} onChange={(e) => setEntity(e.target.value)}>
               <option value="">Todas las entidades</option>
@@ -359,9 +361,9 @@ export const AdvancedSearchForm: React.FC = () => {
               </select>
             </div>
             <div className="form-group" style={{ margin: 0 }}>
-              <label>Estado del proyecto</label>
+              <label>Etapa del proyecto</label>
               <select value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="">Todos los estados</option>
+                <option value="">Todas las etapas</option>
                 {PROJECT_STATUSES.map((s) => (
                   <option key={s} value={s}>{s}</option>
                 ))}
@@ -421,7 +423,7 @@ export const AdvancedSearchForm: React.FC = () => {
               </div>
             </div>
             <div className="form-group" style={{ margin: 0 }}>
-              <label>Entidad líder</label>
+              <label>Entidad del Sector Ambiente</label>
               <select value={entity} onChange={(e) => setEntity(e.target.value)}>
                 <option value="">Todas las entidades</option>
                 {LEADING_ENTITIES.map((ent) => (

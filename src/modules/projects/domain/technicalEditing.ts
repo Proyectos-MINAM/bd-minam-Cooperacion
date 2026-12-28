@@ -4,9 +4,9 @@ import {technicalIndicators,technicalList} from "./technicalSheetFormatting.ts";
 export const technicalSections={
  identity:"Identificación general",name:"Nombre",nameEn:"Nombre en inglés",objective:"Objetivo",
  indicators:"Indicadores",components:"Componentes",outcome:"Resultado esperado",focal:"Área focal",
- treaties:"Tratado relacionado",scope:"Alcance",finance:"Financiamiento",agencies:"Agencia implementadora FMAM",
+ treaties:"Tratado relacionado",scope:"Alcance",finance:"Financiamiento",agencies:"Agencia implementadora",
  executing:"Entidad ejecutora",support:"Entidad de apoyo en la ejecución",governance:"Gobernanzas",
- direction:"Órgano encargado por Dirección General",director:"Director nacional",staff:"Staff",
+ direction:"Órgano encargado por Dirección General",director:"Director nacional",staff:"Equipo MINAM de apoyo al DNP",
 } as const;
 export type TechnicalSection=keyof typeof technicalSections;
 export const contact=(value?:StaffContact|string):StaffContact=>typeof value==="object"&&value?value:{name:value??""};
@@ -38,7 +38,7 @@ export function validateTechnicalSection(p:Project,s:TechnicalSection):string|nu
  if(s==="scope"&&(p.officialData?.locations??[]).some(l=>!l.region.trim()))return "Ingrese la región de cada ubicación.";
  if(s==="scope"&&(p.officialData?.locations??[]).some(l=>!l.coords.every(Number.isFinite)||Math.abs(l.coords[0])>90||Math.abs(l.coords[1])>180))return "Revise las coordenadas de cada ubicación.";
  if(s==="agencies"&&p.governance?.implementingAgencyContacts?.some(c=>!c.name.trim()))return "Ingrese el nombre de cada agencia.";
- if(s==="staff"&&p.governance?.projectTeam?.some(c=>!c.name.trim()||!c.role.trim()))return "Ingrese el nombre y cargo de cada integrante.";
+ if((s==="staff"||s==="director")&&p.governance?.projectTeam?.some(c=>!c.name.trim()||!c.role.trim()))return "Ingrese el nombre y cargo de cada integrante.";
  if(s==="finance"){
   const f=p.finance;
   const nums=[f?.donationUSD,f?.cofinancingUSD,f?.ppgUSD,f?.feeUSD,f?.totalProjectUSD,p.officialData?.pmcUSD,...(p.components??[]).map(c=>c.budgetUSD)];
