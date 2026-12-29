@@ -1,6 +1,6 @@
 import {hasValue,hasRecorded} from "../../core/filledFields";
 import { useEffect, useState } from "react";
-import { Pencil, Plus, Save, X, History, Printer } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, Save, X, History, Printer } from "lucide-react";
 import { supabase } from "../../core/infrastructure/supabase";
 import { useAuth } from "../auth/application/AuthContext";
 import { blankRecord, blankProcess, blankAlert, blankStage, identityRows, scopeFields, validationRows, staffStages, goodsStages, sections, evidenceLinks,structuredStageFields } from "./model";
@@ -17,7 +17,7 @@ const metadata = "revision,section,actor_name,actor_position,actor_account,actor
 const alertStatuses = ["Pendiente","Con conocimiento","En curso","Implementado"];
 const stageStatuses = ["Pendiente","En curso","Completado","N/A"];
 
-export function ProcurementSheet({project}:{project:Project}) {
+export function ProcurementSheet({project,onBack}:{project:Project;onBack?:()=>void}) {
   const projectId=project.id;
   const {currentUser}=useAuth();
   const [identificationDates,setIdentificationDates]=useState<IdentificationDates|null>(null);
@@ -158,8 +158,18 @@ export function ProcurementSheet({project}:{project:Project}) {
     </section>;
   };
   return <div className="procurement-sheet">
-    <h2>Ficha de contrataciones en proyectos GEF</h2>
-    {!editing&&!historical&&<div className="apec-toolbar"><button type="button" className="apec-toolbar-link" onClick={()=>{const node=document.querySelector(".procurement-sheet");const win=window.open("","_blank","width=1000,height=800");if(!win||!node){setError("Permita las ventanas emergentes para imprimir.");return;}const copy=node.cloneNode(true) as HTMLElement;copy.querySelectorAll("button,.apec-toolbar,.procurement-notice").forEach(el=>el.remove());copy.querySelectorAll("details").forEach(el=>el.open=true);win.document.title="Contrataciones GEF "+projectId;const style=win.document.createElement("style");style.textContent="body{font:11pt Arial;color:#111;margin:20px} h2,h3{color:#005a36} table{border-collapse:collapse;width:100%;margin-bottom:14px} th,td{border:1px solid #999;padding:6px;vertical-align:top;word-break:break-word;white-space:pre-wrap;tab-size:4} .procurement-value{white-space:pre-wrap;tab-size:4} th{background:#e6f2ec} tr{break-inside:avoid} h3{break-after:avoid} @page{size:A4;margin:12mm}";win.document.head.append(style);win.document.body.append(copy);win.focus();win.print();}}><Printer size={14}/>Imprimir ficha / PDF</button></div>}
+    {!editing&&!historical&&<div className="apec-toolbar tech-sheet-toolbar">
+      {onBack&&<><button type="button" className="apec-toolbar-link" onClick={onBack}><ArrowLeft size={13}/><span>Regresar</span></button><span className="apec-toolbar-sep">|</span></>}
+      <button type="button" className="apec-toolbar-link" onClick={()=>{const node=document.querySelector(".procurement-sheet");const win=window.open("","_blank","width=1000,height=800");if(!win||!node){setError("Permita las ventanas emergentes para imprimir.");return;}const copy=node.cloneNode(true) as HTMLElement;copy.querySelectorAll("button,.apec-toolbar,.procurement-notice").forEach(el=>el.remove());copy.querySelectorAll("details").forEach(el=>el.open=true);win.document.title="Contrataciones GEF "+projectId;const style=win.document.createElement("style");style.textContent="body{font:11pt Arial;color:#111;margin:20px} h2,h3{color:#005a36} table{border-collapse:collapse;width:100%;margin-bottom:14px} th,td{border:1px solid #999;padding:6px;vertical-align:top;word-break:break-word;white-space:pre-wrap;tab-size:4} .procurement-value{white-space:pre-wrap;tab-size:4} th{background:#e6f2ec} tr{break-inside:avoid} h3{break-after:avoid} @page{size:A4;margin:12mm}";win.document.head.append(style);win.document.body.append(copy);win.focus();win.print();}}><Printer size={13}/><span>Imprimir</span></button>
+    </div>}
+    <table className="apec-form-table project-value-plain tech-sheet" style={{ marginBottom: "12px" }}>
+      <tbody>
+        <tr>
+          <td className="apec-form-label">Nombre</td>
+          <td className="apec-form-val tech-identity-name">{project.name}</td>
+        </tr>
+      </tbody>
+    </table>
     {loading&&<p role="status">Cargando ficha…</p>}
     {notice&&<p role="status" className="procurement-notice">{notice} {!editing&&<button type="button" className="btn btn-secondary btn-sm" onClick={()=>setReload(n=>n+1)}>Actualizar</button>}</p>}
     {error&&<p role="alert" className="execution-section-error">{error} {!editing&&<button className="btn btn-secondary btn-sm" onClick={()=>setReload(n=>n+1)}>Reintentar</button>}</p>}

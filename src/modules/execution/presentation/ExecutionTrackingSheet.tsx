@@ -3,7 +3,7 @@ import {FormattedText} from "./FormattedText";
 import {BulkEvidenceModal} from "./BulkEvidenceModal";
 import {PrivatePdf} from "../../documents/presentation/PrivatePdf";
 import React, { useState, useEffect } from "react";
-import { ArrowLeft, Printer, Pencil } from "lucide-react";
+import { ArrowLeft, ArrowRight, Printer, Pencil } from "lucide-react";
 import type { Project } from "../../projects/domain/Project";
 import { useProjects } from "../../projects/application/ProjectsContext";
 import { useAuth } from "../../auth/application/AuthContext";
@@ -19,9 +19,13 @@ import {ExecutionMonitoringView} from "./ExecutionMonitoringView";
 import {FollowupElementsView} from "./FollowupElementsView";
 interface ExecutionTrackingSheetProps {
   project: Project;
+  onBack?: () => void;
+  onContinue?: () => void;
 }
 export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   project,
+  onBack,
+  onContinue,
 }) => {
   const { selectProject, showToast } = useProjects();
   const { currentUser } = useAuth();
@@ -90,9 +94,29 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
   };
   return (
     <div>
-      {/* Barra de Herramientas idéntica a Ficha Técnica */}
-      <div className="apec-toolbar">
-        <span>Ficha de seguimiento</span>{currentUser.role==="admin_ogcai"&&<><span className="apec-toolbar-sep">|</span><button type="button" className="apec-toolbar-link" onClick={()=>setBulkOpen(true)}>Carga masiva de evidencias</button></>}
+      {/* Barra de Herramientas uniforme */}
+      <div className="apec-toolbar tech-sheet-toolbar">
+        <button
+          type="button"
+          className="apec-toolbar-link"
+          onClick={() => (onBack ? onBack() : selectProject(null))}
+        >
+          <ArrowLeft size={13} />
+          <span>Regresar</span>
+        </button>
+        {onContinue && (
+          <>
+            <span className="apec-toolbar-sep">|</span>
+            <button
+              type="button"
+              className="apec-toolbar-link"
+              onClick={onContinue}
+            >
+              <span>Continuar</span>
+              <ArrowRight size={13} />
+            </button>
+          </>
+        )}
         <span className="apec-toolbar-sep">|</span>
         <button
           type="button"
@@ -100,17 +124,9 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           onClick={() => { setReportSections([...executionReportSections]); setShowPrintDialog(true); }}
         >
           <Printer size={13} />
-          <span>Imprimir ficha</span>
+          <span>Imprimir</span>
         </button>
-        <span className="apec-toolbar-sep">|</span>
-        <button
-          type="button"
-          className="apec-toolbar-link"
-          onClick={() => selectProject(null)}
-        >
-          <ArrowLeft size={13} />
-          <span>Volver</span>
-        </button>
+        {currentUser.role==="admin_ogcai"&&<><span className="apec-toolbar-sep">|</span><button type="button" className="apec-toolbar-link" onClick={()=>setBulkOpen(true)}>Carga masiva de evidencias</button></>}
       </div>
       {showPrintDialog && <div className="modal-overlay" onClick={() => setShowPrintDialog(false)}>
         <div className="modal-content execution-print-dialog" role="dialog" aria-modal="true" aria-labelledby="execution-print-title" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") setShowPrintDialog(false); }}>
@@ -129,47 +145,15 @@ export const ExecutionTrackingSheet: React.FC<ExecutionTrackingSheetProps> = ({
           </form>
         </div>
       </div>}
-      {/* Encabezado Interno de la Ficha de Ejecución (PERÚ | MINAM | OGCAI) */}
-      <div
-        style={{
-          border: "1px solid #9bc2b1",
-          borderBottom: "none",
-          background: "#f2f8f5",
-          padding: "10px 14px",
-        }}
-      >
-        <div
-          style={{
-            fontSize: "11px",
-            fontWeight: 700,
-            color: "var(--primary)",
-            letterSpacing: "0.4px",
-            textTransform: "uppercase",
-          }}
-        >
-          Ministerio del Ambiente · Oficina General de Cooperación y Asuntos Internacionales
-        </div>
-        <div
-          style={{
-            fontSize: "13.5px",
-            fontWeight: 800,
-            color: "var(--ink-primary)",
-            marginTop: "2px",
-          }}
-        >
-          REGISTRO Y SEGUIMIENTO DE LA EJECUCIÓN DE PROYECTOS GEF
-        </div>
-        <div
-          style={{
-            fontSize: "12px",
-            color: "var(--ink-secondary)",
-            marginTop: "2px",
-          }}
-        >
-          <strong>Objetivo:</strong> organizar la información operativa, documental para su
-          seguimiento, monitoreo y supervisión del proyecto.
-        </div>
-      </div>
+      {/* Cabecera con el Nombre del Proyecto (mismo diseño que Ficha Técnica) */}
+      <table className="apec-form-table project-value-plain tech-sheet" style={{ marginBottom: "12px" }}>
+        <tbody>
+          <tr>
+            <td className="apec-form-label">Nombre</td>
+            <td className="apec-form-val tech-identity-name">{project.name}</td>
+          </tr>
+        </tbody>
+      </table>
       {/* FICHA ÚNICA CONTINUA: SECCIONES I AL XIV + ALERTAS + TRAZABILIDAD */}
       <fieldset className="execution-edit-scope">
       <table className="apec-form-table">

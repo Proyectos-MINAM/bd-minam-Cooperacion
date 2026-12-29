@@ -1,9 +1,9 @@
 import React, { useState, useEffect,lazy,Suspense } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   Printer,
   Edit3,
-  Paperclip,
   Lock,
 } from "lucide-react";
 import { useProjects } from "../application/ProjectsContext";
@@ -100,15 +100,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
             type="button"
             className={`apec-folder-tab ${activeTab === "execution" ? "active" : ""}`}
             onClick={() => {if(activeTab==="execution"||confirmNavigation())setActiveTab("execution");}}
-            title="Nivel 2 Interno — Registro y Seguimiento de la Ejecución GEF"
+            title="Nivel 2 Interno — Ficha de Ejecución GEF"
           >
             <Lock size={12} />
-            <span>SEGUIMIENTO DE EJECUCIÓN</span>
+            <span>FICHA DE EJECUCIÓN</span>
           </button>
         )}
         {canAccessProcurement && (
-          <button type="button" className={`apec-folder-tab ${activeTab === "procurement" ? "active" : ""}`} onClick={() => {if(activeTab==="procurement"||confirmNavigation())setActiveTab("procurement");}} title="Nivel 3 — Contrataciones en proyectos GEF">
-            <Lock size={12}/><span>CONTRATACIONES EN PROYECTO</span>
+          <button type="button" className={`apec-folder-tab ${activeTab === "procurement" ? "active" : ""}`} onClick={() => {if(activeTab==="procurement"||confirmNavigation())setActiveTab("procurement");}} title="Nivel 3 — Ficha de Contrataciones">
+            <Lock size={12}/><span>FICHA DE CONTRATACIONES</span>
           </button>
         )}
       </div>
@@ -118,7 +118,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
         {/* =========================================================================
             CABECERA DE LA FICHA: ID - REPOSICIÓN GEF - ACRÓNIMO - TIPO
             ========================================================================= */}
-        <table className={`apec-summary-table project-value-plain ${activeTab === "proposal" && proposalView === "sheet" ? "tech-sheet-summary" : ""}`}>
+        <table className="apec-summary-table project-value-plain tech-sheet-summary">
           <tbody>
             <tr>
               <th className="apec-label" style={{ width: "7%" }}>ID:</th>
@@ -164,29 +164,32 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
                   <button
                     type="button"
                     className="apec-toolbar-link"
-                    onClick={() => printProjectTechSheet(project)}
-                  >
-                    <Printer size={13} />
-                    <span>Imprimir Ficha</span>
-                  </button>
-                  <span className="apec-toolbar-sep">|</span>
-                  <button
-                    type="button"
-                    className="apec-toolbar-link"
-                    onClick={() => setProposalView("budget")}
-                    title="Ver Presupuesto del Proyecto"
-                  >
-                    <Paperclip size={13} />
-                    <span>Presupuesto del Proyecto</span>
-                  </button>
-                  <span className="apec-toolbar-sep">|</span>
-                  <button
-                    type="button"
-                    className="apec-toolbar-link"
                     onClick={() => {if(confirmNavigation())selectProject(null);}}
                   >
                     <ArrowLeft size={13} />
-                    <span>Volver</span>
+                    <span>Regresar</span>
+                  </button>
+                  {currentUser && (
+                    <>
+                      <span className="apec-toolbar-sep">|</span>
+                      <button
+                        type="button"
+                        className="apec-toolbar-link"
+                        onClick={() => {if(confirmNavigation())setActiveTab("execution");}}
+                      >
+                        <span>Continuar</span>
+                        <ArrowRight size={13} />
+                      </button>
+                    </>
+                  )}
+                  <span className="apec-toolbar-sep">|</span>
+                  <button
+                    type="button"
+                    className="apec-toolbar-link"
+                    onClick={() => printProjectTechSheet(project)}
+                  >
+                    <Printer size={13} />
+                    <span>Imprimir</span>
                   </button>
                   {access.edit && (
                     <>
@@ -545,9 +548,19 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project })
             PESTAÑA 2 (INTERNA): SEGUIMIENTO DE EJECUCIÓN (NIVEL 2 - OGCAI)
             ========================================================================= */}
         {activeTab === "execution" && currentUser && (
-          <ExecutionTrackingSheet project={project} />
+          <ExecutionTrackingSheet
+            project={project}
+            onBack={() => {if(confirmNavigation())setActiveTab("proposal");}}
+            onContinue={canAccessProcurement ? () => {if(confirmNavigation())setActiveTab("procurement");} : undefined}
+          />
         )}
-        {activeTab === "procurement" && canAccessProcurement && <ProcurementSheet key={project.id} project={project}/>}
+        {activeTab === "procurement" && canAccessProcurement && (
+          <ProcurementSheet
+            key={project.id}
+            project={project}
+            onBack={() => {if(confirmNavigation())setActiveTab("execution");}}
+          />
+        )}
         {activeTab==="proposal"&&currentUser&&<ProjectAuditHistory key={project.id} projectId={project.id}/>}
       </Suspense></div>
       {access.edit&&editSection&&<TechnicalSectionEditor key={project.id+":"+editSection} project={project} section={editSection} onClose={()=>setEditSection(null)} onSave={saveProject}/>}

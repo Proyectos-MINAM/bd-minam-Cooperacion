@@ -1,4 +1,4 @@
-.procurement-sheet { padding: 18px 0; color: var(--ink-primary); font-size: 13px; min-width: 0; }
+.procurement-sheet { padding: 0 0 18px; color: var(--ink-primary); font-size: 13px; min-width: 0; }
 .procurement-sheet h2 { font-size: 19px; color: var(--primary); text-align: center; margin: 8px 0 24px; }
 .procurement-sheet section { margin: 24px 0; }
 .procurement-fieldset { padding:0;margin:0;border:0;min-width:0; }
