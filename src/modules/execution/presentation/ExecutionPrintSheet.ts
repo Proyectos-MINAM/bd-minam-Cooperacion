@@ -61,17 +61,20 @@ export function printExecutionTrackingSheet(project: Project, record: ProjectExe
   const followup = (kind:FollowupKind) => {
     const indicator=kind==="indicator";
     const rows=followupRows(record.coreIndicators,kind,(project.components||[]).map(c=>c.title));
-    return `<table class="apec-cell-table followup-print-table"><thead><tr><th>${indicator?"Indicadores":"Componentes"}</th><th>${indicator?"Indicadores y metas":"Resultados"}</th><th>Evidencia (archivo o enlace)</th></tr></thead><tbody>${rows.length?rows.map(({item})=>`<tr><td><strong>${item.componentOrIndicator}</strong></td><td>${formatted(followupText(indicator?item.targets:item.results))}</td><td>${evidence("I. Indicadores|"+item.code+"|evidencia")}</td></tr>`).join(""):'<tr><td colspan="3">Sin registros.</td></tr>'}</tbody></table>`;
+    if(indicator){
+      return `<table class="apec-cell-table followup-print-table followup-print-indicators"><thead><tr><th style="width:78%;">Indicadores básicos</th><th style="width:22%;">Evidencia (archivo o enlace)</th></tr></thead><tbody>${rows.length?rows.map(({item})=>`<tr><td><strong>${item.componentOrIndicator}</strong>${item.targets?formatted(followupText(item.targets)):""}</td><td>${evidence("I. Indicadores|"+item.code+"|evidencia")}</td></tr>`).join(""):'<tr><td colspan="2">Sin registros.</td></tr>'}</tbody></table>`;
+    }
+    return `<table class="apec-cell-table followup-print-table"><thead><tr><th>Componentes</th><th>Resultados</th><th>Evidencia (archivo o enlace)</th></tr></thead><tbody>${rows.length?rows.map(({item})=>`<tr><td><strong>${item.componentOrIndicator}</strong></td><td>${formatted(followupText(item.results))}</td><td>${evidence("I. Indicadores|"+item.code+"|evidencia")}</td></tr>`).join(""):'<tr><td colspan="3">Sin registros.</td></tr>'}</tbody></table>`;
   };
   const governanceHtml = (["directivo","tecnico","consultivo"] as const).map((kind,i)=>{
     const name = ["Comité Directivo","Comité Técnico Consultivo","Comité Consultivo"][i];
     const committee = record.governance.committees?.[kind];
-    return `<h4>${name}</h4><table class="apec-cell-table"><thead><tr><th style="width:7%;">N.°</th><th style="width:29%;">Datos generales</th><th>Información</th></tr></thead><tbody>
-    <tr><td>1</td><td>Miembros</td><td>${formatted(followupText(committee?.members || "Pendiente"))}</td></tr>
-    <tr><td>2</td><td>Documentos de designación</td><td>${committee?.designationDocuments.map(d=>d.title+"<br>"+evidence(governanceDesignationKey(kind,d.id))).join("<br>") || "Pendiente"}</td></tr>
-    <tr><td>3</td><td>${kind==="directivo"?"Presidente":"Coordinador"}</td><td>${committee?.leader || "Pendiente"}</td></tr>
-    ${kind==="directivo"?'<tr><td>4</td><td>Participación del Punto Focal Operativo</td><td>'+record.governance.pfoParticipation+'</td></tr>':""}
-    </tbody></table><h4>Sesiones</h4><table class="apec-cell-table"><thead><tr><th style="width:7%;">N.°</th><th style="width:19%;">Sesión</th><th style="width:14%;">Fecha</th><th style="width:27%;">Documentos</th><th>Sumilla</th></tr></thead><tbody>
+    return `<h4>${name}</h4><table class="apec-cell-table"><thead><tr><th style="width:32%;">Datos generales</th><th>Información</th></tr></thead><tbody>
+    <tr><td>Miembros</td><td>${formatted(followupText(committee?.members || "Pendiente"))}</td></tr>
+    <tr><td>Documentos de designación</td><td>${committee?.designationDocuments.map(d=>d.title+"<br>"+evidence(governanceDesignationKey(kind,d.id))).join("<br>") || "Pendiente"}</td></tr>
+    <tr><td>${kind==="directivo"?"Presidente":"Coordinador"}</td><td>${committee?.leader || "Pendiente"}</td></tr>
+    ${kind==="directivo"?'<tr><td>Participación del Punto Focal Operativo</td><td>'+record.governance.pfoParticipation+'</td></tr>':""}
+    </tbody></table><h4>Sesiones</h4><table class="apec-cell-table"><thead><tr><th style="width:5%;">N.°</th><th style="width:15%;">Sesión</th><th style="width:10%;">Fecha</th><th style="width:22%;">Documentos</th><th style="width:48%;">Sumilla</th></tr></thead><tbody>
     ${committee?.sessions.map((session,j)=>`<tr><td>${j+1}</td><td>${session.name}</td><td>${session.date}</td><td>${evidenceKinds.map(e=>e.label+": "+(evidence(governanceSessionKey(kind,session.id,e.key))||"Pendiente")).join("<br>")}${session.legacyAgenda?"<br>"+session.legacyAgenda+" "+evidence("III. Gobernanza|sesion|"+session.id+"|agenda"):""}${session.legacyMinutes?"<br>"+session.legacyMinutes+" "+evidence("III. Gobernanza|sesion|"+session.id+"|acta"):""}${session.id.startsWith("legacy-document-")?"<br>"+evidence("III. Gobernanza|"+session.id.split("-").at(-1)):""}</td><td>${formatted(followupText(session.summary))}</td></tr>`).join("") || '<tr><td colspan="5">Pendiente</td></tr>'}</tbody></table>`;
   }).join("");
   const html = `

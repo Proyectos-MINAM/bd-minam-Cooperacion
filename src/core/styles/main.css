@@ -124,7 +124,7 @@
 .execution-base-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .execution-base-heading h3 { margin:0; color:var(--primary); font-size:15px; font-weight:700; }
 .execution-base-heading .execution-section-pencil { float:none; flex:0 0 auto; margin:0; }
-.execution-committee-members { margin:0; padding-inline-start:20px; list-style-type:decimal; }
+.execution-committee-members { margin:0; padding-inline-start:0; list-style-type:none; }
 .execution-committee-members li { padding:2px 0; }
 .execution-planning-documents { width:100%; }
 .execution-planning-documents th { white-space:normal; overflow-wrap:anywhere; }
@@ -2035,6 +2035,8 @@ button, input, select, textarea {
 .execution-followup .execution-followup-table th { background:#e8f4ed; color:#005a36; font-weight:700; }
 .execution-followup .execution-followup-table th:first-child { width:30%; }
 .execution-followup .execution-followup-table th:last-child { width:19%; }
+.execution-followup .execution-followup-table.execution-followup-indicators th:first-child { width:78%; }
+.execution-followup .execution-followup-table.execution-followup-indicators th:last-child { width:22%; }
 .execution-followup .execution-followup-table tbody tr:nth-child(even)>td { background:#f5f9f7; }
 .execution-followup-name { color:#143e37; font-weight:700; }
 .execution-followup .execution-followup-table .execution-text-point,.execution-followup .execution-followup-table .execution-text-paragraph { margin:0; }
@@ -2048,16 +2050,17 @@ button, input, select, textarea {
 .execution-early-section .apec-cell-table th { background:#e8f4ed; color:#005a36; font-weight:700; }
 .execution-early-section .execution-planning-documents th.execution-approval-heading { text-align:center; }
 .execution-early-section .apec-cell-table tbody tr:nth-child(even)>td { background:#f5f9f7; }
-.execution-early-section .apec-cell-table td:first-child,.execution-early-section .execution-committee-general td:nth-child(2),.execution-early-section .execution-committee-sessions td:nth-child(2) { color:#143e37; font-weight:600; }
+.execution-early-section .apec-cell-table td:first-child,.execution-early-section .execution-committee-sessions td:nth-child(2) { color:#143e37; font-weight:600; }
 .execution-early-section .execution-early-date { font-family:inherit; font-size:inherit; font-variant-numeric:tabular-nums; font-weight:400; }
 .execution-early-section .execution-subheading h4 { color:#005a36; font-size:14px; font-weight:700; }
 .execution-early-section .execution-committee h5 { color:#143e37; font-size:13px; margin:14px 0 7px; }
 .execution-early-section .execution-committee + .execution-committee { margin-top:22px; }
-.execution-early-section .execution-committee-general th:first-child,.execution-early-section .execution-committee-sessions th:first-child { width:6%; min-width:0; }
-.execution-early-section .execution-committee-general th:nth-child(2) { width:29%; }
-.execution-early-section .execution-committee-sessions th:nth-child(2) { width:19%; }
-.execution-early-section .execution-committee-sessions th:nth-child(3) { width:13%; }
-.execution-early-section .execution-committee-sessions th:nth-child(4) { width:27%; }
+.execution-early-section .execution-committee-sessions th:first-child { width:5%; min-width:0; }
+.execution-early-section .execution-committee-general th:first-child { width:32%; }
+.execution-early-section .execution-committee-sessions th:nth-child(2) { width:15%; }
+.execution-early-section .execution-committee-sessions th:nth-child(3) { width:10%; }
+.execution-early-section .execution-committee-sessions th:nth-child(4) { width:22%; }
+.execution-early-section .execution-committee-sessions th:nth-child(5) { width:48%; }
 .execution-early-section .execution-base-documents th:first-child { width:44%; }
 .execution-early-section .execution-project-milestones th:first-child { width:40%; }
 .execution-early-section :is(.execution-base-documents,.execution-project-milestones) th:nth-child(2) { width:15%; }
@@ -2103,4 +2106,6 @@ textarea { tab-size:4; white-space:pre-wrap; }
   .execution-followup .execution-followup-table th,.execution-followup .execution-followup-table td { padding:6px; }
   .execution-followup .execution-followup-table th:first-child { width:33%; }
   .execution-followup .execution-followup-table th:last-child { width:22%; }
+  .execution-followup .execution-followup-table.execution-followup-indicators th:first-child { width:72%; }
+  .execution-followup .execution-followup-table.execution-followup-indicators th:last-child { width:28%; }
 }

@@ -24,7 +24,7 @@ const membersList = (value?: string) => {
   // Explicitly authored multiline lists must keep their own indentation and numbering.
   if (/[\r\n]/u.test(content) || !/[,;]/.test(content)) return <FormattedText value={content}/>;
   const parts = content.split(/[\r\n;]/u.test(content) ? /\r?\n|;/u : /,(?![^()]*\))/u).map(part=>part.trim().replace(/^\d+[.)]\s*/u,"")).filter(Boolean);
-  return <ol className="execution-committee-members">{parts.map((part,i)=><li key={i}>{part}</li>)}</ol>;
+  return <ul className="execution-committee-members">{parts.map((part,i)=><li key={i}>{part}</li>)}</ul>;
 };
 export function ExecutionGovernanceView({ governance, edit, editCommittee, document, hasDocument }: Props) {
   return <section className="execution-governance">
@@ -34,14 +34,14 @@ export function ExecutionGovernanceView({ governance, edit, editCommittee, docum
       return <div className="execution-committee" key={key}>
         <div className="execution-subheading"><h4>{name}</h4>{editCommittee(key,name)}</div>
         <table className="apec-cell-table execution-committee-general">
-          <thead><tr><th>N.°</th><th>Datos generales</th><th>Información</th></tr></thead>
+          <thead><tr><th>Datos generales</th><th>Información</th></tr></thead>
           <tbody>
-            <tr hidden={!hasRecorded(committee?.members)}><td>1</td><td>Miembros del {name}</td><td>{membersList(committee?.members)}</td></tr>
-            <tr hidden={!committee?.designationDocuments.some(d=>hasRecorded(d.title)||hasDocument(governanceDesignationKey(key,d.id),d.title))}><td>2</td><td>Documentos de designación</td><td>{committee?.designationDocuments.length
+            <tr hidden={!hasRecorded(committee?.members)}><td>Miembros del {name}</td><td>{membersList(committee?.members)}</td></tr>
+            <tr hidden={!committee?.designationDocuments.some(d=>hasRecorded(d.title)||hasDocument(governanceDesignationKey(key,d.id),d.title))}><td>Documentos de designación</td><td>{committee?.designationDocuments.length
               ? committee.designationDocuments.map(d => <div key={d.id}>{document(d.title, governanceDesignationKey(key,d.id))}</div>)
               : "Pendiente"}</td></tr>
-            <tr hidden={!hasRecorded(committee?.leader)}><td>3</td><td>{leader}</td><td>{display(committee?.leader)}</td></tr>
-            {key === "directivo" && <tr hidden={!hasRecorded(governance.pfoParticipation)}><td>4</td><td>Participación del Punto Focal Operativo</td><td>{display(governance.pfoParticipation)}</td></tr>}
+            <tr hidden={!hasRecorded(committee?.leader)}><td>{leader}</td><td>{display(committee?.leader)}</td></tr>
+            {key === "directivo" && <tr hidden={!hasRecorded(governance.pfoParticipation)}><td>Participación del Punto Focal Operativo</td><td>{display(governance.pfoParticipation)}</td></tr>}
           </tbody>
         </table>
         <h5 hidden={!committee?.sessions.length}>Sesiones</h5>
